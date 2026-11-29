@@ -4,24 +4,26 @@ export default {
   theme: {
     extend: {
       colors: {
-        bg: "#FBF6EE",
+        // In-app palette (spec 3.2): the brand palette, light theme. Values
+        // that are "ink at N%" are written as rgba so they sit on any surface.
+        bg: "#FBF5E2",
         surface: "#FFFFFF",
-        "surface-muted": "#F3EDE3",
-        border: "#E7DED1",
-        ink: "#1F1A14",
-        "ink-muted": "#5C5348",
-        primary: "#0F766E",
-        "primary-pressed": "#115E59",
-        "primary-soft": "#CCFBF1",
-        accent: "#E8A33D",
+        "surface-muted": "rgba(28, 28, 97, 0.06)",
+        border: "rgba(28, 28, 97, 0.15)",
+        ink: "#1C1C61",
+        "ink-muted": "rgba(28, 28, 97, 0.65)",
+        primary: "#1C1C61",
+        "primary-pressed": "rgba(28, 28, 97, 0.9)",
+        "primary-soft": "rgba(28, 28, 97, 0.08)",
+        accent: "#E9A650",
         success: "#15803D",
         "success-soft": "#DCFCE7",
-        warning: "#B45309",
-        "warning-soft": "#FEF3C7",
-        danger: "#B91C1C",
-        "danger-soft": "#FEE2E2",
-        info: "#1D4ED8",
-        "info-soft": "#DBEAFE",
+        warning: "#E9A650",
+        "warning-soft": "rgba(233, 166, 80, 0.2)",
+        danger: "#DC4245",
+        "danger-soft": "rgba(220, 66, 69, 0.1)",
+        info: "#3F6FD5",
+        "info-soft": "rgba(63, 111, 213, 0.1)",
         // Brand palette for the showcase landing page (Orli the owl).
         peach: "#F4D6B1",
         navy: "#1C1C61",
@@ -33,7 +35,8 @@ export default {
       },
       fontFamily: {
         display: ["Fredoka", "system-ui", "sans-serif"],
-        body: ["Outfit", "system-ui", "sans-serif"],
+        // Family screens: Outfit, with Noto Sans (and the script fonts) behind it.
+        body: ["Outfit", "Noto Sans", "Noto Sans Devanagari", "Noto Sans Bengali", "Noto Sans Tamil", "Noto Sans Telugu", "Noto Sans Kannada", "Noto Sans Malayalam", "Noto Sans Gujarati", "Noto Sans Gurmukhi", "Noto Sans Oriya", "system-ui", "sans-serif"],
         sans: [
           "Noto Sans",
           "Noto Sans Devanagari",
@@ -48,6 +51,11 @@ export default {
           "system-ui",
           "sans-serif",
         ],
+      },
+      boxShadow: {
+        // Cards (spec 3.4). `sm` is overridden so existing cards follow.
+        sm: "0 1px 2px rgba(28, 28, 97, 0.06), 0 6px 16px rgba(28, 28, 97, 0.06)",
+        card: "0 1px 2px rgba(28, 28, 97, 0.06), 0 6px 16px rgba(28, 28, 97, 0.06)",
       },
       borderRadius: {
         card: "20px",

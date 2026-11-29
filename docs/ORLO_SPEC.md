@@ -907,34 +907,35 @@ Missing fields on old data are `null`. Migration on startup: `reminders` is buil
 
 ## 3.2 Colour tokens
 
-| Token | Hex | Use |
+| Token | Value | Use |
 |---|---|---|
-| `bg` | `#FBF6EE` | App background (warm paper) |
-| `surface` | `#FFFFFF` | Cards, sheets |
-| `surface-muted` | `#F3EDE3` | Secondary panels, disabled fills |
-| `border` | `#E7DED1` | Card borders, dividers |
-| `ink` | `#1F1A14` | Main text |
-| `ink-muted` | `#5C5348` | Secondary text |
-| `primary` | `#0F766E` | Mic button, primary actions, links |
-| `primary-pressed` | `#115E59` | Pressed / hover |
-| `primary-soft` | `#CCFBF1` | Listening ring, selected states |
-| `accent` | `#E8A33D` | Small highlights only (Orlo "speaking" glow, badges). Never text on white. |
-| `success` | `#15803D` | ✅ button, "taken" |
+| `bg` | `#FBF5E2` (cream) | App background |
+| `surface` | `#FFFFFF` | Cards, sheets, inputs |
+| `surface-muted` | ink at 6% | Secondary panels, Orlo's bubbles, disabled fills |
+| `border` | ink at 15% | Card borders, dividers |
+| `ink` | `#1C1C61` (navy) | Main text, focus rings |
+| `ink-muted` | ink at 65% | Secondary text |
+| `primary` | `#1C1C61` | Primary buttons, selected chips, links |
+| `primary-pressed` | ink at 90% | Pressed / hover |
+| `primary-soft` | ink at 8% | Selected backgrounds, soft panels |
+| `accent` | `#E9A650` (mustard) | Listening ring, highlights, current-item bars. Never text on white |
+| `info` | `#3F6FD5` | Info alerts |
+| `info-soft` | info at 10% | Info backgrounds |
+| `success` | `#15803D` | ✓ button, "done", linked |
 | `success-soft` | `#DCFCE7` | Success backgrounds |
-| `warning` | `#B45309` | Warning alerts |
-| `warning-soft` | `#FEF3C7` | Warning backgrounds |
-| `danger` | `#B91C1C` | ❌ button, urgent banner |
-| `danger-soft` | `#FEE2E2` | Urgent backgrounds |
-| `info` | `#1D4ED8` | Info alerts |
-| `info-soft` | `#DBEAFE` | Info backgrounds |
+| `warning` | `#E9A650` (mustard) | Warning alerts and bars |
+| `warning-soft` | mustard at 20% | Warning backgrounds |
+| `danger` | `#DC4245` | Urgent. Fills, icons and large text only, never small text on cream |
+| `danger-soft` | danger at 10% | Urgent backgrounds |
 
-Contrast: `ink` on `bg`, `primary` on `surface`, and white on `primary`/`success`/`danger` all pass WCAG AA (≥ 4.5:1). Do not put `accent` text on light backgrounds.
+Brand tokens (`peach`, `navy`, `cream`, `periwinkle`, `marigold`, `butter`, `coral`) stay for the landing page; `butter` (`#F9ECA4`) is also the soft chip colour in the apps. The teal of earlier rounds is gone.
 
+Contrast: `ink` on `bg` and on `surface`, and white on `primary`/`success`/`danger` pass WCAG AA for the sizes used (`danger` white text is 24 px bold or larger). Do not put `accent`/`warning` or small `danger` text on light backgrounds; pair them with an icon and `ink` text.
 Tailwind: put these in `tailwind.config.js` under `theme.extend.colors` with the same names.
 
 ## 3.3 Typography
 
-Font: **Noto Sans**, with the matching Noto Sans script font for Indic text (loaded via `@fontsource`). Stack: `"Noto Sans", "Noto Sans Devanagari", "Noto Sans Oriya", "Noto Sans Bengali", "Noto Sans Tamil", "Noto Sans Telugu", "Noto Sans Kannada", "Noto Sans Malayalam", "Noto Sans Gujarati", "Noto Sans Gurmukhi", system-ui, sans-serif`.
+Font: the loved one's screens use **Noto Sans** first, with the matching Noto Sans script font for Indic text (loaded via `@fontsource`). The family screens use **Outfit** (`font-body`) with Noto Sans behind it for names in other scripts. Loved one's stack: `"Noto Sans", "Noto Sans Devanagari", "Noto Sans Oriya", "Noto Sans Bengali", "Noto Sans Tamil", "Noto Sans Telugu", "Noto Sans Kannada", "Noto Sans Malayalam", "Noto Sans Gujarati", "Noto Sans Gurmukhi", system-ui, sans-serif`.
 
 | Token | Size / line height | Weight | Use |
 |---|---|---|---|
@@ -954,7 +955,7 @@ Minimum text size anywhere: 14 px. Parent screens: minimum 24 px.
 - Spacing scale (4 px base): 4, 8, 12, 16, 24, 32, 48, 64.
 - Screen padding: 24 px (parent), 16 px (family).
 - Radius: `card` 20 px, `button` 16 px, `pill` 9999 px, mic button fully round.
-- Elevation: cards use `0 1px 2px rgba(31,26,20,.06), 0 4px 12px rgba(31,26,20,.06)`. The mic button gets a soft coloured shadow `0 12px 32px rgba(15,118,110,.35)`.
+- Cards: `surface` white, 20 px radius, 1 px `border`, shadow `0 1px 2px rgba(28,28,97,.06), 0 6px 16px rgba(28,28,97,.06)` (Tailwind `shadow-sm` and `shadow-card`).
 
 ## 3.5 Layout
 
