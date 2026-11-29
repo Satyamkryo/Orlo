@@ -35,6 +35,7 @@ function parseHhMm(s) {
 
 import { englishBodyPart } from "./summary.js";
 import { themeAlerts, safetyOnly } from "./themes.js";
+import { reminderStats } from "./reminders.js";
 
 export const MIN_HISTORY = 7;
 
@@ -99,7 +100,7 @@ const TYPE_ORDER = [
 
 const ALWAYS_ALERT = new Set(["urgent", "safety"]);
 
-export function buildAlerts({ profile = {}, checkins = [], now = new Date(), minHistory = MIN_HISTORY } = {}) {
+export function buildAlerts({ profile = {}, checkins = [], now = new Date(), minHistory = MIN_HISTORY, reminderLog = [] } = {}) {
   const sorted = sortedByDate(checkins);
   const alerts = [];
   const parent = profile.parentCallName || "Maa";
@@ -220,7 +221,9 @@ export function buildAlerts({ profile = {}, checkins = [], now = new Date(), min
     const safety = safetyOnly({ parent, today: todayCheckin });
     return [...alerts.filter((x) => ALWAYS_ALERT.has(x.type)), ...(safety ? [safety] : [])];
   }
-  alerts.push(...themeAlerts({ sorted, parent, today: todayCheckin }));
+  // Reminders theme: only the profile's own reminders, from the day each was first saved.
+  const stats = Array.isArray(profile.reminders) ? reminderStats(profile.reminders, reminderLog, now) : [];
+  alerts.push(...themeAlerts({ sorted, parent, today: todayCheckin, reminderStats: stats }));
 
   alerts.sort((a, b) => {
     const s = SEVERITY_RANK[a.severity] - SEVERITY_RANK[b.severity];
@@ -246,7 +249,7 @@ export function buildSeries(checkins = []) {
     }));
 }
 
-export function buildSummaryView({ profile = {}, checkins = [], now = new Date() } = {}) {
+export function buildSummaryView({ profile = {}, checkins = [], now = new Date(), reminderLog = [] } = {}) {
   const sorted = sortedByDate(checkins);
   const todayStr = kolkataDateString(now);
   const todayCheckin = sorted.filter((c) => c.date === todayStr).at(-1) || null;
@@ -255,7 +258,7 @@ export function buildSummaryView({ profile = {}, checkins = [], now = new Date()
       checkin: todayCheckin,
       summary: todayCheckin ? todayCheckin.summary || null : null,
     },
-    alerts: buildAlerts({ profile, checkins: sorted, now }),
+    alerts: buildAlerts({ profile, checkins: sorted, now, reminderLog }),
     series: buildSeries(sorted),
     // Set until there are enough check-ins to know what is normal for this person.
     learning: sorted.length < MIN_HISTORY ? { have: sorted.length, needed: MIN_HISTORY } : null,

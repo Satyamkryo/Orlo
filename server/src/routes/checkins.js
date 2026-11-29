@@ -8,6 +8,8 @@ import { decide } from "../lib/sarvam.js";
 import { rulesSignals, prismQuestions, prismState, mergePrism, applyRecordPatch } from "../lib/signals.js";
 import { computeFeatures } from "../lib/speechFeatures.js";
 import { isKnownPlanEntry } from "../lib/questionBank.js";
+import { remindersOf, settleFromCheckin, pruneLog } from "../lib/reminders.js";
+import { classifyYesNo } from "../lib/extract.js";
 import { SUPPORTED_LANGS } from "./profile.js";
 
 export const checkinsRouter = Router();
@@ -45,6 +47,33 @@ async function improveWithPrism(id, turns, profile, rulesRecord, rulesSig, langu
   }
 }
 
+// A "yes" to "Did you manage this today: X?", or a confirmed medicine, settles that
+// reminder's missed occurrences of the last 2 days as done late (via the check-in).
+async function settleReminders(turns, now) {
+  try {
+    const db = (await readDb()) || {};
+    const reminders = remindersOf(db.profile);
+    const answers = [];
+    for (const t of turns) {
+      if (t.questionId === "ask_rem_done" && t.reminderId) {
+        let said = classifyYesNo(t.transcript);
+        if (said === "unclear") said = classifyYesNo(t.englishTranscript);
+        if (said === "yes") answers.push({ reminderId: t.reminderId });
+      } else if (t.questionId === "ask_med" && t.taken === "yes" && t.medicineId) {
+        const r = reminders.find((x) => x.medicineId === t.medicineId);
+        if (r) answers.push({ reminderId: r.id });
+      }
+    }
+    if (answers.length === 0) return;
+    await updateDb((cur) => ({
+      ...cur,
+      reminderLog: pruneLog(settleFromCheckin(remindersOf(cur.profile), cur.reminderLog || [], answers, now), now),
+    }));
+  } catch (err) {
+    console.warn("[reminders] settle skipped:", err.message);
+  }
+}
+
 function sortedNewest(checkins) {
   return [...checkins].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
 }
@@ -75,6 +104,9 @@ function validateTurn(t, i) {
   }
   if (t.taken !== undefined && !TAKEN_VALUES.includes(t.taken)) {
     return `turns[${i}].taken must be yes, no or unclear.`;
+  }
+  if (t.reminderId !== undefined && (typeof t.reminderId !== "string" || t.reminderId.length > 60)) {
+    return `turns[${i}].reminderId must be a short string.`;
   }
   for (const key of TIMING_FIELDS) {
     const v = t[key];
@@ -166,7 +198,10 @@ checkinsRouter.post("/checkins", async (req, res) => {
     console.log("[checkins] saved", checkin.id, partial ? "(partial)" : "");
     // Not awaited: the response never waits on Prism. A partial check-in
     // waits for its final save, so it costs no Sarvam call.
-    if (!partial) void improveWithPrism(checkin.id, turns, profile, record, signals, body.language);
+    if (!partial) {
+      await settleReminders(turns, new Date());
+      void improveWithPrism(checkin.id, turns, profile, record, signals, body.language);
+    }
     return res.status(201).json({ checkin });
   } catch (err) {
     console.warn("[checkins] save failed:", err.message);
@@ -226,7 +261,10 @@ checkinsRouter.put("/checkins/:id", async (req, res) => {
       return res.status(404).json({ error: { code: "NOT_FOUND", message: "Check-in not found." } });
     }
     console.log("[checkins] updated", checkin.id, partial ? "(partial)" : "");
-    if (!partial) void improveWithPrism(checkin.id, turns, profile, record, signals, body.language);
+    if (!partial) {
+      await settleReminders(turns, new Date());
+      void improveWithPrism(checkin.id, turns, profile, record, signals, body.language);
+    }
     return res.json({ checkin });
   } catch (err) {
     console.warn("[checkins] update failed:", err.message);

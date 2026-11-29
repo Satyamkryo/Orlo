@@ -3,6 +3,7 @@ import { readDb } from "../lib/store.js";
 import { config } from "../config.js";
 import { canCall } from "../lib/usage.js";
 import { decide } from "../lib/sarvam.js";
+import { remindersOf, pendingForCheckin } from "../lib/reminders.js";
 import { buildPlan, eligible, prismPickRequest, parsePrismPicks, roundTwoPlan, MAX_FOLLOWUPS } from "../lib/planner.js";
 
 export const planRouter = Router();
@@ -20,6 +21,8 @@ planRouter.get("/plan", async (_req, res) => {
     const profile = db.profile || {};
     const history = Array.isArray(db.checkins) ? db.checkins : [];
     const now = new Date();
+    const lastDone = history.map((c) => c.completedAt).filter(Boolean).sort().at(-1) || null;
+    const pending = pendingForCheckin(remindersOf(profile), db.reminderLog || [], now, lastDone);
     let picks = null;
     if (config.sarvamApiKey && (await canCall(config.dailyCallLimit))) {
       const request = prismPickRequest({ profile, history, now });
@@ -34,7 +37,7 @@ planRouter.get("/plan", async (_req, res) => {
         }
       }
     }
-    const plan = buildPlan({ profile, history, now, picks });
+    const plan = buildPlan({ profile, history, now, pending, picks });
     return res.json({ plan, source: picks ? "prism" : "rules" });
   } catch (err) {
     console.warn("[plan] failed, using the built-in plan:", err.message);

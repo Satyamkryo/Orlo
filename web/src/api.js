@@ -30,6 +30,19 @@ export async function getPlan(timeoutMs = 1500) {
   }
 }
 
+// Reminders that are due right now (GET /api/reminders/due) and the answer to one (spec 2.22).
+export async function getDueReminders() {
+  return apiFetch("/api/reminders/due");
+}
+
+export async function ackReminder(id, { date, time, status }) {
+  return apiFetch(`/api/reminders/${encodeURIComponent(id)}/ack`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ date, time, status }),
+  });
+}
+
 export async function getProfile() {
   return apiFetch("/api/profile");
 }

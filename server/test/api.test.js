@@ -74,7 +74,13 @@ describe("family read APIs", () => {
       body: JSON.stringify(next),
     });
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ ...next, relationship: null, situations: [] });
+    // No reminders sent: one is built per medicine, tracked from today.
+    expect(await res.json()).toEqual({
+      ...next,
+      relationship: null,
+      situations: [],
+      reminders: [expect.objectContaining({ id: "med_m1", type: "medicine", label: "BP tablet", times: ["07:30"], medicineId: "m1", since: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) })],
+    });
 
     const { body } = await get("/api/profile");
     expect(body.parentCallName).toBe("Amma");

@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { migrateProfile } from "./profileOptions.js";
+import { remindersOf, stampSince, istDate } from "./reminders.js";
 
 function getDataDir() {
   return process.env.DATA_DIR || path.join(process.cwd(), "data");
@@ -116,10 +117,21 @@ export async function initDb(buildEmpty) {
     console.log("[store] initialized empty state");
     return { db: fresh, initialized: true };
   }
-  const { db, migrated } = migrateLegacyDb(existing);
-  if (migrated) {
+  const { db: migratedDb, migrated } = migrateLegacyDb(existing);
+  // Older data has medicines but no reminders: build them once, tracked from today.
+  let db = migratedDb;
+  let changed = migrated;
+  if (db.profile && !Array.isArray(db.profile.reminders)) {
+    db = { ...db, profile: { ...db.profile, reminders: stampSince(remindersOf(db.profile), [], istDate(new Date())) } };
+    changed = true;
+  }
+  if (!Array.isArray(db.reminderLog)) {
+    db = { ...db, reminderLog: [] };
+    changed = true;
+  }
+  if (changed) {
     await writeDbAtomic(db);
-    console.log("[store] migrated legacy database");
+    console.log("[store] migrated database");
   }
   return { db, initialized: false };
 }

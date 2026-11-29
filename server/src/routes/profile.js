@@ -2,6 +2,7 @@ import { Router } from "express";
 import { readDb, updateDb } from "../lib/store.js";
 import { RELATIONSHIPS, SITUATIONS } from "../lib/profileOptions.js";
 import { validateReminders, normalizeReminders } from "../lib/reminderOptions.js";
+import { remindersOf, stampSince, istDate } from "../lib/reminders.js";
 
 export const SUPPORTED_LANGS = [
   "en-IN",
@@ -102,13 +103,21 @@ profileRouter.put("/profile", async (req, res) => {
   const err = validateProfile(req.body);
   if (err) return bad(res, err);
   try {
-    const profile = normalizeProfile(req.body);
-    await updateDb((db) => ({
-      ...db,
-      profile,
-      // First successful setup completes onboarding.
-      state: { onboarded: false, linked: false, demo: false, ...(db.state || {}), onboarded: true },
-    }));
+    const normalized = normalizeProfile(req.body);
+    let profile = normalized;
+    await updateDb((db) => {
+      // Reminders: the client's list, or one per medicine. Each is tracked from the
+      // day it first appears, so a new reminder is never judged on earlier days.
+      const today = istDate(new Date());
+      const list = Array.isArray(normalized.reminders) ? normalized.reminders : remindersOf(normalized);
+      profile = { ...normalized, reminders: stampSince(list, (db.profile && db.profile.reminders) || [], today) };
+      return {
+        ...db,
+        profile,
+        // First successful setup completes onboarding.
+        state: { onboarded: false, linked: false, demo: false, ...(db.state || {}), onboarded: true },
+      };
+    });
     return res.json(profile);
   } catch (e) {
     console.warn("[profile] put failed:", e.message);

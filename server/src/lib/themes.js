@@ -157,8 +157,25 @@ function speakingLessAlert(sorted, parent) {
   return null;
 }
 
+// Reminders theme: a reminder missed on 3 of the last 7 days, or often done late.
+// Medicines are left out: "medicine missed 2 days in a row" already comes from the
+// check-in answers, and counting both would alert twice.
+function reminderAlerts(stats, parent) {
+  const out = [];
+  const worst = [...stats].filter((s) => s.type !== "medicine").sort((a, b) => b.missedDays - a.missedDays || b.lateDays - a.lateDays);
+  for (const s of worst) {
+    if (out.length >= 2) break;
+    if (s.missedDays >= 3) {
+      out.push(alert(`reminders:${s.reminderId}`, "reminders", "warning", `${s.label} skipped`, `${s.label} skipped on ${s.missedDays} of the last ${s.window} days.`, s.missedDays, s.window));
+    } else if (s.lateDays >= 4) {
+      out.push(alert(`reminders:${s.reminderId}`, "reminders", "info", `${s.label} often late`, `${parent} did ${s.label} late on ${s.lateDays} of the last ${s.window} days.`, s.lateDays, s.window));
+    }
+  }
+  return out;
+}
+
 // All Round 3 alerts for a person with enough history, in no particular order.
-export function themeAlerts({ sorted, parent, today }) {
+export function themeAlerts({ sorted, parent, today, reminderStats = [] }) {
   return [
     safetyAlert(today, parent),
     moodAlert(sorted, parent),
@@ -167,6 +184,7 @@ export function themeAlerts({ sorted, parent, today }) {
     sleepEnergyAlert(sorted, parent),
     playingDownAlert(sorted, parent),
     memoryAlert(sorted, parent),
+    ...reminderAlerts(reminderStats, parent),
   ].filter(Boolean);
 }
 

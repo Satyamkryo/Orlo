@@ -6,7 +6,7 @@ describe("seed", () => {
     const now = new Date("2026-11-28T09:00:00+05:30");
     const db = buildSeedDb(now);
 
-    expect(db.profile).toEqual(defaultProfile());
+    expect(db.profile).toEqual(defaultProfile(now));
     expect(db.checkins).toHaveLength(30);
     expect(db.checkins[29].date).toBe("2026-11-27");
     expect(kolkataDateString(now)).toBe("2026-11-28");

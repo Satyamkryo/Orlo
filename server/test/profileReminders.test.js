@@ -62,11 +62,16 @@ describe("reminders on the profile", () => {
     expect(got.medicines).toEqual(defaultProfile().medicines);
   });
 
-  it("rejects a bad reminder with BAD_REQUEST and leaves profiles without reminders alone", async () => {
+  it("rejects a bad reminder with BAD_REQUEST and builds reminders from medicines when none are sent", async () => {
     const bad = await put({ ...defaultProfile(), reminders: [{ ...walk, type: "nap" }] });
     expect(bad.status).toBe(400);
-    const plain = await put({ ...defaultProfile() });
+    const { reminders: _none, ...bare } = defaultProfile();
+    const plain = await put(bare);
     expect(plain.status).toBe(200);
-    expect(plain.body.reminders).toBeUndefined();
+    expect(plain.body.reminders.map((r) => [r.type, r.label, r.medicineId])).toEqual([
+      ["medicine", "BP tablet", "m1"],
+      ["medicine", "Sugar tablet", "m2"],
+    ]);
+    expect(plain.body.reminders.every((r) => /^\d{4}-\d{2}-\d{2}$/.test(r.since))).toBe(true);
   });
 });

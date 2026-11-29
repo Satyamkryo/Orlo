@@ -25,7 +25,8 @@ export function kolkataDateString(d) {
   return fmt.format(d);
 }
 
-export function defaultProfile() {
+export function defaultProfile(now = new Date()) {
+  const since = kolkataDateString(now);
   return {
     parentName: "Sarojini",
     parentCallName: "Maa",
@@ -38,6 +39,12 @@ export function defaultProfile() {
     medicines: [
       { id: "m1", name: "BP tablet", dose: "1 tablet", time: "08:00" },
       { id: "m2", name: "Sugar tablet", dose: "1 tablet", time: "20:00" },
+    ],
+    // Medicines are reminders too; the walk is the demo of a reminder that is not a medicine.
+    reminders: [
+      { id: "r1", type: "medicine", label: "BP tablet", times: ["08:00"], days: [0, 1, 2, 3, 4, 5, 6], note: "1 tablet", medicineId: "m1", since },
+      { id: "r2", type: "medicine", label: "Sugar tablet", times: ["20:00"], days: [0, 1, 2, 3, 4, 5, 6], note: "1 tablet", medicineId: "m2", since },
+      { id: "r3", type: "walk", label: "Evening walk", times: ["18:00"], days: [0, 1, 2, 3, 4, 5, 6], since },
     ],
   };
 }
@@ -58,7 +65,9 @@ export function buildEmptyDb() {
       language: "hi-IN",
       checkinTime: "08:00",
       medicines: [],
+      reminders: [],
     },
+    reminderLog: [],
     checkins: [],
   };
 }
@@ -85,7 +94,7 @@ const round1 = (n) => Math.round(n * 10) / 10;
 const round2 = (n) => Math.round(n * 100) / 100;
 
 export function buildSeedDb(now = new Date()) {
-  const profile = defaultProfile();
+  const profile = defaultProfile(now);
   const rand = mulberry32(20261128);
   const rand2 = mulberry32(SIGNALS_SEED);
   const checkins = [];
@@ -264,5 +273,5 @@ export function buildSeedDb(now = new Date()) {
 
   // Sort oldest first for storage
   checkins.sort((a, b) => (a.date < b.date ? -1 : 1));
-  return { profile, checkins };
+  return { profile, checkins, reminderLog: [] };
 }

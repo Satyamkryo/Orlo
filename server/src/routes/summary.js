@@ -9,7 +9,7 @@ summaryRouter.get("/summary", async (_req, res) => {
     const db = await readDb();
     const profile = (db && db.profile) || {};
     const checkins = (db && Array.isArray(db.checkins) && db.checkins) || [];
-    const view = buildSummaryView({ profile, checkins, now: new Date() });
+    const view = buildSummaryView({ profile, checkins, now: new Date(), reminderLog: (db && db.reminderLog) || [] });
     return res.json(view);
   } catch (err) {
     console.warn("[summary] failed:", err.message);

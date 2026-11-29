@@ -30,6 +30,7 @@ export function validateReminders(list) {
       return `reminders[${i}].days must be a list of 0-6.`;
     }
     if (r.date != null && !DATE.test(r.date)) return `reminders[${i}].date must be YYYY-MM-DD.`;
+    if (r.since != null && !DATE.test(r.since)) return `reminders[${i}].since must be YYYY-MM-DD.`;
     if (r.note != null && typeof r.note !== "string") return `reminders[${i}].note must be a string.`;
   }
   return null;
@@ -43,6 +44,8 @@ export function normalizeReminders(list) {
     times: [...new Set(r.times)].sort(),
     days: r.days ? [...new Set(r.days)].sort() : [0, 1, 2, 3, 4, 5, 6],
     ...(r.date ? { date: r.date } : {}),
+    // The day tracking began, so a new reminder is never judged on days before it existed.
+    ...(r.since ? { since: r.since } : {}),
     ...(typeof r.note === "string" && r.note.trim() ? { note: r.note.trim() } : {}),
     ...(typeof r.medicineId === "string" && r.medicineId ? { medicineId: r.medicineId } : {}),
   }));
