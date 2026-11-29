@@ -72,7 +72,6 @@ Local development: `cd server && npm install && npm run dev` (port 3000) and `cd
 
 Not built in this prototype:
 
-- Parent History screen to replay past days.
-- "Reset demo data" button in Settings (the API exists: `POST /api/demo/reset`).
-- Installable PWA (manifest and icons).
+- Replaying a past day's conversation from Parent History (the list of past days is built).
+- A service worker. The manifest and icons are in, so the app can be added to a home screen, but it does not work offline.
 - Real accounts and SMS delivery, push reminders, WhatsApp and phone-call versions, offline sync, several children per parent, a weekly summary note, and a native app.
