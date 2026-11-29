@@ -1,65 +1,105 @@
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { Check, X, HelpCircle, Utensils, Footprints, HeartPulse } from "lucide-react";
+import { Check, Pill, Utensils, Footprints, Smile, AlertTriangle } from "lucide-react";
+import Card from "./family/Card.jsx";
+import { clockTime, moodOf, todayStatus } from "../lib/trends.js";
 
-function MedChip({ med }) {
-  const Icon = med.taken === "yes" ? Check : med.taken === "no" ? X : HelpCircle;
-  const color =
-    med.taken === "yes" ? "text-success" : med.taken === "no" ? "text-danger" : "text-warning";
-  const label = med.taken === "yes" ? "took" : med.taken === "no" ? "missed" : "unclear";
+const PILL = {
+  done: { cls: "bg-success-soft", Icon: Check, icon: "text-success" },
+  none: { cls: "bg-butter", Icon: null, icon: "" },
+  partial: { cls: "bg-danger-soft", Icon: AlertTriangle, icon: "text-danger" },
+};
+
+function Tile({ Icon, label, value, sub }) {
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-pill border border-border bg-surface px-3 py-1.5 text-sm text-ink">
-      <Icon size={16} aria-hidden className={color} />
-      {med.name} · {label}
-    </span>
+    <div className="flex min-w-0 flex-col gap-1 rounded-button bg-primary-soft p-3">
+      <span className="flex items-center gap-1.5 text-[13px] font-medium text-ink-muted">
+        <Icon size={16} aria-hidden /> {label}
+      </span>
+      {/* Keyed by the value so a change cross-fades in. */}
+      <span key={value} className="anim-fade truncate font-body text-[22px] font-semibold leading-7">{value}</span>
+      <span className="truncate text-[13px] text-ink-muted">{sub || "\u00a0"}</span>
+    </div>
   );
 }
 
-export default function TodayCard({ checkin, embedded }) {
+export default function TodayCard({ checkin, profile, embedded }) {
+  const name = (profile && profile.parentCallName) || "them";
+  const [flash, setFlash] = useState(false);
+  const seen = useRef(checkin ? `${checkin.id}:${checkin.completedAt}` : null);
+
+  // A new or updated check-in: a 1 s mustard outline.
+  useEffect(() => {
+    const now = checkin ? `${checkin.id}:${checkin.completedAt}` : null;
+    if (now && seen.current !== now && seen.current !== undefined) {
+      setFlash(true);
+      const t = setTimeout(() => setFlash(false), 1000);
+      seen.current = now;
+      return () => clearTimeout(t);
+    }
+    seen.current = now;
+    return undefined;
+  }, [checkin]);
+
   if (!checkin) {
     return (
-      <section aria-label="Today" className="rounded-card border border-border bg-surface p-5 text-left shadow-sm">
-        <h2 className="text-lg font-semibold text-ink">Today</h2>
-        <p className="mt-1 text-base text-ink">No check-in yet today.</p>
-        {embedded ? (
-          <p className="mt-3 text-base text-ink-muted">Use the loved one’s phone to talk with Orlo.</p>
-        ) : (
+      <Card i={1} aria-label="Today" className="p-4">
+        <span className="inline-flex rounded-pill bg-butter px-3 py-1 text-sm font-semibold">Not yet today</span>
+        <p className="m-0 mt-3 text-lg leading-7">
+          Orlo will talk to {name} at {profile ? timeOf(profile.checkinTime) : "the usual time"}.
+        </p>
+        {!embedded && (
           <Link
             to="/parent"
-            className="mt-3 inline-flex min-h-[48px] items-center rounded-button bg-primary px-5 font-semibold text-white hover:bg-primary-pressed focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+            className="mt-3 inline-flex h-12 items-center justify-center rounded-button bg-primary px-5 font-semibold text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
           >
             Simulate check-in
           </Link>
         )}
-      </section>
+      </Card>
     );
   }
+
   const record = checkin.record || {};
-  const pains = record.pain || [];
+  const status = todayStatus(checkin);
+  const pill = PILL[status];
+  const meds = record.medicines || [];
+  const taken = meds.filter((m) => m.taken === "yes").length;
+  const mood = moodOf(checkin);
+  const pillText =
+    status === "partial" ? "Stopped early: urgent" : `Checked in · ${clockTime(checkin.completedAt)}`;
+
   return (
-    <section aria-label="Today" className="rounded-card border border-border bg-surface p-5 text-left shadow-sm">
-      <h2 className="text-lg font-semibold text-ink">Today</h2>
-      <p className="mt-1 text-base leading-6 text-ink">{checkin.summary}</p>
-      <div className="mt-3 flex flex-wrap gap-2">
-        {(record.medicines || []).map((m) => (
-          <MedChip key={m.id} med={m} />
-        ))}
-        {record.meal && (
-          <span className="inline-flex items-center gap-1.5 rounded-pill border border-border bg-surface px-3 py-1.5 text-sm text-ink">
-            <Utensils size={16} aria-hidden className="text-ink-muted" />
-            Ate {record.meal}
-          </span>
-        )}
-        {record.wentOut !== null && record.wentOut !== undefined && (
-          <span className="inline-flex items-center gap-1.5 rounded-pill border border-border bg-surface px-3 py-1.5 text-sm text-ink">
-            <Footprints size={16} aria-hidden className="text-ink-muted" />
-            {record.wentOut ? "Went out" : "Stayed home"}
-          </span>
-        )}
-        <span className="inline-flex items-center gap-1.5 rounded-pill border border-border bg-surface px-3 py-1.5 text-sm text-ink">
-          <HeartPulse size={16} aria-hidden className={pains.length > 0 ? "text-danger" : "text-success"} />
-          {pains.length > 0 ? `${pains[0].bodyPart} pain` : "No pain"}
-        </span>
+    <Card i={1} aria-label="Today" className={`p-4 transition-shadow duration-300 ${flash ? "ring-2 ring-accent" : ""}`}>
+      <span className={`inline-flex items-center gap-1.5 rounded-pill px-3 py-1 text-sm font-semibold ${pill.cls}`}>
+        {pill.Icon && <pill.Icon size={16} aria-hidden className={pill.icon} />} {pillText}
+      </span>
+      <p key={checkin.summary} className="anim-fade m-0 mt-3 text-lg leading-7">{checkin.summary}</p>
+      <div className="mt-3 grid grid-cols-2 gap-3">
+        <Tile
+          Icon={Pill}
+          label="Medicines"
+          value={meds.length ? `${taken} of ${meds.length} done` : "None set"}
+          sub={meds.some((m) => m.taken === "no") ? `Missed ${meds.filter((m) => m.taken === "no").map((m) => m.name).join(", ")}` : null}
+        />
+        <Tile
+          Icon={Utensils}
+          label="Food"
+          value={record.meal ? record.meal : "Unclear"}
+          sub={record.ateWell === false ? "Ate little" : record.ateWell ? "Ate well" : null}
+        />
+        <Tile
+          Icon={Footprints}
+          label="Going out"
+          value={record.wentOut === true ? "Went out" : record.wentOut === false ? "Stayed in" : "Unclear"}
+        />
+        <Tile Icon={Smile} label="Mood" value={mood ? mood.word : "Unclear"} sub={mood ? null : "Not clear from today's talk"} />
       </div>
-    </section>
+    </Card>
   );
+}
+
+function timeOf(hhmm) {
+  const [h, m] = String(hhmm || "08:00").split(":").map(Number);
+  return `${h % 12 === 0 ? 12 : h % 12}:${String(m).padStart(2, "0")} ${h >= 12 ? "PM" : "AM"}`;
 }

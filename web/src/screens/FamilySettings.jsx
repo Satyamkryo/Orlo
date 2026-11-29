@@ -1,95 +1,193 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { getProfile, updateProfile, getConfig } from "../api.js";
+import { ArrowLeft, Check } from "lucide-react";
+import { getConfig, getProfile, getState, updateProfile } from "../api.js";
 import { emit, EVENTS } from "../lib/events.js";
+import { RELATIONSHIPS, SITUATIONS } from "../lib/profileOptions.js";
+import { languageName } from "../lib/languages.js";
+import { remindersOf, timeLabel, withReminders } from "../lib/reminders.js";
 import Notice from "../components/Notice.jsx";
-import ProfileForm from "../components/ProfileForm.jsx";
 import ResetDemo from "../components/ResetDemo.jsx";
+import ReminderList from "../components/ReminderList.jsx";
+import BottomSheet from "../components/onb/BottomSheet.jsx";
+import { SettingsGroup, SettingsRow } from "../components/family/SettingsList.jsx";
+import { LovedStep, CallStep, RelationshipStep, SituationsStep, TimeStep } from "./onboarding/steps/SmallSteps.jsx";
+import { LanguageStep } from "./onboarding/steps/LanguageStep.jsx";
+
+const labelOf = (list, id) => (list.find(([k]) => k === id) || [])[1] || "Not set";
+
+// What each row edits: the fields it owns and the editor from onboarding.
+const EDITORS = {
+  loved: { title: "Their name", fields: ["parentName"], Body: LovedStep },
+  call: { title: "What Orlo calls them", fields: ["parentCallName"], Body: CallStep },
+  relationship: { title: "Who they are to you", fields: ["relationship"], Body: RelationshipStep },
+  situations: { title: "What they are going through", fields: ["situations"], Body: SituationsStep },
+  language: { title: "Language", fields: ["language"], Body: LanguageStep },
+  time: { title: "Check-in time", fields: ["checkinTime"], Body: TimeStep },
+};
+
+function voiceStatus(config) {
+  if (!config) return "Checking…";
+  if (config.sarvamEnabled) return "Sarvam ✓";
+  if (config.sarvamReason === "limit_reached") return "Browser (daily limit reached)";
+  return "Browser (key not set)";
+}
+
+function analysisStatus(config) {
+  if (!config) return "Checking…";
+  if (config.sarvamEnabled && (config.prism || config.llmExtract)) return "Sarvam Prism ✓";
+  if (config.sarvamReason === "limit_reached") return "Word lists only (daily limit reached)";
+  return "Word lists only (key not set)";
+}
 
 export default function FamilySettings() {
-  const [form, setForm] = useState(null);
+  const [profile, setProfile] = useState(null);
   const [config, setConfig] = useState(null);
+  const [state, setState] = useState(null);
   const [error, setError] = useState(null);
-  const [saved, setSaved] = useState(false);
+  const [toast, setToast] = useState(false);
+  const [editing, setEditing] = useState(null);
+  const [draft, setDraft] = useState(null);
   const [saving, setSaving] = useState(false);
+  const toastTimer = useRef(null);
 
   useEffect(() => {
     let cancelled = false;
-    Promise.all([getProfile(), getConfig().catch(() => ({ sarvamEnabled: true, sarvamReason: "ok" }))])
-      .then(([profile, cfg]) => {
-        if (!cancelled) {
-          setForm(profile);
-          setConfig(cfg);
-        }
+    Promise.all([getProfile(), getConfig().catch(() => null), getState().catch(() => null)])
+      .then(([p, c, s]) => {
+        if (cancelled) return;
+        setProfile(p);
+        setConfig(c);
+        setState(s);
       })
-      .catch((e) => {
-        if (!cancelled) setError(e.message);
-      });
+      .catch((e) => !cancelled && setError(e.message));
     return () => {
       cancelled = true;
+      clearTimeout(toastTimer.current);
     };
   }, []);
 
+  async function save(next) {
+    setSaving(true);
+    setError(null);
+    try {
+      const saved = await updateProfile(next);
+      setProfile(saved);
+      emit(EVENTS.PROFILE_UPDATED);
+      setToast(true);
+      clearTimeout(toastTimer.current);
+      toastTimer.current = setTimeout(() => setToast(false), 3000);
+      return true;
+    } catch (err) {
+      setError(err.message);
+      return false;
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  function open(id) {
+    setDraft({ ...profile });
+    setEditing(id);
+  }
+
+  async function commit() {
+    const editor = EDITORS[editing];
+    const next = { ...profile };
+    for (const f of editor.fields) next[f] = draft[f];
+    if (await save(next)) setEditing(null);
+  }
+
+  const editor = editing && EDITORS[editing];
+  const reminders = profile ? remindersOf(profile) : [];
+  const lang = profile ? languageName(profile.language) : null;
+  const usage = config && config.sarvamUsage;
+
   return (
-    <main className="flex min-h-full justify-center bg-bg">
-      <div className="w-full max-w-[430px] p-4 pb-10">
-        <Link to="/family" className="font-semibold text-primary">
-          ← Dashboard
+    <main className="flex min-h-full flex-col gap-4 font-body text-ink">
+      <header className="flex items-center gap-3">
+        <Link
+          to="/family"
+          aria-label="Back to the dashboard"
+          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-border bg-surface shadow-card hover:bg-primary-soft focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
+        >
+          <ArrowLeft size={22} aria-hidden />
         </Link>
-        <h1 className="mt-2 text-2xl font-bold text-ink">Settings</h1>
+        <h1 className="m-0 text-[26px] font-semibold leading-8">Settings</h1>
+      </header>
 
-        {config && !config.sarvamEnabled && config.sarvamReason === "limit_reached" && (
-          <div className="mt-4">
-            <Notice>Daily Sarvam limit reached. Using browser speech until tomorrow.</Notice>
-          </div>
-        )}
+      {error && <Notice tone="danger">{error}</Notice>}
+      {!profile && !error && <p className="m-0 text-base text-ink-muted">Loading…</p>}
 
-        {config && !config.sarvamEnabled && config.sarvamReason !== "limit_reached" && (
-          <div className="mt-4">
-            <Notice>
-              Sarvam key not set. Using your browser&apos;s speech. Add SARVAM_API_KEY for more
-              Indian languages.
-            </Notice>
-          </div>
-        )}
-
-        {error && (
-          <div className="mt-4">
-            <Notice tone="danger">{error}</Notice>
-          </div>
-        )}
-        {saved && (
-          <div className="mt-4">
-            <Notice tone="success">Saved. Orlo will use these names and medicines from tomorrow.</Notice>
-          </div>
-        )}
-
-        {!form && !error && <p className="mt-4 text-base text-ink-muted">Loading…</p>}
-
-        {form && (
-          <div className="mt-4">
-            <ProfileForm
-              initial={form}
-              saving={saving}
-              serverError={error}
-              onSave={async (next) => {
-                setSaving(true);
-                setError(null);
-                try {
-                  const savedProfile = await updateProfile(next);
-                  setForm(savedProfile);
-                  setSaved(true);
-                  emit(EVENTS.PROFILE_UPDATED);
-                } catch (err) {
-                  setError(err.message);
-                } finally {
-                  setSaving(false);
-                }
-              }}
+      {profile && (
+        <>
+          <SettingsGroup title="Loved one" note="What they are going through is never said to them.">
+            <SettingsRow label="Name" value={profile.parentName} onClick={() => open("loved")} />
+            <SettingsRow label="Called" value={profile.parentCallName} onClick={() => open("call")} />
+            <SettingsRow label="Relationship" value={labelOf(RELATIONSHIPS, profile.relationship)} onClick={() => open("relationship")} />
+            <SettingsRow
+              label="Going through"
+              value={(profile.situations || []).length ? (profile.situations || []).map((s) => labelOf(SITUATIONS, s)).join(", ") : "Nothing selected"}
+              onClick={() => open("situations")}
             />
+            <SettingsRow label="Language" value={`${lang.native} (${lang.english})`} onClick={() => open("language")} />
+            <SettingsRow label="Check-in time" value={timeLabel(profile.checkinTime)} onClick={() => open("time")} />
+          </SettingsGroup>
+
+          <section className="flex flex-col gap-2" aria-label="Reminders">
+            <h2 className="m-0 px-1 text-[13px] font-semibold uppercase tracking-[0.08em] text-ink-muted">Reminders</h2>
+            <ReminderList reminders={reminders} onChange={(next) => save(withReminders(profile, next))} />
+          </section>
+
+          <SettingsGroup title="Linked phone">
+            <SettingsRow label="Status" value={state && state.linked ? "Linked" : "Not linked yet"} />
+          </SettingsGroup>
+
+          <SettingsGroup title="Voice">
+            <SettingsRow label="Orlo's voice" value="Female" />
+            <SettingsRow label="Provider" value={voiceStatus(config)} />
+            {usage && <SettingsRow label="Sarvam calls today" value={`${usage.used} of ${usage.limit > 0 ? usage.limit : "no limit"} used`} />}
+          </SettingsGroup>
+
+          <SettingsGroup title="Analysis">
+            <SettingsRow label="Reads the talk with" value={analysisStatus(config)} />
+          </SettingsGroup>
+
+          <SettingsGroup title="Background reminders" note="Reminders play while the loved one's app is open. Background push needs push keys.">
+            <SettingsRow label="Push" value="Needs push keys" />
+          </SettingsGroup>
+
+          <ResetDemo />
+        </>
+      )}
+
+      {editor && (
+        <BottomSheet
+          title={editor.title}
+          onClose={() => setEditing(null)}
+          footer={
+            <button
+              type="button"
+              onClick={commit}
+              disabled={saving}
+              className="inline-flex h-14 w-full items-center justify-center rounded-button bg-primary text-base font-semibold text-white transition-transform active:scale-[0.98] disabled:opacity-40 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+            >
+              {saving ? "Saving…" : "Save"}
+            </button>
+          }
+        >
+          <div className="flex flex-col gap-4 pb-2">
+            <editor.Body form={draft} set={(f, v) => setDraft((d) => ({ ...d, [f]: v }))} />
           </div>
+        </BottomSheet>
+      )}
+
+      <div aria-live="polite" role="status" className="pointer-events-none sticky bottom-2 mt-auto flex justify-center">
+        {toast && (
+          <span className="anim-fade inline-flex items-center gap-1.5 rounded-pill bg-primary px-4 py-2 text-sm font-semibold text-white shadow-card">
+            <Check size={16} aria-hidden /> Saved
+          </span>
         )}
-        <ResetDemo />
       </div>
     </main>
   );
