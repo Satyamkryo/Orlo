@@ -9,6 +9,7 @@
 
 import { LINES_MORE } from "./linesMore.js";
 import { APP_LINES } from "./linesApp.js";
+import { BANK_LINES } from "./linesBank.js";
 
 const BASE_LINES = {
   "en-IN": {
@@ -71,7 +72,7 @@ const BASE_LINES = {
 
 // Every language also carries the loved one's screen text (linesApp.js).
 export const LINES = Object.fromEntries(
-  Object.entries(BASE_LINES).map(([lang, lines]) => [lang, { ...lines, ...APP_LINES[lang] }])
+  Object.entries(BASE_LINES).map(([lang, lines]) => [lang, { ...lines, ...BANK_LINES[lang], ...APP_LINES[lang] }])
 );
 
 export function getLines(lang) {

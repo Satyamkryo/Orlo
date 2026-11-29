@@ -2,13 +2,14 @@ import { translateText } from "./sarvam.js";
 import { config } from "../config.js";
 import { canCall } from "./usage.js";
 import { BUILTIN_MORE } from "./scriptMore.js";
+import { BUILTIN_BANK } from "./scriptBank.js";
 
 // NOTE: en-IN/hi-IN are mirrored in web/src/i18n/lines.js; keep in sync (a test checks).
 // The other nine languages come from scriptMore.js, generated from the client file.
 
 // Resolves Orlo's lines for a language: built-in, Sarvam-translated (cached),
 // or English fallback.
-export const BUILTIN = {
+const BASE = {
   "en-IN": {
     greeting: "Good morning, {parent}.",
     ask_med: "Did you take your {medicine} today?",
@@ -45,6 +46,11 @@ export const BUILTIN = {
   },
   ...BUILTIN_MORE,
 };
+
+// Every language also carries the question bank's lines (scriptBank.js, generated).
+export const BUILTIN = Object.fromEntries(
+  Object.entries(BASE).map(([lang, lines]) => [lang, { ...lines, ...BUILTIN_BANK[lang] }])
+);
 
 export async function getScript(lang) {
   if (BUILTIN[lang]) return { lang, lines: BUILTIN[lang], source: "builtin" };

@@ -244,7 +244,8 @@ export function extractTurns(turns = [], profile = {}) {
         }
         break;
       }
-      case "ask_anything": {
+      case "ask_anything":
+      case "ask_feeling": {
         if (text) {
           const { pain, bodyPart } = detectPain(text);
           if (pain) record.pain.push({ bodyPart, words: text.slice(0, 80) });

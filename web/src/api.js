@@ -18,6 +18,18 @@ export async function getConfig() {
   return apiFetch("/api/config");
 }
 
+// Today's question plan. Gives up after 1.5 s so a slow server never delays a check-in:
+// the caller then uses the built-in plan.
+export async function getPlan(timeoutMs = 1500) {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), timeoutMs);
+  try {
+    return await apiFetch("/api/plan", { signal: ctl.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export async function getProfile() {
   return apiFetch("/api/profile");
 }

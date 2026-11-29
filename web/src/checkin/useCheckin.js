@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import {
-  reducer, initialState, buildQuestions, toTurns, currentQuestion,
+  reducer, initialState, buildQuestions, questionsFromPlan, toTurns, currentQuestion,
 } from "./machine.js";
 import { fill, hasBuiltinLines, resolveScript } from "../i18n/lines.js";
 import { getProvider, getBrowserProvider } from "../speech/index.js";
-import { getConfig, getScript, saveCheckin, updateCheckin, uploadTurnAudio } from "../api.js";
+import { getConfig, getPlan, getScript, saveCheckin, updateCheckin, uploadTurnAudio } from "../api.js";
 import { emit, EVENTS } from "../lib/events.js";
 
 // Drives the check-in state machine: speaks Orlo's lines, listens for
@@ -53,6 +53,7 @@ export function useCheckin(profile) {
   const [micError, setMicError] = useState(null);
   const [listenRetry, setListenRetry] = useState(0);
   const startedAtRef = useRef(null);
+  const planRef = useRef(null);
   const startProviderRef = useRef("browser");
   const lastPromptRef = useRef("");
   const providerRef = useRef(null);
@@ -90,13 +91,14 @@ export function useCheckin(profile) {
 
   const question = currentQuestion(state);
   const medicineName = (question && question.medicineName) || "";
+  const reminderLabel = (question && question.label) || "";
 
   const lineText = useCallback(
     (lineId) => {
       const template = lines[lineId] || lineId;
-      return fill(template, { parent, child, medicine: medicineName });
+      return fill(template, { parent, child, medicine: medicineName, label: reminderLabel });
     },
-    [lines, parent, child, medicineName]
+    [lines, parent, child, medicineName, reminderLabel]
   );
 
   const persist = useCallback((payload) => {
@@ -117,6 +119,8 @@ export function useCheckin(profile) {
       completedAt: new Date().toISOString(),
       language: (profile && profile.language) || "en-IN",
       speechProvider: startProviderRef.current,
+      // The plan chosen at the start, saved with the check-in so cooldowns can be worked out later.
+      ...(planRef.current ? { plan: planRef.current } : {}),
       turns: toTurns(answers),
     }),
     [profile]
@@ -126,6 +130,8 @@ export function useCheckin(profile) {
     setMicError(null);
     checkinIdRef.current = null;
     finalStartedRef.current = false;
+    // Ask for today's plan right away; it never holds the check-in up (1.5 s, then the built-in plan).
+    const planPromise = getPlan().catch(() => null);
     try {
       const config = await getConfig();
       if (config && config.sarvamEnabled) {
@@ -148,7 +154,14 @@ export function useCheckin(profile) {
       }
     }
     startedAtRef.current = new Date().toISOString();
-    dispatch({ type: "START", questions: buildQuestions(profile || {}), language: (profile && profile.language) || "en-IN" });
+    const planned = await planPromise;
+    const fromPlan = planned && Array.isArray(planned.plan) ? questionsFromPlan(planned.plan, profile) : [];
+    planRef.current = fromPlan.length > 0 ? planned.plan : null;
+    dispatch({
+      type: "START",
+      questions: fromPlan.length > 0 ? fromPlan : buildQuestions(profile || {}),
+      language: (profile && profile.language) || "en-IN",
+    });
   }, [profile]);
 
   // Speak Orlo's line, then move on. Sarvam TTS failures fall back silently.
@@ -157,7 +170,7 @@ export function useCheckin(profile) {
     const text = lineText(state.say.line);
     setCaption(text);
     setInterim("");
-    if (state.say.line.startsWith("ask_")) {
+    if (question && state.say.line === question.id) {
       lastPromptRef.current = text;
     }
     let cancelled = false;

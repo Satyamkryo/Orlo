@@ -172,10 +172,10 @@ const PRISM_TIMEOUT_MS = 8000;
 // answers every question about one input; each answer is a probability, never
 // free text. Only type / instructions / criteria are allowed per question.
 // Counts as 1 call against the daily cap. Never logs what the loved one said.
-export async function decide(state, questions) {
+export async function decide(state, questions, { timeoutMs = PRISM_TIMEOUT_MS } = {}) {
   await requireAllowed();
   const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), PRISM_TIMEOUT_MS);
+  const timer = setTimeout(() => ctl.abort(), timeoutMs);
   let answers;
   try {
     const res = await fetchImpl("https://api.sarvam.ai/v2/systemone", {

@@ -11,6 +11,7 @@ import { linkRouter } from "./routes/link.js";
 import { profileRouter } from "./routes/profile.js";
 import { checkinsRouter } from "./routes/checkins.js";
 import { summaryRouter } from "./routes/summary.js";
+import { planRouter } from "./routes/plan.js";
 import { demoRouter } from "./routes/demo.js";
 import { speechRouter } from "./routes/speech.js";
 import { scriptRouter } from "./routes/script.js";
@@ -35,6 +36,7 @@ export function createApp() {
   app.use("/api", audioRouter);
   app.get("/audio/:id/:turn", serveAudio);
   app.use("/api", summaryRouter);
+  app.use("/api", planRouter);
   app.use("/api", demoRouter);
   app.use("/api", speechRouter);
   app.use("/api", scriptRouter);

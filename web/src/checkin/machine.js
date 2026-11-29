@@ -9,6 +9,7 @@
 
 import { classifyYesNo, detectUrgent, detectMedical } from "./understand.js";
 import { detectSafety } from "./safety.js";
+import { remindersOf } from "../lib/reminders.js";
 
 export function classifyClientYesNo(text, englishText) {
   return classifyYesNo(text, englishText);
@@ -37,6 +38,28 @@ export function buildQuestions(profile) {
   }
   qs.push({ id: "ask_meal" }, { id: "ask_outing" }, { id: "ask_anything" });
   return qs;
+}
+
+// The questions for a plan from GET /api/plan: ["ask_med:m1", "ask_meal", "ask_rem_done:r2", ...].
+// Anything the profile no longer has (a deleted medicine) is skipped. An empty
+// result means "use the built-in questions".
+export function questionsFromPlan(plan, profile) {
+  const meds = new Map(((profile && profile.medicines) || []).map((m) => [m.id, m]));
+  const reminders = new Map(remindersOf(profile || {}).map((r) => [r.id, r]));
+  const out = [];
+  for (const entry of Array.isArray(plan) ? plan : []) {
+    const [id, ref] = String(entry).split(":");
+    if (id === "ask_med") {
+      const med = meds.get(ref);
+      if (med) out.push({ id, medicineId: med.id, medicineName: med.name });
+    } else if (id === "ask_rem_done") {
+      const r = reminders.get(ref);
+      if (r) out.push({ id, reminderId: r.id, label: r.label });
+    } else if (id) {
+      out.push({ id });
+    }
+  }
+  return out;
 }
 
 export function initialState() {
@@ -91,6 +114,7 @@ function pushAnswer(state, fields) {
         questionId: q ? q.id : "ask_anything",
         medicineId: q && q.medicineId,
         medicineName: q && q.medicineName,
+        reminderId: q && q.reminderId,
         transcript: "",
         englishTranscript: null,
         inputMethod: "voice",
@@ -393,6 +417,7 @@ export function toTurns(answers) {
     questionId: a.questionId,
     ...(a.medicineId ? { medicineId: a.medicineId } : {}),
     ...(a.medicineName ? { medicineName: a.medicineName } : {}),
+    ...(a.reminderId ? { reminderId: a.reminderId } : {}),
     prompt: a.prompt || "",
     transcript: a.transcript || "",
     englishTranscript: a.englishTranscript || a.transcript || "",

@@ -7,6 +7,7 @@ import { kolkataDateString } from "../lib/patterns.js";
 import { decide } from "../lib/sarvam.js";
 import { rulesSignals, prismQuestions, prismState, mergePrism, applyRecordPatch } from "../lib/signals.js";
 import { computeFeatures } from "../lib/speechFeatures.js";
+import { isKnownPlanEntry } from "../lib/questionBank.js";
 import { SUPPORTED_LANGS } from "./profile.js";
 
 export const checkinsRouter = Router();
@@ -91,6 +92,10 @@ function validateBody(body) {
   if (!SUPPORTED_LANGS.includes(body.language)) {
     return `language must be one of: ${SUPPORTED_LANGS.join(", ")}.`;
   }
+  if (body.plan !== undefined) {
+    const ok = Array.isArray(body.plan) && body.plan.length <= 12 && body.plan.every((p) => typeof p === "string" && p.length <= 60 && isKnownPlanEntry(p));
+    if (!ok) return "plan must be a list of up to 12 known question ids.";
+  }
   if (!Array.isArray(body.turns) || body.turns.length === 0) return "turns must be a non-empty array.";
   for (let i = 0; i < body.turns.length; i++) {
     const err = validateTurn(body.turns[i], i);
@@ -147,6 +152,7 @@ checkinsRouter.post("/checkins", async (req, res) => {
         speechProvider: typeof body.speechProvider === "string" ? body.speechProvider : "browser",
         isDemo: false,
         ...(partial ? { partial: true } : {}),
+        ...(body.plan ? { plan: body.plan } : {}),
         turns,
         record,
         summary,
@@ -203,6 +209,7 @@ checkinsRouter.put("/checkins/:id", async (req, res) => {
             speechProvider:
               typeof body.speechProvider === "string" ? body.speechProvider : c.speechProvider,
             ...(partial ? { partial: true } : {}),
+            ...(body.plan ? { plan: body.plan } : {}),
             turns,
             record,
             summary,
