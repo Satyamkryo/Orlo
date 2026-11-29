@@ -14,7 +14,7 @@ import useIntroScroll from "../lib/useIntroScroll.js";
 const STEPS = [
   { id: 1, side: "left", text: "Set up as the family member" },
   { id: 2, side: "right", text: "Enter the code, then talk" },
-  { id: 3, side: "right", text: "Tap the mic and talk" },
+  { id: 3, side: "right", text: "Tap Orli and talk" },
   { id: 4, side: "left", text: "See the update and alerts" },
 ];
 

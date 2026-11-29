@@ -62,7 +62,7 @@ export function WhatIsOrlo() {
 export function HowItWorks() {
   return (
     <section id="how" aria-labelledby="how-title" className="flex scroll-mt-6 flex-col gap-7">
-      <h2 id="how-title" data-reveal className="m-0 font-display text-[40px] font-semibold">
+      <h2 id="how-title" data-reveal="heading" className="m-0 font-display text-[40px] font-semibold">
         How it works
       </h2>
       <ol className="m-0 grid list-none grid-cols-[repeat(auto-fit,minmax(min(240px,100%),1fr))] gap-5 p-0">

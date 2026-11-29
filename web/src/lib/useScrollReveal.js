@@ -7,6 +7,7 @@ import { useEffect } from "react";
 // so if this hook never runs, content stays visible.
 // Stagger within a group with style={{ "--reveal-i": index }}.
 const TRIGGER = 0.9;
+const INTRO_MS = 1100;
 
 export default function useScrollReveal(rootRef) {
   useEffect(() => {
@@ -39,13 +40,15 @@ export default function useScrollReveal(rootRef) {
     root.classList.add("reveal-ready");
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll);
-    // Let the hidden state paint once so on-screen items animate in on load.
-    frame = requestAnimationFrame(() => {
-      frame = requestAnimationFrame(check);
-    });
+    // Cards already on screen at load wait for the header and phone intro
+    // (styles.css .intro-*) to mostly finish, so the page builds in order.
+    const timer = setTimeout(() => {
+      if (!frame) frame = requestAnimationFrame(check);
+    }, INTRO_MS);
 
     return () => {
       stop();
+      clearTimeout(timer);
       if (frame) cancelAnimationFrame(frame);
       root.classList.remove("reveal-ready");
     };

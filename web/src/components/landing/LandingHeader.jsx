@@ -14,21 +14,22 @@ export default function LandingHeader({ busy, onStartFresh, onSkipDemo }) {
     <header className="relative flex flex-wrap items-center justify-between gap-5 px-5 pt-7 sm:px-8 lg:grid lg:grid-cols-[1fr_auto_1fr]">
       <a
         href="#top"
-        className={`-ml-2 flex items-center justify-self-start gap-1.5 rounded-button text-navy no-underline ${focusRing}`}
+        style={{ "--intro-i": 0 }}
+        className={`intro-down -ml-2 flex items-center justify-self-start gap-1.5 rounded-button text-navy no-underline ${focusRing}`}
       >
         <Owl wide={false} label="Orli the owl" className="h-[66px] w-[52px] sm:h-[90px] sm:w-[70px]" />
         <span className="font-display text-5xl font-semibold leading-none tracking-[-0.02em] sm:text-[68px]">
           orlo
         </span>
       </a>
-      <nav aria-label="Sections" className="flex flex-wrap gap-7 text-base font-medium lg:relative lg:-top-4">
+      <nav aria-label="Sections" style={{ "--intro-i": 1 }} className="intro-down flex flex-wrap gap-7 text-base font-medium lg:relative lg:-top-4">
         {NAV.map((n) => (
           <a key={n.href} href={n.href} className={`rounded text-navy no-underline hover:text-periwinkle ${focusRing}`}>
             {n.label}
           </a>
         ))}
       </nav>
-      <div className="flex flex-wrap gap-3 justify-self-end">
+      <div style={{ "--intro-i": 2 }} className="intro-down flex flex-wrap gap-3 justify-self-end">
         <button
           type="button"
           onClick={onStartFresh}

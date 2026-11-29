@@ -39,7 +39,7 @@ const FEATURES = [
 export function Features() {
   return (
     <section id="features" aria-labelledby="features-title" className="flex scroll-mt-6 flex-col gap-7">
-      <h2 id="features-title" data-reveal className="m-0 font-display text-[40px] font-semibold">
+      <h2 id="features-title" data-reveal="heading" className="m-0 font-display text-[40px] font-semibold">
         Features
       </h2>
       <ul className="m-0 grid list-none grid-cols-[repeat(auto-fit,minmax(min(300px,100%),1fr))] gap-5 p-0">
