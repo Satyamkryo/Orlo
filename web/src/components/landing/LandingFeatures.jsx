@@ -7,7 +7,7 @@ const FEATURES = [
   {
     icon: <Mic size={36} strokeWidth={1.8} aria-hidden className="text-navy" />,
     title: "Talks in Maa's language",
-    body: "Any Indian language, any dialect, even mixed with English words. Orlo always replies in her mother tongue.",
+    body: "11 languages: English, Hindi, Bengali, Tamil, Telugu, Kannada, Malayalam, Marathi, Gujarati, Punjabi and Odia. English words mixed in are understood too. Orlo replies in the language you pick for her.",
   },
   {
     icon: <CircleCheck size={36} strokeWidth={1.8} aria-hidden className="text-navy" />,
@@ -21,8 +21,8 @@ const FEATURES = [
   },
   {
     icon: <Phone size={36} strokeWidth={1.8} aria-hidden className="text-coral" />,
-    title: "Calls for help when needed",
-    body: "If Maa says \u201cI fell\u201d or \u201cchest pain\u201d, Orlo alerts the family at once and shows a big Call button.",
+    title: "Raises the alarm fast",
+    body: "If Maa says \u201cI fell\u201d or \u201cchest pain\u201d, an urgent alert appears on the family\u2019s dashboard within seconds, and Maa sees a big button to call her child.",
   },
   {
     icon: <Owl className="h-[50px] w-14" />,
