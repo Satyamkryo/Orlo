@@ -11,7 +11,7 @@ import { LINES_MORE } from "../../web/src/i18n/linesMore.js";
 import { MORE_LISTS } from "../src/lib/lexiconMore.js";
 
 // Screen-only keys never go to /api/script.
-const SCREEN_ONLY = (key) => key.startsWith("history_") || key === "tap_to_talk" || key === "call_child" || key === "continue_ok";
+const SCREEN_ONLY = (key) => key.startsWith("history_") || key === "tap_to_talk" || key.startsWith("ui_") || key === "call_child" || key === "continue_ok";
 
 const out = {};
 for (const [lang, lines] of Object.entries(LINES_MORE)) {

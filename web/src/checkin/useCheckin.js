@@ -57,6 +57,10 @@ export function useCheckin(profile) {
   const lastPromptRef = useRef("");
   const providerRef = useRef(null);
   const clipsRef = useRef([]);
+  // "Tap when done": the provider fills this with a function that ends the turn.
+  const stopRef = useRef(null);
+  // What the loved one said last, for the "You said" line.
+  const [said, setSaid] = useState("");
   // Id of this check-in once it has been saved (an urgent answer saves it
   // early). Later saves update it instead of creating a second one. Saves run
   // one after another so the first POST always finishes before the next PUT.
@@ -191,11 +195,13 @@ export function useCheckin(profile) {
     setInterim("");
     provider.chime();
     provider
-      .listenAnswer({ onInterim: (t) => !cancelled && setInterim(t), lang })
+      .listenAnswer({ onInterim: (t) => !cancelled && setInterim(t), lang, stopRef })
       .then((result) => {
         if (cancelled) return;
         setInterim("");
+        stopRef.current = null;
         if (result.status === "heard") {
+          setSaid(result.transcript || "");
           // Keep the clip of the spoken answer (Sarvam provider only).
           if (result.audio && state.phase === "listen" && result.audio.type.startsWith("audio/webm")) {
             clipsRef.current.push({ transcript: result.transcript, blob: result.audio });
@@ -276,6 +282,7 @@ export function useCheckin(profile) {
   const submitTyped = useCallback(
     (text) => {
       if (state.phase !== "listen" && state.phase !== "listenConfirm") return;
+      setSaid(text);
       dispatch({
         type: state.phase === "listenConfirm" ? "HEARD_CONFIRM" : "HEARD",
         text,
@@ -310,6 +317,8 @@ export function useCheckin(profile) {
     state,
     caption,
     interim,
+    said,
+    stopListening: () => stopRef.current && stopRef.current(),
     typedMode,
     setTypedMode,
     micError,
@@ -320,6 +329,7 @@ export function useCheckin(profile) {
       clipsRef.current = [];
       checkinIdRef.current = null;
       finalStartedRef.current = false;
+      setSaid("");
       dispatch({ type: "RESET" });
     },
     retrySave: () => dispatch({ type: "RETRY_SAVE" }),

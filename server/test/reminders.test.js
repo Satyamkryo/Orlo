@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   remindersOf, withReminders, timeLabel, daysLabel, occurrencesDue, ALL_DAYS,
+  istClock, nextPrompt, markDone, snoozeOccurrence, MAX_SNOOZES,
 } from "../../web/src/lib/reminders.js";
 
 const profile = {
@@ -59,5 +60,42 @@ describe("client reminders", () => {
     expect(due).toEqual(["a@07:00", "b@08:00"]);
     expect(occurrencesDue(list, at, "2026-11-30", 2).map((d) => d.key)).toEqual(["b@08:00"]);
     expect(occurrencesDue(list, new Date(2026, 11, 1, 10, 0), "2026-12-01", 2).map((d) => d.key)).toContain("c@10:00");
+  });
+});
+
+describe("due reminders in the loved one's app", () => {
+  const walk = { id: "w", type: "walk", label: "Evening walk", times: ["18:00"], days: ALL_DAYS };
+  const clockAt = (h, m) => ({ wall: new Date(2026, 10, 30, h, m), date: "2026-11-30", day: 1 });
+
+  it("reads the India wall clock", () => {
+    const c = istClock(new Date("2026-11-30T12:30:00Z")); // 18:00 IST
+    expect(c.date).toBe("2026-11-30");
+    expect(c.wall.getHours()).toBe(18);
+    expect(c.day).toBe(1);
+    expect(istClock(new Date("2026-11-30T19:00:00Z")).date).toBe("2026-12-01"); // past midnight IST
+  });
+
+  it("asks when due, not before, and not after two hours", () => {
+    expect(nextPrompt([walk], clockAt(17, 59), {}, 0)).toBeNull();
+    expect(nextPrompt([walk], clockAt(18, 0), {}, 0)).toMatchObject({ key: "w@18:00", snoozes: 0 });
+    expect(nextPrompt([walk], clockAt(20, 0), {}, 0)).toMatchObject({ key: "w@18:00" });
+    expect(nextPrompt([walk], clockAt(20, 1), {}, 0)).toBeNull();
+  });
+
+  it("stops asking once done, and logs on time or late", () => {
+    const occ = nextPrompt([walk], clockAt(18, 20), {}, 0);
+    const done = markDone({}, occ, clockAt(18, 20));
+    expect(done["w@18:00"].status).toBe("done_on_time");
+    expect(markDone({}, occ, clockAt(19, 0))["w@18:00"].status).toBe("done_late");
+    expect(nextPrompt([walk], clockAt(18, 21), done, 0)).toBeNull();
+  });
+
+  it("Later waits 15 minutes and is allowed 3 times", () => {
+    const occ = nextPrompt([walk], clockAt(18, 0), {}, 1000);
+    let log = snoozeOccurrence({}, occ, 1000);
+    expect(nextPrompt([walk], clockAt(18, 5), log, 1000 + 14 * 60000)).toBeNull();
+    expect(nextPrompt([walk], clockAt(18, 15), log, 1000 + 15 * 60000)).toMatchObject({ snoozes: 1 });
+    log = snoozeOccurrence(snoozeOccurrence(log, occ, 2000), occ, 3000);
+    expect(log["w@18:00"].snoozes).toBe(MAX_SNOOZES);
   });
 });

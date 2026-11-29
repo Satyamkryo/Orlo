@@ -104,3 +104,61 @@ export function occurrencesDue(reminders, now, todayDate, day) {
   }
   return out;
 }
+
+// ---- Due reminders in the loved one's app (spec 1.17, in-app only) ----------
+
+export const SNOOZE_MINUTES = 15;
+export const MAX_SNOOZES = 3;
+export const MISSED_AFTER_MINUTES = 120;
+
+// The wall clock in India as a plain local Date (so getHours() is IST hours),
+// plus the date string and weekday (0 = Sunday). "Today" is Asia/Kolkata.
+export function istClock(now = new Date()) {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kolkata",
+    hourCycle: "h23",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    weekday: "short",
+  }).formatToParts(now);
+  const get = (type) => parts.find((p) => p.type === type).value;
+  const wall = new Date(Number(get("year")), Number(get("month")) - 1, Number(get("day")), Number(get("hour")), Number(get("minute")));
+  const day = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(get("weekday"));
+  return { wall, date: `${get("year")}-${get("month")}-${get("day")}`, day };
+}
+
+// The one occurrence to ask about now, or null. `log` maps an occurrence key
+// to { status?: "done_on_time" | "done_late", snoozes?: n, until?: ms }.
+// Done ones are skipped, snoozed ones wait, and anything more than 2 hours
+// overdue is "missed" and left for the next check-in to ask about.
+export function nextPrompt(reminders, clock, log, nowMs) {
+  const nowMin = clock.wall.getHours() * 60 + clock.wall.getMinutes();
+  const due = occurrencesDue(reminders, clock.wall, clock.date, clock.day);
+  for (const occ of due) {
+    const entry = log[occ.key] || {};
+    if (entry.status) continue;
+    const [h, m] = occ.time.split(":").map(Number);
+    if (nowMin - (h * 60 + m) > MISSED_AFTER_MINUTES) continue;
+    if (entry.until && nowMs < entry.until) continue;
+    return { ...occ, snoozes: entry.snoozes || 0 };
+  }
+  return null;
+}
+
+// Done within 30 minutes of the time is on time, later is late.
+export function markDone(log, occ, clock) {
+  const nowMin = clock.wall.getHours() * 60 + clock.wall.getMinutes();
+  const [h, m] = occ.time.split(":").map(Number);
+  const status = nowMin - (h * 60 + m) <= 30 ? "done_on_time" : "done_late";
+  return { ...log, [occ.key]: { ...(log[occ.key] || {}), status } };
+}
+
+// "Later" asks again in 15 minutes, at most 3 times.
+export function snoozeOccurrence(log, occ, nowMs) {
+  const entry = log[occ.key] || {};
+  const snoozes = (entry.snoozes || 0) + 1;
+  return { ...log, [occ.key]: { ...entry, snoozes, until: nowMs + SNOOZE_MINUTES * 60000 } };
+}

@@ -114,7 +114,7 @@ export function speak(text, { rate = 0.85, lang = "en-IN" } = {}) {
 }
 
 // Resolves heard | silence | noise | mic-error. Never rejects.
-export function listenAnswer({ onInterim, lang = "en-IN" } = {}) {
+export function listenAnswer({ onInterim, lang = "en-IN", stopRef } = {}) {
   return new Promise((resolve) => {
     const Rec = recognitionClass();
     if (!Rec) {
@@ -196,6 +196,15 @@ export function listenAnswer({ onInterim, lang = "en-IN" } = {}) {
     rec.onspeechend = () => {
       speechEndAt = Date.now();
     };
+    // "Tap when done": the Talk screen can end the turn early.
+    if (stopRef) {
+      stopRef.current = () => {
+        clearTimeout(capTimer);
+        const partial = heard || lastInterim;
+        done(partial ? { status: "heard", transcript: partial } : { status: "silence" });
+      };
+    }
+
     rec.onresult = (event) => {
       markSpeech();
       let interim = "";

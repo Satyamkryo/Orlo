@@ -97,7 +97,7 @@ export function speak(text, { lang = "en-IN" } = {}) {
   });
 }
 
-export function listenAnswer({ onInterim, lang = "en-IN" } = {}) {
+export function listenAnswer({ onInterim, lang = "en-IN", stopRef } = {}) {
   void onInterim;
   return new Promise((resolve) => {
     const startedAt = Date.now();
@@ -163,6 +163,18 @@ export function listenAnswer({ onInterim, lang = "en-IN" } = {}) {
             done({ status: "noise" });
           }
         };
+
+        // "Tap when done": the Talk screen can end the turn early.
+        if (stopRef) {
+          stopRef.current = () => {
+            try {
+              vad.stop();
+            } catch {
+              // already stopped
+            }
+            finish("heard");
+          };
+        }
 
         let vad;
         try {

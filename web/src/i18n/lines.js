@@ -8,8 +8,9 @@
 // Keep in sync: server/test/lines.test.js fails when the two tables differ.
 
 import { LINES_MORE } from "./linesMore.js";
+import { APP_LINES } from "./linesApp.js";
 
-export const LINES = {
+const BASE_LINES = {
   "en-IN": {
     greeting: "Good morning, {parent}.",
     ask_med: "Did you take your {medicine} today?",
@@ -65,6 +66,11 @@ export const LINES = {
   },
   ...LINES_MORE,
 };
+
+// Every language also carries the loved one's screen text (linesApp.js).
+export const LINES = Object.fromEntries(
+  Object.entries(BASE_LINES).map(([lang, lines]) => [lang, { ...lines, ...APP_LINES[lang] }])
+);
 
 export function getLines(lang) {
   return LINES[lang] || LINES["en-IN"];

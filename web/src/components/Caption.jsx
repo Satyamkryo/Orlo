@@ -1,13 +1,14 @@
-// Orlo's spoken line: large centred caption + interim recognition text.
-export default function Caption({ text, interim, lang }) {
+// Orlo's spoken line: large centred caption (28/38, 600), with what the loved
+// one said under it (24 px, interim text in italics).
+export default function Caption({ text, said, interim, lang, youSaid }) {
   return (
-    <div className="flex min-h-[7rem] flex-col items-center justify-center text-center">
-      <p aria-live="polite" lang={lang} className="text-[30px] font-semibold leading-[40px] text-ink">
+    <div className="flex w-full flex-col items-center text-center">
+      <p aria-live="polite" lang={lang} className="m-0 text-[28px] font-semibold leading-[38px] text-ink">
         {text}
       </p>
-      {interim && (
-        <p className="mt-2 text-2xl text-ink-muted" aria-label="You said so far">
-          {interim}
+      {(interim || said) && (
+        <p lang={lang} className={`m-0 mt-3 text-2xl leading-8 text-ink-muted ${interim ? "italic" : ""}`}>
+          {interim ? interim : `${youSaid || ""} ${said}`.trim()}
         </p>
       )}
     </div>

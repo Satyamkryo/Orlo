@@ -1,36 +1,20 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowLeft, Check, X, HelpCircle } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { getCheckins, getProfile } from "../api.js";
 import { getLines } from "../i18n/lines.js";
 import Notice from "../components/Notice.jsx";
+import HistoryCard, { useDayPlayer } from "../components/HistoryCard.jsx";
 
-// Parent History: one big card per past check-in. Short labels only; all
-// text comes from i18n/lines.js, the date from the browser's own locale.
-
-function medStatus(checkin, lines) {
-  const meds = (checkin.record && checkin.record.medicines) || [];
-  if (meds.some((m) => m.taken === "no")) {
-    return { Icon: X, cls: "text-danger", label: lines.history_missed };
-  }
-  if (meds.some((m) => m.taken === "unclear")) {
-    return { Icon: HelpCircle, cls: "text-warning", label: lines.history_unclear };
-  }
-  if (meds.length > 0) return { Icon: Check, cls: "text-success", label: lines.history_taken };
-  return null;
-}
-
-// "2026-11-27" -> weekday, day and month in the parent's language.
+// "Our talks": one big card per past check-in. All text comes from
+// i18n/lines.js; the date from the browser's locale in the loved one's language.
 function dayLabel(dateStr, lang) {
   const [y, m, d] = (dateStr || "").split("-").map(Number);
   if (!y || !m || !d) return dateStr || "";
   try {
-    return new Intl.DateTimeFormat(lang, {
-      weekday: "short",
-      day: "numeric",
-      month: "short",
-      timeZone: "UTC",
-    }).format(new Date(Date.UTC(y, m - 1, d)));
+    return new Intl.DateTimeFormat(lang, { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(
+      new Date(Date.UTC(y, m - 1, d))
+    );
   } catch {
     return dateStr;
   }
@@ -39,7 +23,8 @@ function dayLabel(dateStr, lang) {
 export default function ParentHistory() {
   const [lang, setLang] = useState("en-IN");
   const [checkins, setCheckins] = useState(null);
-  const [error, setError] = useState(null);
+  const [error, setError] = useState(false);
+  const player = useDayPlayer();
   const lines = getLines(lang);
 
   useEffect(() => {
@@ -50,58 +35,42 @@ export default function ParentHistory() {
         setLang(profile.language || "en-IN");
         setCheckins(list);
       })
-      .catch((err) => !cancelled && setError(err.message));
+      .catch(() => !cancelled && setError(true));
     return () => {
       cancelled = true;
     };
   }, []);
 
   return (
-    <main className="flex min-h-full justify-center bg-bg">
-      <div className="w-full max-w-[430px] p-6">
+    <main className="flex min-h-full flex-col gap-4" lang={lang}>
+      <header className="flex items-center gap-3">
         <Link
           to="/parent"
-          className="inline-flex min-h-[72px] items-center gap-3 rounded-button px-2 text-2xl font-bold text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+          aria-label={lines.history_back}
+          className="inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-border bg-surface text-ink shadow-sm active:scale-[0.97] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
         >
-          <ArrowLeft size={32} aria-hidden />
-          {lines.history_back}
+          <ArrowLeft size={28} aria-hidden />
         </Link>
-        <h1 lang={lang} className="mt-2 text-3xl font-bold text-ink">
-          {lines.history_title}
-        </h1>
+        <h1 className="m-0 text-[28px] font-semibold leading-[36px]">{lines.history_title}</h1>
+      </header>
 
-        {error && (
-          <div className="mt-4">
-            <Notice tone="danger">{error}</Notice>
-          </div>
-        )}
-        {checkins && checkins.length === 0 && (
-          <p lang={lang} className="mt-6 text-2xl text-ink-muted">
-            {lines.history_empty}
-          </p>
-        )}
+      {error && <Notice tone="danger" size="large">{lines.ui_one_moment}</Notice>}
+      {checkins && checkins.length === 0 && <p className="m-0 text-2xl text-ink-muted">{lines.history_empty}</p>}
 
-        <ul className="mt-4 flex flex-col gap-3">
-          {(checkins || []).map((c) => {
-            const status = medStatus(c, lines);
-            return (
-              <li
-                key={c.id}
-                lang={lang}
-                className="flex min-h-[72px] flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-card border border-border bg-surface px-5 py-3"
-              >
-                <span className="text-2xl font-semibold text-ink">{dayLabel(c.date, lang)}</span>
-                {status && (
-                  <span className={`flex items-center gap-2 text-2xl ${status.cls}`}>
-                    <status.Icon size={28} aria-hidden />
-                    {status.label}
-                  </span>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-      </div>
+      <ul className="m-0 flex list-none flex-col gap-3 p-0">
+        {(checkins || []).map((c) => (
+          <HistoryCard
+            key={c.id}
+            checkin={c}
+            dayLabel={dayLabel(c.date, lang)}
+            lines={lines}
+            lang={lang}
+            playing={player.playingId === c.id}
+            onPlay={player.play}
+            onStop={player.stop}
+          />
+        ))}
+      </ul>
     </main>
   );
 }
