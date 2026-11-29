@@ -151,7 +151,9 @@ export default function ParentLink() {
       )}
       <div className="text-center">
         <h1 className="m-0 text-[28px] font-semibold leading-[36px]">{lines.ui_link_title}</h1>
-        <p className="m-0 mt-1 text-2xl leading-8 text-ink-muted">{fill(lines.ui_link_hint, vars)}</p>
+        {profile && profile.childName && (
+          <p className="m-0 mt-1 text-2xl leading-8 text-ink-muted">{fill(lines.ui_link_hint, vars)}</p>
+        )}
       </div>
       <div className={`flex flex-col gap-4 rounded-card p-2 transition-shadow duration-500 ${codeShowing ? "ring-8 ring-accent/40" : ""}`}>
         <Circles count={code.length} shake={shake} />

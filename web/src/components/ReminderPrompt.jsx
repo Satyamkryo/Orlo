@@ -82,7 +82,7 @@ export default function ReminderPrompt({ prompt, lines, lang, parent, onDone, on
       role="alertdialog"
       aria-label={line}
       lang={lang}
-      className={`${inPhone ? "absolute" : "fixed"} inset-0 z-20 flex flex-col items-center overflow-y-auto bg-bg px-4 pb-8 pt-[66px] text-center anim-fade`}
+      className={`${inPhone ? "absolute inset-x-0 bottom-0 top-[62px]" : "fixed inset-0"} z-20 flex flex-col items-center overflow-y-auto bg-bg px-4 pb-8 pt-4 text-center anim-fade`}
     >
       <div className="mt-2 w-[min(38cqw,150px)]">
         <Owl pose={speaking ? "speaking" : "idle"} className="h-auto w-full" />
