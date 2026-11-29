@@ -47,7 +47,7 @@ export default function Link() {
   return (
     <main className="flex min-h-full justify-center bg-bg">
       <div className="w-full max-w-[430px] p-6 text-center">
-        <h1 className="text-2xl font-bold text-ink">Link the parent&apos;s phone</h1>
+        <h1 className="text-2xl font-bold text-ink">Link their phone</h1>
         {error && <div className="mt-4 text-left"><Notice tone="danger">{error}</Notice></div>}
         {linked ? (
           <>
@@ -62,11 +62,11 @@ export default function Link() {
           </>
         ) : (
           <>
-            <p className="mt-3 text-base text-ink-muted">Enter this code on the parent&apos;s phone:</p>
+            <p className="mt-3 text-base text-ink-muted">Enter this code on their phone:</p>
             <p className="mt-2 text-5xl font-bold tracking-[0.3em] text-ink" aria-live="polite">
               {code || "······"}
             </p>
-            <p className="mt-4 text-base text-ink-muted">Waiting for the parent&apos;s phone…</p>
+            <p className="mt-4 text-base text-ink-muted">Waiting for their phone…</p>
           </>
         )}
       </div>

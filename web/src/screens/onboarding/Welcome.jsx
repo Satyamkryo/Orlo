@@ -5,9 +5,9 @@ export default function Welcome() {
   return (
     <main className="flex min-h-full justify-center bg-bg">
       <div className="w-full max-w-[430px] p-6 text-center">
-        <h1 className="mt-8 text-2xl font-bold text-ink">A morning hello for your parent</h1>
+        <h1 className="mt-8 text-2xl font-bold text-ink">A daily hello for someone you love</h1>
         <p className="mt-3 text-base leading-6 text-ink">
-          Orlo talks with them every morning in their own language, and tells you how they are.
+          Orlo talks with them every day in their own language, reminds them of what matters, and tells you how they are.
         </p>
         <button
           type="button"

@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { readDb, updateDb } from "../lib/store.js";
+import { RELATIONSHIPS, SITUATIONS } from "../lib/profileOptions.js";
 
 export const SUPPORTED_LANGS = [
   "en-IN",
@@ -49,6 +50,14 @@ export function validateProfile(body) {
       return `medicines[${i}].dose must be a string.`;
     }
   }
+  if (body.relationship != null && !RELATIONSHIPS.includes(body.relationship)) {
+    return `relationship must be one of: ${RELATIONSHIPS.join(", ")}.`;
+  }
+  if (body.situations != null) {
+    if (!Array.isArray(body.situations) || body.situations.some((s) => !SITUATIONS.includes(s))) {
+      return `situations must be a list of: ${SITUATIONS.join(", ")}.`;
+    }
+  }
   return null;
 }
 
@@ -58,6 +67,8 @@ export function normalizeProfile(body) {
     parentCallName: body.parentCallName.trim(),
     childName: body.childName.trim(),
     childPhone: body.childPhone.trim(),
+    relationship: body.relationship || null,
+    situations: [...new Set(body.situations || [])],
     language: body.language,
     checkinTime: body.checkinTime,
     medicines: body.medicines.map((m, i) => ({

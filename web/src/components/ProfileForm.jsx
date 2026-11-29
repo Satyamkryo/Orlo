@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
+import ProfileWho from "./ProfileWho.jsx";
 
 export const LANGS = ["en-IN", "hi-IN", "bn-IN", "ta-IN", "te-IN", "kn-IN", "ml-IN", "mr-IN", "gu-IN", "pa-IN", "od-IN"];
 
@@ -33,23 +34,7 @@ export default function ProfileForm({ initial, onSave, saving, serverError, save
       }}
       className="flex flex-col gap-4"
     >
-      <div>
-        <label className={labelCls} htmlFor="parentName">Parent&apos;s name</label>
-        <input id="parentName" className={inputCls} value={form.parentName} onChange={(e) => set("parentName", e.target.value)} required />
-      </div>
-      <div>
-        <label className={labelCls} htmlFor="parentCallName">What do you call them?</label>
-        <input id="parentCallName" className={inputCls} value={form.parentCallName} onChange={(e) => set("parentCallName", e.target.value)} required />
-        <p className="mt-1 text-sm text-ink-muted">Orlo uses this name when speaking.</p>
-      </div>
-      <div>
-        <label className={labelCls} htmlFor="childName">Your name</label>
-        <input id="childName" className={inputCls} value={form.childName} onChange={(e) => set("childName", e.target.value)} required />
-      </div>
-      <div>
-        <label className={labelCls} htmlFor="childPhone">Your phone</label>
-        <input id="childPhone" className={inputCls} value={form.childPhone} onChange={(e) => set("childPhone", e.target.value)} required />
-      </div>
+      <ProfileWho form={form} set={set} />
       <div className="flex gap-4">
         <div className="flex-1">
           <label className={labelCls} htmlFor="language">Language</label>

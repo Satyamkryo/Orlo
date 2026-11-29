@@ -70,7 +70,7 @@ export default function ParentLink() {
         <div className="w-full max-w-[430px] p-6 text-center">
           <p className="mt-8 text-3xl font-bold text-success">Linked!</p>
           <p className="mt-4 text-2xl leading-9 text-ink">
-            I will talk with you every morning and tell {child} how you are.
+            I will talk with you every day and tell {child} how you are doing.
           </p>
           <button
             type="button"

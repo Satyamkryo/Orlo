@@ -21,7 +21,7 @@ export default function TodayCard({ checkin, embedded }) {
         <h2 className="text-lg font-semibold text-ink">Today</h2>
         <p className="mt-1 text-base text-ink">No check-in yet today.</p>
         {embedded ? (
-          <p className="mt-3 text-base text-ink-muted">Use the Parent phone to talk with Orlo.</p>
+          <p className="mt-3 text-base text-ink-muted">Use the loved one’s phone to talk with Orlo.</p>
         ) : (
           <Link
             to="/parent"

@@ -31,6 +31,8 @@ export function defaultProfile() {
     parentCallName: "Maa",
     childName: "Rahul",
     childPhone: "+910000000000",
+    relationship: "mother",
+    situations: ["old_age", "lives_alone", "blood_pressure"],
     language: "hi-IN",
     checkinTime: "08:00",
     medicines: [
@@ -51,6 +53,8 @@ export function buildEmptyDb() {
       parentCallName: "",
       childName: "",
       childPhone: "",
+      relationship: null,
+      situations: [],
       language: "hi-IN",
       checkinTime: "08:00",
       medicines: [],

@@ -74,7 +74,7 @@ describe("family read APIs", () => {
       body: JSON.stringify(next),
     });
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual(next);
+    expect(await res.json()).toEqual({ ...next, relationship: null, situations: [] });
 
     const { body } = await get("/api/profile");
     expect(body.parentCallName).toBe("Amma");

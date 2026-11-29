@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { migrateProfile } from "./profileOptions.js";
 
 function getDataDir() {
   return process.env.DATA_DIR || path.join(process.cwd(), "data");
@@ -28,7 +29,10 @@ export async function readDb() {
   try {
     const raw = await fs.promises.readFile(file, "utf8");
     if (!raw.trim()) return null;
-    return JSON.parse(raw);
+    const db = JSON.parse(raw);
+    // Older data still loads: Round 3 profile fields get defaults on every read.
+    if (db && db.profile) db.profile = migrateProfile(db.profile);
+    return db;
   } catch (err) {
     if (err && err.code === "ENOENT") return null;
     console.warn("[store] read failed, treating as empty:", err.message);

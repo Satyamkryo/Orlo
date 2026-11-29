@@ -9,6 +9,7 @@ import { Features, TryIt, LandingFooter } from "../components/landing/LandingFea
 import { useFamilyRoutes } from "./FamilyRoutes.jsx";
 import { useParentRoutes } from "./ParentRoutes.jsx";
 import useScrollReveal from "../lib/useScrollReveal.js";
+import useIntroScroll from "../lib/useIntroScroll.js";
 
 const STEPS = [
   { id: 1, side: "left", text: "Set up as the family member" },
@@ -46,6 +47,8 @@ export default function Showcase() {
   const [busy, setBusy] = useState(false);
   const pageRef = useRef(null);
   useScrollReveal(pageRef);
+  const phonesRef = useRef(null);
+  useIntroScroll(phonesRef);
 
   const refresh = useCallback(async () => {
     try {
@@ -135,8 +138,8 @@ export default function Showcase() {
     <div ref={pageRef} className="relative min-h-full overflow-hidden bg-peach font-body text-navy">
       <LandingHeader busy={busy} onStartFresh={startFresh} onSkipDemo={skipDemo} />
       <div className="relative mx-auto flex max-w-[1240px] flex-col gap-24 px-5 pt-8 sm:px-8">
-        <section id="top" aria-label="Try Orlo live" className="flex scroll-mt-6 flex-col items-center gap-6">
-          <div className="flex w-full max-w-md gap-2 lg:hidden" role="tablist" aria-label="Choose phone">
+        <section id="top" ref={phonesRef} aria-label="Try Orlo live" className="flex scroll-mt-6 flex-col items-center gap-6">
+          <div style={{ "--intro-i": 3 }} className="intro-down flex w-full max-w-md gap-2 lg:hidden" role="tablist" aria-label="Choose phone">
             {["family", "parent"].map((t) => (
               <button
                 key={t}
@@ -148,21 +151,21 @@ export default function Showcase() {
                   tab === t ? "bg-navy text-cream" : "border-2 border-navy text-navy"
                 }`}
               >
-                {t === "family" ? "Family" : "Parent"}
+                {t === "family" ? "Family" : "Loved one"}
               </button>
             ))}
           </div>
 
           <div className="flex h-[clamp(560px,calc(100dvh-120px),860px)] w-full justify-center gap-[72px]">
-            <div className={`${tab === "family" ? "flex" : "hidden"} min-w-0 max-w-[460px] flex-1 lg:flex`}>
+            <div style={{ "--intro-i": 3 }} className={`intro-rise ${tab === "family" ? "flex" : "hidden"} min-w-0 max-w-[460px] flex-1 lg:flex`}>
               <PhoneFrame label="Family app" {...phone("left")}>
                 <MemoryRouter key={`left-${session}`} initialEntries={leftInit}>
                   <Routes>{familyRoutes}</Routes>
                 </MemoryRouter>
               </PhoneFrame>
             </div>
-            <div className={`${tab === "parent" ? "flex" : "hidden"} min-w-0 max-w-[460px] flex-1 lg:flex`}>
-              <PhoneFrame label="Parent app" {...phone("right")}>
+            <div style={{ "--intro-i": 5 }} className={`intro-rise ${tab === "parent" ? "flex" : "hidden"} min-w-0 max-w-[460px] flex-1 lg:flex`}>
+              <PhoneFrame label="Loved one's app" {...phone("right")}>
                 <MemoryRouter key={`right-${session}`} initialEntries={rightInit}>
                   <Routes>{parentRoutes}</Routes>
                 </MemoryRouter>
