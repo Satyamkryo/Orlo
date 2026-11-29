@@ -1,0 +1,125 @@
+import { useState } from "react";
+import { CALL_NAMES, RELATIONSHIPS, SITUATIONS } from "../../../lib/profileOptions.js";
+import { Chip, TextField } from "../../../components/onb/fields.jsx";
+
+// The small question screens of the setup wizard. Each returns the content
+// and a `valid` flag through the shared `STEPS` table in Setup.jsx.
+
+export function NameStep({ form, set }) {
+  return (
+    <TextField id="childName" label="Your name" value={form.childName} onChange={(e) => set("childName", e.target.value)} placeholder="e.g. Rahul" autoComplete="given-name" autoFocus />
+  );
+}
+
+export function LovedStep({ form, set }) {
+  return (
+    <TextField id="parentName" label="Their name" value={form.parentName} onChange={(e) => set("parentName", e.target.value)} placeholder="e.g. Sarojini" autoFocus />
+  );
+}
+
+export function CallStep({ form, set }) {
+  const current = form.parentCallName || "";
+  const [other, setOther] = useState(Boolean(current) && !CALL_NAMES.includes(current));
+  return (
+    <>
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Common names">
+        {CALL_NAMES.map((n) => (
+          <Chip
+            key={n}
+            selected={!other && current === n}
+            onClick={() => {
+              setOther(false);
+              set("parentCallName", n);
+            }}
+          >
+            {n}
+          </Chip>
+        ))}
+        <Chip
+          selected={other}
+          onClick={() => {
+            setOther(true);
+            if (CALL_NAMES.includes(current)) set("parentCallName", "");
+          }}
+        >
+          Something else
+        </Chip>
+      </div>
+      {other && (
+        <TextField
+          id="parentCallName"
+          label="What should Orlo call them?"
+          value={current}
+          maxLength={30}
+          onChange={(e) => set("parentCallName", e.target.value)}
+          placeholder="e.g. Bua"
+          autoFocus
+        />
+      )}
+    </>
+  );
+}
+
+export function RelationshipStep({ form, set }) {
+  return (
+    <div className="flex flex-wrap gap-2" role="group" aria-label="Relationship">
+      {RELATIONSHIPS.map(([id, label]) => (
+        <Chip key={id} selected={form.relationship === id} onClick={() => set("relationship", id)}>
+          {label}
+        </Chip>
+      ))}
+    </div>
+  );
+}
+
+export function SituationsStep({ form, set }) {
+  const list = form.situations || [];
+  return (
+    <div className="flex flex-wrap gap-2" role="group" aria-label="What they are going through">
+      {SITUATIONS.map(([id, label]) => (
+        <Chip
+          key={id}
+          selected={list.includes(id)}
+          onClick={() => set("situations", list.includes(id) ? list.filter((s) => s !== id) : [...list, id])}
+        >
+          {label}
+        </Chip>
+      ))}
+    </div>
+  );
+}
+
+const PRESET_TIMES = [
+  ["07:00", "7:00 AM"],
+  ["08:00", "8:00 AM"],
+  ["09:00", "9:00 AM"],
+];
+
+export function TimeStep({ form, set }) {
+  const isPreset = PRESET_TIMES.some(([t]) => t === form.checkinTime);
+  const [custom, setCustom] = useState(!isPreset);
+  return (
+    <>
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Check-in time">
+        {PRESET_TIMES.map(([t, label]) => (
+          <Chip
+            key={t}
+            selected={!custom && form.checkinTime === t}
+            onClick={() => {
+              setCustom(false);
+              set("checkinTime", t);
+            }}
+          >
+            {label}
+          </Chip>
+        ))}
+        <Chip selected={custom} onClick={() => setCustom(true)}>
+          Custom
+        </Chip>
+      </div>
+      {custom && (
+        <TextField id="checkinTime" label="Time" type="time" value={form.checkinTime} onChange={(e) => set("checkinTime", e.target.value)} />
+      )}
+    </>
+  );
+}

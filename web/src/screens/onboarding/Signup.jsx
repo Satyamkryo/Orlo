@@ -1,53 +1,67 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { familySignup } from "../../api.js";
-import Notice from "../../components/Notice.jsx";
+import OnbScreen, { useSlide } from "../../components/onb/OnbScreen.jsx";
+import { inputCls } from "../../components/onb/fields.jsx";
 
 export default function Signup({ phone, setPhone }) {
   const navigate = useNavigate();
+  const anim = useSlide();
+  const [digits, setDigits] = useState((phone || "").replace(/^\+91/, "").replace(/\D/g, "").slice(0, 10));
   const [error, setError] = useState(null);
   const [saving, setSaving] = useState(false);
+  const valid = digits.length === 10;
+
+  async function submit() {
+    if (!valid) return;
+    setSaving(true);
+    setError(null);
+    const full = `+91${digits}`;
+    try {
+      await familySignup(full);
+      setPhone(full);
+      navigate("/family/verify");
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
   return (
-    <main className="flex min-h-full justify-center bg-bg">
-      <div className="w-full max-w-[430px] p-6">
-        <h1 className="text-2xl font-bold text-ink">Your phone number</h1>
-        <p className="mt-2 text-base text-ink-muted">We use it to link the two phones.</p>
-        {error && <div className="mt-4"><Notice tone="danger">{error}</Notice></div>}
-        <form
-          className="mt-4 flex flex-col gap-3"
-          onSubmit={async (e) => {
-            e.preventDefault();
-            setSaving(true);
-            setError(null);
-            try {
-              await familySignup(phone);
-              navigate("/family/verify");
-            } catch (err) {
-              setError(err.message);
-            } finally {
-              setSaving(false);
-            }
-          }}
-        >
-          <label className="text-base font-semibold text-ink" htmlFor="phone">Phone</label>
+    <OnbScreen
+      anim={anim}
+      onBack={() => navigate("/family/welcome", { state: { dir: "back" } })}
+      title="What's your phone number?"
+      helper="We'll send you a code. (Demo code: 123456)"
+      cta={{ label: "Send code", disabled: !valid, loading: saving, onClick: submit }}
+    >
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          submit();
+        }}
+      >
+        <label htmlFor="phone" className="mb-1.5 block text-sm font-semibold">
+          Phone number
+        </label>
+        <div className="flex gap-2">
+          <span className="inline-flex h-14 items-center rounded-button bg-primary-soft px-4 text-base font-semibold">+91</span>
           <input
             id="phone"
-            className="w-full rounded-button border border-border bg-surface px-4 py-3 text-base text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            inputMode="tel"
-            placeholder="+910000000000"
-            required
+            className={inputCls}
+            value={digits}
+            onChange={(e) => setDigits(e.target.value.replace(/\D/g, "").slice(0, 10))}
+            inputMode="numeric"
+            autoComplete="tel-national"
+            placeholder="10-digit number"
+            aria-describedby="phone-help"
+            autoFocus
           />
-          <button
-            type="submit"
-            disabled={saving}
-            className="inline-flex min-h-[48px] items-center justify-center rounded-button bg-primary px-5 font-semibold text-white hover:bg-primary-pressed focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:opacity-60"
-          >
-            {saving ? "Sending…" : "Send code"}
-          </button>
-        </form>
-      </div>
-    </main>
+        </div>
+        <span id="phone-help" className="sr-only">Enter your 10-digit mobile number</span>
+        {error && <p role="alert" className="mt-3 text-sm font-semibold text-ink">{error}</p>}
+      </form>
+    </OnbScreen>
   );
 }

@@ -19,7 +19,7 @@ export function useFamilyRoutes(embedded) {
       <Route path="/family/welcome" element={<Welcome />} />
       <Route path="/family/signup" element={<Signup phone={phone} setPhone={setPhone} />} />
       <Route path="/family/verify" element={<Verify phone={phone} />} />
-      <Route path="/family/setup" element={<Setup />} />
+      <Route path="/family/setup" element={<Setup phone={phone} />} />
       <Route path="/family/link" element={<RequireOnboarded><Link /></RequireOnboarded>} />
       <Route path="/family" element={<RequireOnboarded><FamilyDashboard embedded={embedded} /></RequireOnboarded>} />
       <Route path="/family/day/:id" element={<RequireOnboarded><FamilyDay /></RequireOnboarded>} />

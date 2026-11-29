@@ -161,3 +161,58 @@ body,
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Family onboarding: screens slide horizontally (250 ms), shake on a wrong
+   code, pulsing dots while waiting, a check that scales in. All of these are
+   switched off by the reduced-motion rule below. */
+@keyframes onb-in-right {
+  from { opacity: 0; transform: translateX(36px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes onb-in-left {
+  from { opacity: 0; transform: translateX(-36px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes onb-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-9px); }
+  40% { transform: translateX(8px); }
+  60% { transform: translateX(-6px); }
+  80% { transform: translateX(4px); }
+}
+@keyframes onb-dot {
+  0%, 100% { opacity: 0.25; transform: scale(0.8); }
+  50% { opacity: 1; transform: scale(1); }
+}
+@keyframes onb-pop {
+  0% { opacity: 0; transform: scale(0.4); }
+  70% { transform: scale(1.1); }
+  100% { opacity: 1; transform: scale(1); }
+}
+@keyframes sheet-up {
+  from { transform: translateY(100%); }
+  to { transform: none; }
+}
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.anim-in-right { animation: onb-in-right 250ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.anim-in-left { animation: onb-in-left 250ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.anim-shake { animation: onb-shake 300ms ease-in-out; }
+.anim-dot { animation: onb-dot 1.2s ease-in-out infinite; }
+.anim-pop { animation: onb-pop 450ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.anim-sheet { animation: sheet-up 250ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.anim-fade-up { animation: fade-up 400ms cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: calc(var(--i, 0) * 40ms); }
+.anim-fade { animation: fade-in 300ms ease both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-in-right, .anim-in-left, .anim-shake, .anim-dot, .anim-pop, .anim-sheet, .anim-fade-up, .anim-fade {
+    animation: none;
+  }
+}

@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { readDb, updateDb } from "../lib/store.js";
 import { RELATIONSHIPS, SITUATIONS } from "../lib/profileOptions.js";
+import { validateReminders, normalizeReminders } from "../lib/reminderOptions.js";
 
 export const SUPPORTED_LANGS = [
   "en-IN",
@@ -58,7 +59,7 @@ export function validateProfile(body) {
       return `situations must be a list of: ${SITUATIONS.join(", ")}.`;
     }
   }
-  return null;
+  return validateReminders(body.reminders);
 }
 
 export function normalizeProfile(body) {
@@ -69,6 +70,8 @@ export function normalizeProfile(body) {
     childPhone: body.childPhone.trim(),
     relationship: body.relationship || null,
     situations: [...new Set(body.situations || [])],
+    // Absent means "derive from medicines" (the client does that).
+    ...(Array.isArray(body.reminders) ? { reminders: normalizeReminders(body.reminders) } : {}),
     language: body.language,
     checkinTime: body.checkinTime,
     medicines: body.medicines.map((m, i) => ({

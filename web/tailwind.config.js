@@ -60,6 +60,7 @@ export default {
       borderRadius: {
         card: "20px",
         button: "16px",
+        pill: "9999px",
       },
     },
   },
