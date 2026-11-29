@@ -1,6 +1,11 @@
 // Pattern alerts from the last 30 days (spec 1.9 + 2.7).
 // Pure functions: no React, Express or file access.
 // Unknown (null) never counts as false.
+//
+// Round 2 rules live here; the Round 3 theme rules (mood, loneliness, speaking less,
+// sleep, memory, playing it down, safety) live in themes.js. Both decide against
+// the person's own baseline and attach evidence. Until a person has MIN_HISTORY
+// check-ins only urgent and safety alerts can fire ("still learning" what is normal).
 
 export function kolkataDateString(d) {
   return new Intl.DateTimeFormat("en-CA", {
@@ -27,6 +32,11 @@ function parseHhMm(s) {
   if (!m) return null;
   return Number(m[1]) * 60 + Number(m[2]);
 }
+
+import { englishBodyPart } from "./summary.js";
+import { themeAlerts, safetyOnly } from "./themes.js";
+
+export const MIN_HISTORY = 7;
 
 function sortedByDate(checkins) {
   return [...(checkins || [])].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
@@ -72,15 +82,24 @@ function cap(s) {
 const SEVERITY_RANK = { urgent: 0, warning: 1, info: 2 };
 const TYPE_ORDER = [
   "urgent",
+  "safety",
   "missed_checkin",
   "medicine_missed",
+  "mood",
+  "loneliness",
+  "speaking_less",
   "pain_repeating",
   "not_going_out",
   "eating_less",
-  "shorter_replies",
+  "sleep_energy",
+  "reminders",
+  "memory_attention",
+  "playing_down",
 ];
 
-export function buildAlerts({ profile = {}, checkins = [], now = new Date() } = {}) {
+const ALWAYS_ALERT = new Set(["urgent", "safety"]);
+
+export function buildAlerts({ profile = {}, checkins = [], now = new Date(), minHistory = MIN_HISTORY } = {}) {
   const sorted = sortedByDate(checkins);
   const alerts = [];
   const parent = profile.parentCallName || "Maa";
@@ -155,7 +174,7 @@ export function buildAlerts({ profile = {}, checkins = [], now = new Date() } = 
   if (last7.length === 7) {
     const withPain = last7.filter((c) => (c.record?.pain || []).length > 0);
     if (withPain.length >= 3) {
-      const part = mostCommonBodyPart(withPain);
+      const part = englishBodyPart(mostCommonBodyPart(withPain));
       const label = part ? `${cap(part)} pain` : "Pain";
       alerts.push({
         id: "pain_repeating",
@@ -195,30 +214,13 @@ export function buildAlerts({ profile = {}, checkins = [], now = new Date() } = 
     }
   }
 
-  // Shorter replies: avg of last 3 < 50% of the 14 before (needs >= 17)
-  if (sorted.length >= 17) {
-    const recent = sorted.slice(-3);
-    const prev = sorted.slice(-17, -3);
-    const avg = (arr) => {
-      const vals = arr
-        .map((c) => c.record?.replySecondsAvg)
-        .filter((v) => typeof v === "number" && Number.isFinite(v));
-      if (vals.length === 0) return null;
-      return vals.reduce((a, b) => a + b, 0) / vals.length;
-    };
-    const recentAvg = avg(recent);
-    const prevAvg = avg(prev);
-    if (recentAvg != null && prevAvg != null && prevAvg > 0 && recentAvg < prevAvg * 0.5) {
-      alerts.push({
-        id: "shorter_replies",
-        type: "shorter_replies",
-        severity: "info",
-        title: "Shorter replies",
-        detail: "Replies are much shorter than usual this week.",
-        evidence: { count: 3, window: 17 },
-      });
-    }
+  // Round 3 theme rules (and the older reply-length rule, now part of "Speaking less").
+  const learning = sorted.length < minHistory;
+  if (learning) {
+    const safety = safetyOnly({ parent, today: todayCheckin });
+    return [...alerts.filter((x) => ALWAYS_ALERT.has(x.type)), ...(safety ? [safety] : [])];
   }
+  alerts.push(...themeAlerts({ sorted, parent, today: todayCheckin }));
 
   alerts.sort((a, b) => {
     const s = SEVERITY_RANK[a.severity] - SEVERITY_RANK[b.severity];
@@ -239,6 +241,8 @@ export function buildSeries(checkins = []) {
       pain: (c.record?.pain || []).length > 0,
       replySecondsAvg:
         typeof c.record?.replySecondsAvg === "number" ? c.record.replySecondsAvg : null,
+      // 0-4 mood score for the 30-day mood line (null when not measured).
+      mood: typeof c.signals?.mood === "number" ? c.signals.mood : null,
     }));
 }
 
@@ -253,5 +257,7 @@ export function buildSummaryView({ profile = {}, checkins = [], now = new Date()
     },
     alerts: buildAlerts({ profile, checkins: sorted, now }),
     series: buildSeries(sorted),
+    // Set until there are enough check-ins to know what is normal for this person.
+    learning: sorted.length < MIN_HISTORY ? { have: sorted.length, needed: MIN_HISTORY } : null,
   };
 }

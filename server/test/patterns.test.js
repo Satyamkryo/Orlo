@@ -1,5 +1,9 @@
 import { describe, it, expect } from "vitest";
-import { buildAlerts, buildSeries, buildSummaryView, medsTakenFor } from "../src/lib/patterns.js";
+import { buildAlerts as buildAlertsReal, buildSeries, buildSummaryView, medsTakenFor } from "../src/lib/patterns.js";
+
+// The Round 2 rules are tested on small fixtures, so history gating is switched off here.
+// The gating itself (fewer than 7 check-ins) is tested in themes.test.js.
+const buildAlerts = (args) => buildAlertsReal({ minHistory: 0, ...args });
 import { buildSeedDb } from "../src/lib/seed.js";
 
 const profile = {
@@ -249,7 +253,7 @@ describe("eating less", () => {
   });
 });
 
-describe("shorter replies", () => {
+describe("shorter replies (now part of Speaking less)", () => {
   function seventeen(recentAvg, prevAvg, prevNull = false) {
     const ds = dates(17);
     return ds.map((d, i) =>
@@ -268,7 +272,7 @@ describe("shorter replies", () => {
       checkins: seventeen(14, 40),
       now: new Date("2026-11-27T09:00:00+05:30"),
     });
-    expect(alerts.map((a) => a.type)).toContain("shorter_replies");
+    expect(alerts.map((a) => a.type)).toContain("speaking_less");
   });
 
   it("does not trigger when replies only dip a little", () => {
@@ -277,7 +281,7 @@ describe("shorter replies", () => {
       checkins: seventeen(30, 40),
       now: new Date("2026-11-27T09:00:00+05:30"),
     });
-    expect(alerts.map((a) => a.type)).not.toContain("shorter_replies");
+    expect(alerts.map((a) => a.type)).not.toContain("speaking_less");
   });
 
   it("needs at least 17 days and real numbers", () => {
@@ -286,14 +290,14 @@ describe("shorter replies", () => {
       buildAlerts({ profile, checkins: short, now: new Date("2026-11-27T09:00:00+05:30") }).map(
         (a) => a.type
       )
-    ).not.toContain("shorter_replies");
+    ).not.toContain("speaking_less");
 
     const nulls = seventeen(null, 40);
     expect(
       buildAlerts({ profile, checkins: nulls, now: new Date("2026-11-27T09:00:00+05:30") }).map(
         (a) => a.type
       )
-    ).not.toContain("shorter_replies");
+    ).not.toContain("speaking_less");
   });
 });
 
@@ -332,22 +336,27 @@ describe("series + sorting", () => {
     );
     const alerts = buildAlerts({ profile, checkins, now: new Date("2026-11-28T09:00:00+05:30") });
     const order = alerts.map((a) => a.severity);
-    const firstUrgent = order.indexOf("urgent");
-    const firstWarning = order.indexOf("warning");
-    const firstInfo = order.indexOf("info");
-    expect(firstUrgent).toBe(0);
-    expect(firstWarning).toBeGreaterThan(firstUrgent);
-    expect(firstInfo).toBeGreaterThan(firstWarning);
+    const rank = { urgent: 0, warning: 1, info: 2 };
+    expect(order[0]).toBe("urgent");
+    expect(order.length).toBeGreaterThan(2);
+    // never a less severe alert ahead of a more severe one
+    expect(order.every((s, i) => i === 0 || rank[order[i - 1]] <= rank[s])).toBe(true);
   });
 });
 
 describe("seed → alerts (spec 2.12)", () => {
-  it("produces exactly the 4 expected alerts at 09:00", () => {
+  it("produces exactly the 5 expected alerts at 09:00", () => {
     const now = new Date("2026-11-28T09:00:00+05:30");
     const db = buildSeedDb(now);
     const view = buildSummaryView({ profile: db.profile, checkins: db.checkins, now });
     const types = view.alerts.map((a) => a.type);
-    expect(types).toEqual(["pain_repeating", "not_going_out", "eating_less", "shorter_replies"]);
+    expect(types).toEqual(["loneliness", "speaking_less", "pain_repeating", "not_going_out", "eating_less"]);
+    expect(view.alerts.find((a) => a.type === "loneliness")?.evidence).toEqual({ count: 4, window: 5 });
+    const speaking = view.alerts.find((a) => a.type === "speaking_less");
+    expect(speaking?.evidence).toEqual({ count: 3, window: 5 });
+    expect(speaking?.detail).toMatch(/About half as many words as usual/);
+    expect(speaking?.detail).toMatch(/longer pauses/);
+    expect(view.learning).toBeNull();
     expect(view.alerts.find((a) => a.type === "pain_repeating")?.evidence).toEqual({
       count: 5,
       window: 7,

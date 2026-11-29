@@ -40,22 +40,39 @@ export async function readDb() {
   }
 }
 
-export async function writeDbAtomic(db) {
+// Writes the file in one step: temp file, then rename. Windows can refuse the
+// rename for a moment while a virus scanner or a reader has the file open, so
+// that one error is retried a few times before giving up.
+async function writeNow(db) {
   ensureDir();
   const file = getDbFile();
   const tmp = `${file}.${process.pid}.tmp`;
-  const data = JSON.stringify(db, null, 2);
-  return enqueueWrite(async () => {
-    await fs.promises.writeFile(tmp, data, "utf8");
-    await fs.promises.rename(tmp, file);
-  });
+  await fs.promises.writeFile(tmp, JSON.stringify(db, null, 2), "utf8");
+  for (let attempt = 0; ; attempt++) {
+    try {
+      await fs.promises.rename(tmp, file);
+      return;
+    } catch (err) {
+      const busy = err && (err.code === "EPERM" || err.code === "EBUSY" || err.code === "EACCES");
+      if (!busy || attempt >= 5) throw err;
+      await new Promise((r) => setTimeout(r, 20 * (attempt + 1)));
+    }
+  }
 }
 
+export async function writeDbAtomic(db) {
+  return enqueueWrite(() => writeNow(db));
+}
+
+// Read, change and write as one queued step, so two overlapping updates (a save
+// and the background Prism labelling of the previous check-in) never lose each other's changes.
 export async function updateDb(mutator) {
-  const current = (await readDb()) || {};
-  const next = (await mutator(current)) || current;
-  await writeDbAtomic(next);
-  return next;
+  return enqueueWrite(async () => {
+    const current = (await readDb()) || {};
+    const next = (await mutator(current)) || current;
+    await writeNow(next);
+    return next;
+  });
 }
 
 export async function loadOrSeed(seedFn) {

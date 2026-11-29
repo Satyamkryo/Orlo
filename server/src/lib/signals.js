@@ -223,7 +223,9 @@ export function mergePrism(rules, answers) {
   take(score(answers.mood, 4), (v) => (signals.mood = v));
   take(score(answers.energy, 3), (v) => (signals.energy = v));
   for (const k of EMOTION_KEYS) take(noul(answers[`emotion_${k}`]), (v) => (signals.emotions[k] = v));
-  for (const k of ["playingDown", "burdenTalk", "safetyConcern", "offTopic", "timeConfusion"]) take(noul(answers[k]), (v) => (signals[k] = v));
+  for (const k of ["playingDown", "burdenTalk", "offTopic", "timeConfusion"]) take(noul(answers[k]), (v) => (signals[k] = v));
+  // A safety flag from the word lists is never removed; Prism may only add to it.
+  take(noul(answers.safetyConcern), (v) => (signals.safetyConcern = Math.max(rules.safetyConcern || 0, v)));
   take(noul(answers.sleepPoor), (v) => (signals.sleepPoor = v));
 
   const sleep = answers.sleepQuality;

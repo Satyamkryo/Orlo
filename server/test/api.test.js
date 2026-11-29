@@ -120,7 +120,7 @@ describe("family read APIs", () => {
     expect(body.today).toBeDefined();
     expect(body.series).toHaveLength(30);
     const types = body.alerts.map((a) => a.type);
-    for (const t of ["pain_repeating", "not_going_out", "eating_less", "shorter_replies"]) {
+    for (const t of ["pain_repeating", "not_going_out", "eating_less", "speaking_less", "loneliness"]) {
       expect(types).toContain(t);
     }
     for (const a of body.alerts) {

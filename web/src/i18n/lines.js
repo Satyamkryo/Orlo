@@ -25,6 +25,7 @@ const BASE_LINES = {
     use_buttons: "Please tap the green tick for yes, or the red cross for no.",
     medical: "Please ask your doctor about that. I have told {child} that you asked.",
     urgent: "I am telling {child} right now.",
+    safety: "Thank you for telling me, {parent}. You are not alone. I am telling {child} right now.",
     closing: "Thank you, {parent}. I will tell {child} how you are. We will talk tomorrow.",
     // Parent History labels (screen text, client only: not spoken, not in /api/script).
     history_link: "History",
@@ -52,6 +53,7 @@ const BASE_LINES = {
     use_buttons: "हाँ के लिए हरे निशान पर, और ना के लिए लाल निशान पर दबाइए।",
     medical: "इस बारे में कृपया अपने डॉक्टर से पूछिए। मैंने {child} को बता दिया है कि आपने यह पूछा।",
     urgent: "मैं अभी {child} को बता रही हूँ।",
+    safety: "मुझे बताने के लिए धन्यवाद, {parent}। आप अकेले नहीं हैं। मैं अभी {child} को बता रही हूँ।",
     closing: "धन्यवाद {parent}। मैं {child} को बता दूँगी कि आप कैसे हैं। कल फिर बात करेंगे।",
     history_link: "इतिहास",
     history_title: "पिछले दिन",

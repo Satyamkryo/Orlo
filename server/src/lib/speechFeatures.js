@@ -182,3 +182,25 @@ export function computeFeatures(turns, { language = "en-IN" } = {}) {
   f.repetition = countRepeats(nativeTexts);
   return f;
 }
+
+// How many of these check-ins (oldest first) hold an answer that repeats one
+// given on another day: the same story told as if it were new (spec 1.15 B).
+// Only long answers count, so "No, stayed home" on two days is not a repeat.
+export function repeatedStoryDays(checkins) {
+  const stories = (checkins || []).map((c) =>
+    ((c && c.turns) || [])
+      .filter(isOpenTurn)
+      .map((t) => tokenize(t.englishTranscript || t.transcript))
+      .filter((tok) => tok.length >= 8)
+  );
+  const days = new Set();
+  for (let i = 0; i < stories.length; i++) {
+    for (let j = i + 1; j < stories.length; j++) {
+      if (stories[i].some((a) => stories[j].some((b) => jaccard(a, b) >= 0.7))) {
+        days.add(i);
+        days.add(j);
+      }
+    }
+  }
+  return days.size;
+}

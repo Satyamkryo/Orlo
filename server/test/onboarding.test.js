@@ -108,7 +108,7 @@ describe("onboarding + linking flow", () => {
     const summary = await call("GET", "/api/summary");
     expect(summary.body.series).toHaveLength(30);
     const types = summary.body.alerts.map((a) => a.type);
-    for (const t of ["pain_repeating", "not_going_out", "eating_less", "shorter_replies"]) {
+    for (const t of ["pain_repeating", "not_going_out", "eating_less", "speaking_less", "loneliness"]) {
       expect(types).toContain(t);
     }
 

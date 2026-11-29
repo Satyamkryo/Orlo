@@ -71,7 +71,7 @@ export default function ParentTalk() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase]);
 
-  const urgentActive = phase === "urgent" || (phase === "speak" && line === "urgent");
+  const urgentActive = phase === "urgent" || (phase === "speak" && (line === "urgent" || line === "safety"));
   const confirmSpeaking = phase === "speak" && (line === "confirm_med_yes" || line === "confirm_med_no");
   const showButtons = phase === "buttons" || phase === "listenConfirm";
   const smallOwl = showButtons || confirmSpeaking || phase === "speak" && line === "use_buttons";

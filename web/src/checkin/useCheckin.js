@@ -148,7 +148,7 @@ export function useCheckin(profile) {
       }
     }
     startedAtRef.current = new Date().toISOString();
-    dispatch({ type: "START", questions: buildQuestions(profile || {}) });
+    dispatch({ type: "START", questions: buildQuestions(profile || {}), language: (profile && profile.language) || "en-IN" });
   }, [profile]);
 
   // Speak Orlo's line, then move on. Sarvam TTS failures fall back silently.
@@ -263,7 +263,7 @@ export function useCheckin(profile) {
   // partial); finishing later updates this same check-in. Never blocks or
   // breaks the flow: one retry, then the final save covers it.
   useEffect(() => {
-    if (state.phase !== "speak" || !state.say || state.say.line !== "urgent") return;
+    if (state.phase !== "speak" || !state.say || (state.say.line !== "urgent" && state.say.line !== "safety")) return;
     const payload = { ...buildPayload(state.answers), partial: true };
     const done = () => emit(EVENTS.CHECKIN_SAVED);
     persist(payload)

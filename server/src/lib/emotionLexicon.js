@@ -205,6 +205,11 @@ const RAW = {
   },
 };
 
+// The safety phrases as plain lists, for the client copy (scripts/syncScript.mjs).
+export const SAFETY_RAW = Object.fromEntries(
+  Object.entries(RAW).map(([lang, lists]) => [lang, lists.safety.split("|").map((s) => s.trim()).filter(Boolean)])
+);
+
 const cache = new Map();
 
 // Compiled lists for a language (cached). Unknown languages get English.

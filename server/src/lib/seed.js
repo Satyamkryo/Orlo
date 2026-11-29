@@ -75,10 +75,19 @@ const PAIN_DAYS = new Set([4, 10, 23, 24, 26, 27, 29]); // 2 early + 5 of last 7
 const ATE_POOR_DAYS = new Set([24, 26, 28]); // 3 of last 7
 const WENT_OUT_FALSE_EXTRA = new Set([3, 11, 18]); // a few false days early for realism
 const MED_MISS_DAY = 14; // day 15 (1-indexed): BP tablet missed
+// Round 3 story (spec 2.12): lonely on 4 of the last 5 check-ins, and the last 3
+// have far fewer words, slower pauses and shorter replies ("Speaking less").
+const LONELY_DAYS = new Set([25, 26, 28, 29]);
+const QUIET_FROM = 27;
+const SIGNALS_SEED = 20261130; // its own PRNG, so the Round 2 values above never move
+
+const round1 = (n) => Math.round(n * 10) / 10;
+const round2 = (n) => Math.round(n * 100) / 100;
 
 export function buildSeedDb(now = new Date()) {
   const profile = defaultProfile();
   const rand = mulberry32(20261128);
+  const rand2 = mulberry32(SIGNALS_SEED);
   const checkins = [];
 
   for (let i = 0; i < 30; i++) {
@@ -124,11 +133,66 @@ export function buildSeedDb(now = new Date()) {
     const startSec = 11 + Math.floor(rand() * 40);
     const pad = (n) => String(n).padStart(2, "0");
 
+    const quiet = i >= QUIET_FROM;
+    const lonely = LONELY_DAYS.has(i);
     const outingTranscript = wentOut
       ? OUTINGS[Math.floor(rand() * OUTINGS.length)]
-      : "No, stayed home all day";
-    const anythingTranscript = pain ? "My knee was hurting" : "Nothing else, all fine";
+      : quiet
+        ? "No"
+        : "No, stayed home all day";
+    const anythingTranscript = lonely
+      ? pain
+        ? "My knee was hurting and nobody came, I felt lonely"
+        : "Nobody came today, I felt lonely"
+      : pain
+        ? "My knee was hurting"
+        : "Nothing else, all fine";
     const mealTranscript = atePoor ? `Just ${meal}, not hungry` : `Had ${meal}`;
+
+    // Fixed Round 3 signals. Small variation only; the alert-driving facts above are fixed.
+    const jitter = (spread) => (rand2() - 0.5) * 2 * spread;
+    const features = {
+      wordsPerAnswer: round1(quiet ? 5 + rand2() : 10.5 + rand2() * 1.5),
+      speechRate: round2(quiet ? 1.2 + jitter(0.1) : 1.9 + jitter(0.1)),
+      responseLatency: round1(quiet ? 3.8 + jitter(0.3) : 2.0 + jitter(0.2)),
+      pausesPerAnswer: round1(quiet ? 2.4 + jitter(0.2) : 1.0 + jitter(0.15)),
+      silences: 0,
+      retries: 0,
+      noAnswerRate: 0,
+      lexicalVariety: round2(0.7 + jitter(0.05)),
+      selfFocus: round2(0.08 + jitter(0.01)),
+      negativeWords: pain || lonely ? 2 : 0,
+      positiveWords: pain || lonely || atePoor ? 0 : 1,
+      absolutistWords: 0.01,
+      minimisingPhrases: 0,
+      socialMentions: wentOut ? 1 : 0,
+      futureTalk: wentOut ? 1 : 0,
+      hedging: 0,
+      repetition: 0,
+      engagement: quiet || lonely ? 0 : 1,
+    };
+    const signals = {
+      mood: round1(2.4 + jitter(0.2) - (lonely ? 0.5 : 0)),
+      energy: 2,
+      emotions: {
+        lonely: lonely ? round2(0.84 + rand2() * 0.1) : round2(0.05 + rand2() * 0.1),
+        sad: round2(0.1 + rand2() * 0.1),
+        worried: round2(0.1 + rand2() * 0.1),
+        irritable: 0.03,
+        scared: 0.02,
+        hopeless: 0.03,
+        content: lonely ? 0.1 : 0.4,
+        grateful: 0.1,
+        bored: 0.1,
+      },
+      playingDown: round2(0.08 + rand2() * 0.1),
+      burdenTalk: 0.02,
+      safetyConcern: 0.01,
+      sleep: 2,
+      sleepPoor: round2(0.05 + rand2() * 0.1),
+      offTopic: 0.02,
+      timeConfusion: 0.01,
+    };
 
     const perTurn = Math.round((replySecondsAvg / 5) * 10) / 10;
     const turns = [
@@ -190,6 +254,9 @@ export function buildSeedDb(now = new Date()) {
       speechProvider: "browser",
       isDemo: true,
       turns,
+      features,
+      signals,
+      signalsBy: "rules",
       record,
       summary: buildSeedSummary(record, profile),
     });

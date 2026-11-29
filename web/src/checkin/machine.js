@@ -8,6 +8,7 @@
 // the server `extract` derives everything else.
 
 import { classifyYesNo, detectUrgent, detectMedical } from "./understand.js";
+import { detectSafety } from "./safety.js";
 
 export function classifyClientYesNo(text, englishText) {
   return classifyYesNo(text, englishText);
@@ -49,6 +50,9 @@ export function initialState() {
     retries: 0,
     silences: 0,
     urgent: false,
+    // Said something about not wanting to live: Orlo answers gently, the family is told at once.
+    safety: false,
+    language: "en-IN",
     urgentWords: [],
     medicalAsked: false,
     saveError: null,
@@ -118,7 +122,7 @@ function unclearAnswer(state) {
 export function reducer(state, action) {
   switch (action.type) {
     case "START": {
-      const fresh = { ...initialState(), questions: action.questions || [] };
+      const fresh = { ...initialState(), questions: action.questions || [], language: action.language || "en-IN" };
       return speak(fresh, "greeting", { to: "advance" });
     }
 
@@ -156,7 +160,18 @@ export function reducer(state, action) {
       const english = action.englishTranscript || "";
       const q = state.questions[state.qIndex];
 
-      // After every answer: urgent and medical checks first.
+      // After every answer: safety, urgent and medical checks first.
+      if (detectSafety(text, english, state.language)) {
+        const said = pushAnswer(state, {
+          transcript: text,
+          englishTranscript: action.englishTranscript || null,
+          inputMethod: action.inputMethod || "voice",
+          prompt: action.prompt || "",
+          replySeconds: action.replySeconds ?? null,
+          ...timingOf(action),
+        });
+        return speak({ ...said, safety: true }, "safety", { to: "urgent" });
+      }
       const urgent = detectClientUrgent(text, english);
       let next = state;
       if (urgent.length > 0) {
@@ -221,6 +236,19 @@ export function reducer(state, action) {
       if (state.phase !== "listenConfirm") return state;
       const text = action.text || "";
       const english = action.englishTranscript || "";
+      if (detectSafety(text, english, state.language)) {
+        const confirm = state.confirm || {};
+        const said = pushAnswer(state, {
+          transcript: text,
+          englishTranscript: action.englishTranscript || confirm.englishTranscript || null,
+          taken: "unclear",
+          inputMethod: action.inputMethod || "voice",
+          prompt: action.prompt || "",
+          replySeconds: action.replySeconds ?? null,
+          ...timingOf(action),
+        });
+        return speak({ ...said, confirm: null, safety: true }, "safety", { to: "urgent" });
+      }
       const urgent = detectClientUrgent(text, english);
       if (urgent.length > 0) {
         // Keep what was said: the saved check-in must carry the urgent words
@@ -335,8 +363,10 @@ export function reducer(state, action) {
 
     case "CONTINUE": {
       // Allowed while Orlo is still saying the urgent line, too.
-      const saying = state.phase === "speak" && state.say && state.say.line === "urgent";
+      const saying = state.phase === "speak" && state.say && (state.say.line === "urgent" || state.say.line === "safety");
       if (state.phase !== "urgent" && !saying) return state;
+      // After a safety moment Orlo asks nothing more: it says goodbye gently and saves.
+      if (state.safety) return speak({ ...state, say: null }, "closing", { to: "save" });
       return advance({ ...state, say: null });
     }
 
