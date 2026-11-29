@@ -136,7 +136,7 @@ const RAW = {
 
 const cache = new Map();
 
-function compileList(str) {
+export function compileList(str) {
   return str
     .split("|")
     .map((e) => e.trim())

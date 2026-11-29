@@ -4,35 +4,43 @@ import { readDb, updateDb } from "../lib/store.js";
 import { extractTurns, TAKEN_VALUES } from "../lib/extract.js";
 import { buildSummary } from "../lib/summary.js";
 import { kolkataDateString } from "../lib/patterns.js";
-import { extractWithLlm } from "../lib/sarvam.js";
-import { parseLlmRecord } from "../lib/llmRecord.js";
+import { decide } from "../lib/sarvam.js";
+import { rulesSignals, prismQuestions, prismState, mergePrism, applyRecordPatch } from "../lib/signals.js";
 import { computeFeatures } from "../lib/speechFeatures.js";
 import { SUPPORTED_LANGS } from "./profile.js";
 
 export const checkinsRouter = Router();
 
-// Runs after the check-in is saved. Any failure leaves the word-list record.
-// Logs never include what the parent said.
-async function improveWithLlm(id, turns, profile, rulesRecord) {
+// Runs after the check-in is saved (spec 2.18). One Prism call labels the whole
+// check-in; any failure leaves the word-list signals in place. The model only
+// labels: whether to alert anyone is decided in patterns.js. Logs carry ids only,
+// never what was said or any mood or emotion value.
+async function improveWithPrism(id, turns, profile, rulesRecord, rulesSig, language) {
   try {
-    const text = await extractWithLlm(turns, profile);
-    const record = parseLlmRecord(text, { turns, rulesRecord });
-    if (!record) {
-      console.warn("[llm] invalid output, keeping word-list record");
+    const answers = await decide(
+      prismState(turns, { language, situations: profile.situations }),
+      prismQuestions()
+    );
+    const merged = mergePrism(rulesSig, answers);
+    if (!merged) {
+      console.warn("[prism] nothing usable, keeping word-list signals");
       return;
     }
+    const record = applyRecordPatch(rulesRecord, merged.patch);
     const summary = buildSummary(record, profile);
     await updateDb((current) => {
       const all = (current && Array.isArray(current.checkins) && current.checkins) || [];
       if (!all.some((c) => c.id === id)) return current;
       return {
         ...current,
-        checkins: all.map((c) => (c.id === id ? { ...c, record, summary, extractedBy: "llm" } : c)),
+        checkins: all.map((c) =>
+          c.id === id ? { ...c, record, summary, signals: merged.signals, signalsBy: "prism", extractedBy: "prism" } : c
+        ),
       };
     });
-    console.log("[llm] improved", id);
+    console.log("[prism] labelled", id);
   } catch (err) {
-    console.warn("[llm] skipped, keeping word-list record:", err?.code || "error");
+    console.warn("[prism] skipped, keeping word-list signals:", err?.code || "error");
   }
 }
 
@@ -105,7 +113,8 @@ function buildFields(body, profile) {
   const record = extractTurns(turns, profile);
   const summary = buildSummary(record, profile);
   const features = computeFeatures(turns, { language: body.language });
-  return { date, turns, record, summary, features };
+  const signals = rulesSignals(turns, features, { language: body.language });
+  return { date, turns, record, summary, features, signals };
 }
 
 // The server runs extract + summary, assigns id and date. `partial: true`
@@ -118,7 +127,7 @@ checkinsRouter.post("/checkins", async (req, res) => {
   try {
     const db = await readDb();
     const profile = (db && db.profile) || {};
-    const { date, turns, record, summary, features } = buildFields(body, profile);
+    const { date, turns, record, summary, features, signals } = buildFields(body, profile);
     const partial = body.partial === true;
 
     let checkin = null;
@@ -142,14 +151,16 @@ checkinsRouter.post("/checkins", async (req, res) => {
         record,
         summary,
         features,
+        signals,
+        signalsBy: "rules",
         extractedBy: "rules",
       };
       return { ...current, checkins: [...all, checkin] };
     });
     console.log("[checkins] saved", checkin.id, partial ? "(partial)" : "");
-    // Not awaited: the response never waits on the LLM. A partial check-in
+    // Not awaited: the response never waits on Prism. A partial check-in
     // waits for its final save, so it costs no Sarvam call.
-    if (!partial) void improveWithLlm(checkin.id, body.turns, profile, record);
+    if (!partial) void improveWithPrism(checkin.id, turns, profile, record, signals, body.language);
     return res.status(201).json({ checkin });
   } catch (err) {
     console.warn("[checkins] save failed:", err.message);
@@ -174,7 +185,7 @@ checkinsRouter.put("/checkins/:id", async (req, res) => {
       return res.status(404).json({ error: { code: "NOT_FOUND", message: "Check-in not found." } });
     }
     if (existing.isDemo) return badRequest(res, "Demo check-ins cannot be changed.");
-    const { turns, record, summary, features } = buildFields(body, profile);
+    const { turns, record, summary, features, signals } = buildFields(body, profile);
     const partial = body.partial === true;
 
     let checkin = null;
@@ -196,6 +207,8 @@ checkinsRouter.put("/checkins/:id", async (req, res) => {
             record,
             summary,
             features,
+            signals,
+            signalsBy: "rules",
             extractedBy: "rules",
           };
           return checkin;
@@ -206,7 +219,7 @@ checkinsRouter.put("/checkins/:id", async (req, res) => {
       return res.status(404).json({ error: { code: "NOT_FOUND", message: "Check-in not found." } });
     }
     console.log("[checkins] updated", checkin.id, partial ? "(partial)" : "");
-    if (!partial) void improveWithLlm(checkin.id, body.turns, profile, record);
+    if (!partial) void improveWithPrism(checkin.id, turns, profile, record, signals, body.language);
     return res.json({ checkin });
   } catch (err) {
     console.warn("[checkins] update failed:", err.message);

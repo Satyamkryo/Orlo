@@ -3,7 +3,6 @@ import fs from "node:fs";
 import path from "node:path";
 import { config } from "../config.js";
 import { canCall, recordCall } from "./usage.js";
-import { buildLlmMessages } from "./llmRecord.js";
 
 // The only file that talks to Sarvam. All key use stays on the server.
 // Every real call (STT, TTS, translate) counts against the daily cap;
@@ -167,44 +166,38 @@ export async function translateText(text, targetLang, sourceLang = "en-IN") {
   return translated;
 }
 
-const LLM_TIMEOUT_MS = 8000;
+const PRISM_TIMEOUT_MS = 8000;
 
-// Optional answer understanding: one chat-completion call for a whole
-// check-in. Returns the model's raw text; llmRecord.js validates it.
-// Counts as 1 call against the daily cap. Never logs transcripts.
-export async function extractWithLlm(turns, profile) {
+// Sarvam Prism (Decisions API, POST /v2/systemone, spec 2.19). One request
+// answers every question about one input; each answer is a probability, never
+// free text. Only type / instructions / criteria are allowed per question.
+// Counts as 1 call against the daily cap. Never logs what the loved one said.
+export async function decide(state, questions) {
   await requireAllowed();
   const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), LLM_TIMEOUT_MS);
-  let content;
+  const timer = setTimeout(() => ctl.abort(), PRISM_TIMEOUT_MS);
+  let answers;
   try {
-    const res = await fetchImpl("https://api.sarvam.ai/v1/chat/completions", {
+    const res = await fetchImpl("https://api.sarvam.ai/v2/systemone", {
       method: "POST",
       headers: {
         "api-subscription-key": config.sarvamApiKey,
-        authorization: `Bearer ${config.sarvamApiKey}`,
         "content-type": "application/json",
       },
-      body: JSON.stringify({
-        model: "sarvam-105b-conversations",
-        temperature: 0,
-        max_tokens: 800,
-        response_format: { type: "json_object" },
-        messages: buildLlmMessages(turns, profile),
-      }),
+      body: JSON.stringify({ model: "sarvam-prism", state, questions }),
       signal: ctl.signal,
     });
     if (!res.ok) throw new Error(`status ${res.status}`);
     const data = await res.json();
-    content = data?.choices?.[0]?.message?.content;
-    if (typeof content !== "string" || !content.trim()) throw new Error("empty response");
+    answers = data && data.answers;
+    if (!answers || typeof answers !== "object") throw new Error("empty response");
   } catch (err) {
     const why = err?.name === "AbortError" ? "timeout" : err.message;
-    console.warn("[sarvam] llm failed:", why);
-    throw new SarvamError("PROVIDER_ERROR", "Sarvam LLM failed.");
+    console.warn("[sarvam] prism failed:", why);
+    throw new SarvamError("PROVIDER_ERROR", "Sarvam Prism failed.");
   } finally {
     clearTimeout(timer);
   }
   await recordCall();
-  return content;
+  return answers;
 }

@@ -21,7 +21,12 @@ function wordMatches(word, entryToken, exact) {
 
 // Counts non-overlapping occurrences of the entries (words or phrases) in the tokens.
 export function countEntries(tokens, entries) {
-  let count = 0;
+  return findEntries(tokens, entries).length;
+}
+
+// Same matching, returning where each occurrence starts: [{ start, length }].
+export function findEntries(tokens, entries) {
+  const found = [];
   for (let i = 0; i < tokens.length; ) {
     let hit = 0;
     for (const e of entries) {
@@ -37,13 +42,13 @@ export function countEntries(tokens, entries) {
       if (ok) hit = n;
     }
     if (hit) {
-      count += 1;
+      found.push({ start: i, length: hit });
       i += hit;
     } else {
       i += 1;
     }
   }
-  return count;
+  return found;
 }
 
 // Turns that count as open answers: spoken or typed, not the medicine yes/no.
