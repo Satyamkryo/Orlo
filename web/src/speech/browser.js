@@ -2,6 +2,8 @@
 // The Talk flow never blocks on providers: every failure resolves to a
 // typed/button fallback instead of throwing into the check-in.
 
+import { pickFemaleVoice, voicesForLang, isLatinText } from "./voices.js";
+
 function recognitionClass() {
   return window.SpeechRecognition || window.webkitSpeechRecognition || null;
 }
@@ -47,25 +49,6 @@ export function chime() {
   }
 }
 
-const FEMALE_NAME = /female|woman|girl|samantha|zira|kalpana|neerja|lekha|veena|meera/i;
-
-// Neural/cloud voices (Edge "Natural", Chrome "Google", Apple "Enhanced")
-// sound far less robotic than the old on-device ones.
-const NATURAL_NAME = /natural|neural|online|google|premium|enhanced/i;
-
-function voiceScore(v) {
-  const name = v.name || "";
-  let score = 0;
-  if (NATURAL_NAME.test(name)) score += 2;
-  if (FEMALE_NAME.test(name)) score += 1;
-  return score;
-}
-
-function best(list) {
-  // Stable pick: highest score wins, ties keep the device's order.
-  return list.reduce((top, v) => (voiceScore(v) > voiceScore(top) ? v : top), list[0]);
-}
-
 function loadedVoices() {
   try {
     return window.speechSynthesis.getVoices() || [];
@@ -74,19 +57,11 @@ function loadedVoices() {
   }
 }
 
-function matchingVoices(voices, lang) {
-  const wanted = (lang || "").toLowerCase();
-  return voices.filter((v) => v.lang && v.lang.toLowerCase().replace("_", "-").startsWith(wanted));
-}
-
+// One female voice per language, see voices.js (spec 1.14).
 function pickVoice(lang) {
   const voices = loadedVoices();
-  if (voices.length === 0) return null;
-  const matching = matchingVoices(voices, lang);
-  if (matching.length > 0) return best(matching);
-  const english = voices.filter((v) => v.lang && /^en([-_]|$)/i.test(v.lang));
-  if (english.length > 0) return best(english);
-  return null;
+  if (voices.length === 0) return { voice: null, level: 0 };
+  return pickFemaleVoice(voices, lang);
 }
 
 // True when the device has voices loaded and none speaks this language. An
@@ -95,7 +70,7 @@ function pickVoice(lang) {
 export function lacksVoiceFor(lang) {
   if (!isSynthesisSupported() || !lang || /^en([-_]|$)/i.test(lang)) return false;
   const voices = loadedVoices();
-  return voices.length > 0 && matchingVoices(voices, lang).length === 0;
+  return voices.length > 0 && voicesForLang(voices, lang).length === 0;
 }
 
 // Chrome names Punjabi (Gurmukhi) "pa-Guru-IN"; Odia is tried as "or-IN" and
@@ -114,7 +89,10 @@ export function speak(text, { rate = 0.85, lang = "en-IN" } = {}) {
       clearTimeout(cap);
       resolve();
     };
-    if (lacksVoiceFor(lang)) {
+    // Level 3 is an English voice for a language the device cannot speak: fine
+    // for English text, nonsense for Indic script, so then the caption carries it.
+    const picked = pickVoice(lang);
+    if (lacksVoiceFor(lang) && !(picked.level === 3 && isLatinText(text))) {
       // No voice on this device: leave the caption up long enough to read.
       console.warn("[speech] no browser voice for", lang, "- showing text only");
       setTimeout(done, Math.min(7000, 1500 + text.length * 60));
@@ -125,8 +103,7 @@ export function speak(text, { rate = 0.85, lang = "en-IN" } = {}) {
       const utter = new SpeechSynthesisUtterance(text);
       utter.rate = rate;
       utter.lang = lang;
-      const voice = pickVoice(lang);
-      if (voice) utter.voice = voice;
+      if (picked.voice) utter.voice = picked.voice;
       utter.onend = done;
       utter.onerror = done;
       window.speechSynthesis.speak(utter);
