@@ -82,9 +82,11 @@ export default function ParentTalk() {
               <Caption text={lines.greeting.replace("{parent}", (profile && profile.parentCallName) || "Maa")} lang={lang} />
             </div>
             <div className="mt-4">
-              <MicButton micState="idle" onTap={checkin.start} label="Start check-in" />
+              <MicButton micState="idle" onTap={checkin.start} label="Start check-in" micBlocked={Boolean(checkin.micError)} />
             </div>
-            <p className="mt-4 text-2xl text-ink-muted">Tap to talk with Orlo</p>
+            <p lang={lang} className="mt-4 text-2xl text-ink-muted">
+              {lines.tap_to_talk}
+            </p>
             <Link
               to="/parent/history"
               lang={lang}
@@ -119,6 +121,7 @@ export default function ParentTalk() {
                   <div className="mt-2">
                     <MicButton
                       micState={micState}
+                      micBlocked={Boolean(checkin.micError)}
                       onTap={() => {}}
                       label={micHint(state.phase, state.say)}
                     />

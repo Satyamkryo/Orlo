@@ -55,6 +55,28 @@ body,
   container-type: inline-size;
 }
 
+/* Orli on the Talk screen breathes slowly while idle. */
+@keyframes orli-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.035);
+  }
+}
+
+.orli-breathe {
+  animation: orli-breathe 4.5s ease-in-out infinite;
+  transform-origin: 50% 85%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orli-breathe {
+    animation: none;
+  }
+}
+
 /* Landing page scroll reveal (see lib/useScrollReveal.js). Elements start
    lowered and transparent only after JS marks the root ready. */
 .reveal-ready [data-reveal] {
