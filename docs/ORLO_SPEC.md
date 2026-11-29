@@ -697,18 +697,18 @@ Minimum text size anywhere: 14 px. Parent screens: minimum 24 px.
 ## 3.6 Components
 
 **MicButton** (parent)
-- Size: `min(64vw, 260px)` circle, `primary` fill, white mic icon (64 px).
-- States:
+- Orli the owl is the button: one tap target, no separate mic button. Size `min(64cqw, 260px)` (container units, never `vw`). A small round mic badge (`primary`) sits on the owl's lower right so it reads as tappable; when the mic is blocked it shows a muted mic-off badge.
+- States map to `Owl` poses (`pose` prop):
 
 | State | Look | Caption hint |
 |---|---|---|
-| idle | Solid `primary`, gentle breathing scale 1.00 ↔ 1.03 every 3 s | "Tap to talk with Orlo" |
-| orlo-speaking | `accent` glow ring, waveform bars animate inside | Orlo's line |
-| listening | `primary-soft` ring pulsing outward, mic icon white | "Listening…" |
-| processing | Three dots animating | "One moment…" |
+| idle | Idle pose, slow breathing scale 1.00 ↔ 1.035 (off under `prefers-reduced-motion`) | `tap_to_talk` ("Tap Orli to talk") |
+| orlo-speaking | Speaking pose: marigold glow circle, beak open | Orlo's line |
+| listening | Listening pose: tufts up, pupils up | "Listening…" |
+| processing | Idle pose with a small spinner badge | "One moment…" |
 | retry | Same as listening, caption shows the retry line | retry line |
-| done | Check icon, `success` fill | "Done. See you tomorrow." |
-| disabled | `surface-muted` fill, `ink-muted` icon | reason text |
+| done | Done pose: closed smiling eyes, green check badge | "Done. See you tomorrow." |
+| disabled | Idle pose at reduced opacity | reason text |
 
 - `aria-label` changes with state ("Start check-in", "Listening", …). Large tap area, no long-press.
 
