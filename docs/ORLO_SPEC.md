@@ -1,6 +1,6 @@
 # Orlo — Product, Architecture & Design Spec
 
-Version: Round 2 prototype ("Orlo Lite")
+Version: Round 3 scope ("Orlo for loved ones"). Round 2 built the prototype; Round 3 widens who it is for and adds the analysis engine, adaptive questions and reminders (see 1.12 for priority order).
 Theme: Everyday access for all
 Build deadline: 30 Nov 2026, 11:59 PM IST (submit by the evening, not the last hour)
 
@@ -18,18 +18,22 @@ AGENTS.md (repo root) tells coding agents how to work on this repo. When the two
 
 ## 1.1 One-line pitch
 
-**Orlo hears what parents don't say.** A two-minute morning voice check-in for elderly parents who live alone, in their own language, that turns their answers into a short daily update and early warnings for their children.
+**Orlo hears what loved ones don't say.** A two-minute daily voice check-in, in their own language, for anyone going through something (old age, a long illness, recovery after hospital, memory changes, living alone). Orlo listens to what they say and how they say it, reminds them of what matters, and gives their family a short daily update and early warnings.
 
 ## 1.2 Problem
 
-Millions of elderly Indian parents live alone while their children work in other cities. On the evening phone call they always say "I'm fine." Skipped medicines, growing pain, eating less and loneliness stay hidden until they become a fall or a hospital visit. Many of these parents cannot read or type and will not learn a complicated app, but they talk every day.
+Millions of people in India go through old age or illness while the people who love them live in another city or are busy all day. On the evening phone call they always say "I'm fine." Skipped medicines, growing pain, eating less, poor sleep, low mood and loneliness stay hidden until they become a fall, a relapse or a hospital visit. Many of them cannot read or type and will not learn a complicated app, but they talk every day.
 
 ## 1.3 Users
 
 | User | Who | Language | Abilities |
 |---|---|---|---|
-| **Parent** | Aged 60+, lives alone or with only a spouse, often in a village or small town | Any Indian language, any regional dialect or accent, often mixed with English words ("BP tablet") | May not read. Speaks slowly with long pauses. Uses a basic Android phone. |
-| **Family member** (child) | Adult son or daughter, usually in another city | English | Comfortable with apps. Does all setup. |
+| **Loved one** (the person Orlo talks to) | Any adult going through something: an elderly parent or grandparent, someone with a long-term illness (diabetes, heart, kidney, cancer care), someone recovering from surgery or a hospital stay, someone with memory changes or low mood, anyone living alone. Often in a village or small town | Any of the 11 supported Indian languages, any regional accent, often mixed with English words ("BP tablet") | May not read. May speak slowly with long pauses. Uses a basic Android phone. |
+| **Family** (the person who sets Orlo up and gets updates) | A son, daughter, spouse, sibling, grandchild, friend or carer, usually elsewhere | English | Comfortable with apps. Does all setup. |
+
+The family chooses **what Orlo calls their loved one** ("Maa", "Papa", "Dadi", "Nana", "Amma", "Appa", "Aai", "Baba", "Ammi", "Abbu", "Raju bhaiya", a first name with "ji", …). Orlo always uses that name. The demo story uses "Maa" as one example.
+
+**Naming in code.** For the prototype the code keeps its Round 2 names: `parent*` fields, `/parent` routes and the `{parent}` placeholder mean **the loved one**; `child*` fields and `{child}` mean **the family member**. Don't rename them (it touches all 11 language tables and the seed). All new user-facing copy uses "loved one" / "family" wording, never "parent" / "child".
 
 ## 1.4 Goal of this prototype
 
@@ -66,7 +70,7 @@ It is a working prototype, not a full product.
 
 ## 1.6 Out of scope (mention as "next steps" in the pitch deck)
 
-Real user accounts, real SMS delivery, background push notifications, WhatsApp and phone-call versions, offline sync, multiple children per parent, weekly AI note, native Play Store app. (Mock OTP `123456` and mock 6-digit link codes are in scope — see 1.5.)
+Real user accounts, real SMS delivery, WhatsApp and phone-call versions, offline sync, multiple family members per loved one, native Play Store app, voice-tone (acoustic) emotion detection, any medical diagnosis. (Mock OTP `123456` and mock 6-digit link codes are in scope, see 1.5. Background push for reminders and the weekly note moved to Round 3 P1, see 1.12.)
 
 ## 1.7 The voice flow (core)
 
@@ -139,6 +143,170 @@ Every alert shows *why* (the count and the window), so the child can trust it.
 3. 1:00–1:40 — Parent check-in by voice (in an Indian language if a Sarvam key is set), including one noise retry and the medicine confirm step.
 4. 1:40–2:30 — "Skip to demo": the Family Dashboard shows today's summary and the pattern alerts from 30 days.
 5. 2:30–3:00 — Urgent word demo ("I fell") → Call button. Close with what's next.
+
+## 1.12 Round 3: what's new and in what order
+
+Round 3 keeps everything in 1.5 and adds the items below. **Build them in this order**; each line ends runnable and tested.
+
+| # | Priority | Feature | Spec |
+|---|---|---|---|
+| R1 | P0 | For all loved ones, not just parents: copy, onboarding and Settings use "loved one" / "family". Family picks what Orlo calls them, their relationship and their situation | 1.3, 1.13 |
+| R2 | P0 | Female voice only, in every language and provider | 1.14 |
+| R3 | P0 | Analysis engine: sentiment, emotion, speaking-style ("tone of words") and behaviour signals per check-in, compared with the person's own baseline | 1.15, 2.18–2.20 |
+| R4 | P0 | Adaptive questions: a reviewed question bank, and a daily plan of 5–7 questions chosen from it | 1.16, 2.21 |
+| R5 | P0 | Reminders for anything (medicine, water, meals, walk, sugar/BP check, appointment, call someone, custom), spoken by Orli when due while the app is open, with Done / Later | 1.17, 2.22 |
+| R6 | P0 | New family alerts and a "How {parent} sounded" card, all with evidence | 1.18 |
+| R7 | P1 | Background web push for reminders when the app is closed (optional VAPID keys; no keys → in-app only) | 1.17 |
+| R8 | P1 | Weekly note for the family, written by `sarvam-105b` from the week's signals | 1.18 |
+
+## 1.13 Who Orlo is for, and what to call them (R1)
+
+**Onboarding and Settings** gain three fields. All have sensible defaults so the demo still walks in under 2 minutes.
+
+| Field (profile) | UI | Values |
+|---|---|---|
+| `parentCallName` (existing) | "What should Orlo call them?" Chips for common names (Maa, Papa, Dadi, Dada, Nani, Nana, Amma, Appa, Aai, Baba, Ammi, Abbu) plus a free-text box | Any short name, 1–30 chars. Orlo says exactly this in every line |
+| `relationship` (new) | "Who are they to you?" | `mother, father, grandmother, grandfather, spouse, sibling, friend, relative, other` |
+| `situations` (new, multi-select) | "What are they going through?" (optional) | `old_age, lives_alone, diabetes, heart, blood_pressure, kidney, cancer_care, after_surgery, after_hospital, memory_changes, low_mood, mobility, breathing, pregnancy, other` |
+
+- `situations` only changes **which questions are eligible** (2.21) and which condition topics are watched. It is never shown to the loved one and never spoken.
+- The welcome copy changes from "A morning hello for your parent" to "A daily hello for someone you love". Consent line (spoken and shown once): "I will talk with you every day and tell {child} how you are doing."
+- The family-side copy uses "{parent}" (the call name), never "your parent". Showcase captions use "Family app" / "Loved one's app".
+
+## 1.14 Voice (R2)
+
+Orlo has **one voice: a warm, unhurried woman's voice**, in every language.
+
+- Sarvam: `bulbul:v3`, speaker `ishita`, pace `0.85` (already in place; never expose a voice picker).
+- Browser speech: choose a female voice for the language. Order: (1) a voice whose name matches a known female voice list (e.g. "Google हिन्दी", "Lekha", "Veena", "Heera", "Kalpana", "Swara", "Neerja", "Microsoft Swara", "Microsoft Heera", "female" in the name); (2) any voice for the language not on a known male list ("Hemant", "Ravi", "Prabhat", "Madhur", "male"); (3) a female `en-IN` voice with the caption kept in the loved one's language. Keep the lists in `web/src/speech/voices.js` (pure, unit tested).
+- Lines that mark gender (Hindi, Marathi, Punjabi, Gujarati, Urdu-style Hindi) use the feminine first person for Orlo ("मैं सुन रही हूँ"). Keep this rule for every new line.
+
+## 1.15 The analysis engine (R3)
+
+Orlo listens to **what** the loved one says, **how they say it in words**, and **what they do**, every day, then compares each signal with **their own normal**. It never diagnoses. It notices change and tells the family, with evidence.
+
+"Tone" here means the tone of their words and speaking style: which words they use, how much they say, how fast, how often they stop. Orlo does **not** analyse the sound of the voice (pitch, shakiness); that needs an acoustic model and is out of scope (1.6).
+
+### Signals, per check-in
+
+**A. Sentiment and emotion (from the words).** Computed by Sarvam Prism when a key is set (2.19), by word lists otherwise.
+
+| Signal | Type | Values |
+|---|---|---|
+| `mood` | score | 0 very low · 1 low · 2 okay · 3 good · 4 very good |
+| `emotions.lonely` / `.sad` / `.worried` / `.irritable` / `.scared` / `.hopeless` / `.content` / `.grateful` / `.bored` | probability each | 0–1 |
+| `energy` | score | 0 exhausted · 1 tired · 2 normal · 3 lively |
+| `playingDown` | probability | Says "I'm fine / it's nothing / don't worry" while describing a problem |
+| `burdenTalk` | probability | "I'm a burden", "what's the use", "better if I wasn't here" |
+| `safetyConcern` | probability | Any talk of not wanting to live or of self-harm. Highest severity (1.18) |
+
+**B. Speaking style, from words and timing.** Pure code (`lib/speechFeatures.js`), works with or without a key, per language word lists in `lib/toneLexicon.js`.
+
+| Feature | How it is measured | Why it matters |
+|---|---|---|
+| `wordsPerAnswer` | Words in the transcript, per open answer | Fewer words than usual can mean tiredness, low mood or pain |
+| `speechRate` | Words ÷ seconds of speech (from VAD / recognition timings) | Much slower or faster than usual |
+| `responseLatency` | Seconds from end of Orlo's question to first speech | Longer delays can mean tiredness, confusion or reluctance |
+| `pausesPerAnswer`, `silences`, `retries` | Counts from the state machine and VAD | Hesitation, hearing trouble or not wanting to talk |
+| `noAnswerRate` | Open questions with no clear answer ÷ open questions | Withdrawal |
+| `lexicalVariety` | Distinct words ÷ words (on answers ≥ 15 words) | A shrinking vocabulary over weeks |
+| `selfFocus` | First-person singular words ("I, me, my, मैं, मेरा, நான்" …) ÷ words | A rising share is linked in research with low mood |
+| `negativeWords`, `positiveWords` | Counts from emotion word lists | Balance of complaint and positive talk |
+| `absolutistWords` | "always, never, nothing, nobody, completely, हमेशा, कभी नहीं, कुछ नहीं" … ÷ words | Linked in research with anxiety and low mood |
+| `minimisingPhrases` | "I'm fine, it's nothing, don't worry, ठीक हूँ, कुछ नहीं, चिंता मत करो" … | Combined with a problem in the same answer → playing it down |
+| `socialMentions` | Names, relations and people words ("neighbour, friend, beta, पड़ोसी") | Fewer people in their talk → withdrawal |
+| `futureTalk` | Plans and future words ("tomorrow, will go, planning, कल जाऊँगी") | Fewer plans over weeks → low mood |
+| `hedging` | "I don't know, maybe, I don't remember, पता नहीं, याद नहीं" | Uncertainty, memory |
+| `repetition` | Same sentence or story repeated within a check-in, or the same story told as new on 3+ days | Possible memory change (shown as "worth a gentle check", never more) |
+| `offTopic` | Prism yes/no: "Did the answer respond to the question asked?" | Possible confusion |
+| `timeConfusion` | Mentions the wrong day/meal time ("this morning's dinner") | Possible confusion |
+| `engagement` | Asks Orlo something back, jokes, laughter words ("haha", "हाहा"), blessings | Positive sign; its drop is a signal |
+
+**C. Behaviour (what they do).** From the check-in, reminders and answers.
+
+| Signal | Source |
+|---|---|
+| Checked in today? At what time vs usual? How long did it take? | Check-in timestamps |
+| Reminders done on time / late / missed, per type | Reminder log (1.17) |
+| Medicines taken | Confirm step (unchanged) |
+| Meals and appetite, sleep (hours and quality), going out, meeting people, activity (walk, chores, prayer, TV) | Answers (Prism + word lists) |
+
+**D. Health topics.** Pain (where, how bad), breathlessness, dizziness, falls, sleep, appetite, plus condition topics from `situations` (sugar or BP readings said aloud, swelling, wound, chemo side effects, breathing). Urgent words keep their own instant path (1.8).
+
+### Baselines and alerting
+
+- Each numeric signal keeps a **personal baseline**: median and spread (MAD) over the person's last 21 check-ins (`lib/baseline.js`, pure). Until there are **7 check-ins**, only urgent and safety alerts can fire ("Still learning what's normal for {parent}" on the dashboard).
+- A signal is **off** for a check-in when it is beyond 2 spreads from their median in the worrying direction, or crosses a fixed floor (e.g. `mood` ≤ 1).
+- An alert fires only when a signal is off on **3 of the last 5 check-ins**, or trends the same way for 7 check-ins, so one bad day never alerts. Each alert has evidence ("lonely on 4 of the last 5 check-ins", "about half as many words as usual this week").
+- **The model labels; code decides.** Prism gives probabilities; `patterns.js` decides alerts. A Prism probability counts only at ≥ 0.80 (≥ 0.60 for `safetyConcern`, where missing it costs more than a false alarm). Lower values are stored but never alert on their own.
+- Signals combine into a few family-facing **themes**, so the family isn't flooded: *Mood*, *Loneliness*, *Sleep and energy*, *Eating*, *Pain*, *Memory and attention*, *Reminders*, *Speaking less*. At most 4 non-urgent alerts show at once, most severe first.
+
+### Safety
+
+- `safetyConcern` ≥ 0.60, or a safety word-list hit ("मरना चाहती", "jeena nahi", "want to die", "end my life" …, in all 11 languages): Orlo says, gently, "Thank you for telling me, {parent}. You are not alone. I am telling {child} right now." The check-in saves at once like an urgent one; the family sees a red alert "{parent} said something worrying. Please call them now." plus the Tele-MANAS helpline (14416, free, 24×7). Orlo never counsels, argues or asks probing questions.
+- No alert or line ever names a disease or diagnosis ("depression", "dementia"). Family copy says what changed and suggests a check: "worth a gentle conversation", "worth mentioning to their doctor".
+
+## 1.16 Adaptive questions (R4)
+
+Questions come from a **reviewed question bank**, never made up by a model, so the data stays comparable over time and every line is checked and translated into all 11 languages.
+
+**Daily plan** (5–7 questions, about 2–3 minutes):
+
+1. Greeting (fixed).
+2. **Reminders due since the last check-in** that weren't marked done (fixed wording per reminder type, with the confirm step for medicines as today).
+3. **2–3 daily-life questions**, rotated so each core topic (food, sleep, going out / people, how they feel) is asked at least every 3 days.
+4. **1–2 follow-ups** chosen by the picker: yesterday's topic ("Is your knee better today?"), a signal drifting from baseline ("How did you sleep last night?" after 3 poor nights), a condition topic from `situations`, or a light wellbeing question (below).
+5. Open question: "Is there anything else you want to tell me or {child}?" (fixed).
+6. Closing (fixed).
+
+**Light wellbeing questions** rotate one at a time, at most one per day, written as everyday talk, loosely modelled on short screening items but never scored or shown as a test: "Did you enjoy anything yesterday?", "Did you feel lonely at all?", "Were you worried about anything?", "Did you have the energy to do what you wanted?", "Did you laugh about something yesterday?".
+
+**Rules for every bank question:** one thing at a time; ≤ 12 words in English; no medical terms; never alarming, never leading ("Are you feeling depressed?" is banned); answerable by a short spoken reply; has a `cooldownDays` so it isn't asked too often.
+
+**Choosing:** with a key, Sarvam Prism picks from the eligible IDs (2.21). Without a key, a deterministic scorer picks (overdue topic > yesterday's flagged topic > drifting signal > rotation order). The plan is fixed at the start of the check-in and saved with it.
+
+## 1.17 Reminders for anything (R5)
+
+The family adds reminders in Settings. Medicines become reminders of type `medicine` (the existing `medicines` list stays and is mapped, so old data keeps working).
+
+| Field | Values |
+|---|---|
+| `type` | `medicine, water, meal, walk, exercise, sugar_check, bp_check, appointment, call, custom` |
+| `label` | Free text, e.g. "BP tablet", "Call Rahul", "Physio exercises" |
+| `times` | One or more `HH:MM` |
+| `days` | Days of week (default every day); `appointment` uses one `date` instead |
+| `note` | Optional extra spoken line, e.g. "after food" |
+
+**P0, in the app (no push):** when the loved one's app is open and a reminder comes due, Orlo plays the chime and Orli says it in their language: "{parent}, it's time for your {label}." Big ✅ **Done** and **Later** buttons (Later = 15 min, at most 3 times). Voice works too ("done", "later", "ho gaya", "baad mein"). The app checks every 30 s; a reminder due while the app was closed is asked about in the next check-in (1.16 step 2).
+
+Each reminder occurrence is logged: `done_on_time` (within 30 min), `done_late`, `missed` (not done within 2 h), `snoozed` count. Missed and late reminders feed the *Reminders* theme ("BP tablet missed 2 days in a row", "Evening walk skipped on 4 of the last 7 days").
+
+**P1, background push (R7):** a service worker + Web Push with VAPID keys from env (`VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, both optional). No keys → in-app reminders only, Settings says "Background reminders need push keys". iPhone only receives push when the app is installed to the home screen; say so in Known limits.
+
+## 1.18 What the family sees, Round 3 (R6, R8)
+
+**New alerts** (all computed in `patterns.js`, all with evidence):
+
+| Theme | Severity | Example text |
+|---|---|---|
+| Safety concern | urgent | "{parent} said something worrying. Please call them now." |
+| Mood | warning | "{parent} sounded low on 3 of the last 5 check-ins." |
+| Loneliness | warning | "{parent} talked about feeling lonely on 4 of the last 5 days." |
+| Playing it down | info | "{parent} said 'I'm fine' while mentioning knee pain, 3 times this week." |
+| Speaking less | warning | "About half as many words as usual this week, and longer pauses." |
+| Memory and attention | info | "Repeated the same story on 3 days. Worth a gentle check." |
+| Sleep and energy | warning | "Slept badly on 4 of the last 5 nights." |
+| Reminders | warning | "Evening walk skipped on 4 of the last 7 days." |
+
+The Round 2 alerts (1.9) stay; *Shorter replies* becomes part of *Speaking less*.
+
+**Day detail** gains a "How {parent} sounded" card: mood (word, not number), the top 1–2 emotions, words vs usual ("fewer words than usual"), pace, and any phrase that drove a signal, quoted from the English transcript. Each line says what it's based on.
+
+**Dashboard** gains a small 30-day mood line in the pattern strip and the "Still learning" note during the first 7 check-ins.
+
+**Weekly note (P1):** once a week, `sarvam-105b` (reasoning `low`) writes 3–4 plain sentences for the family from that week's signals and alerts only (never raw transcripts beyond quotes already shown). If it fails, no note; nothing else depends on it.
+
+**Seed data:** the 30-day seed adds fixed signals so the demo shows, besides the 4 Round 2 alerts, *Loneliness* (lonely on 4 of the last 5) and *Speaking less* (replaces *Shorter replies*). Update the seed test and 2.12 together.
 
 ---
 
@@ -559,6 +727,9 @@ SARVAM_API_KEY=
 # Optional: cap Sarvam API calls per day (Asia/Kolkata). Empty or 0 = no limit.
 # Example: 150 (about 10 check-ins)
 SARVAM_DAILY_CALL_LIMIT=
+# Optional (Round 3 P1): Web Push keys for background reminders. Empty = in-app reminders only.
+VAPID_PUBLIC_KEY=
+VAPID_PRIVATE_KEY=
 ```
 
 `config.js` exposes `sarvamEnabled` and `sarvamReason`:
@@ -588,6 +759,8 @@ services:
       TZ: "Asia/Kolkata"
       SARVAM_API_KEY: ${SARVAM_API_KEY:-}
       SARVAM_DAILY_CALL_LIMIT: ${SARVAM_DAILY_CALL_LIMIT:-}
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
     volumes:
       - orlo-data:/app/data
     healthcheck:
@@ -608,12 +781,15 @@ Do **not** use `env_file:` (a missing `.env` would break startup). Compose reads
 - No secrets in the repo. `.env` is in `.gitignore`.
 - Audio is stored only in the Docker volume.
 - The parent is told once (first check-in) that their child gets a daily update: show it on the Parent Talk screen the first time.
+- Mood, emotion and style signals are sensitive. They are shown only on the family dashboard, never logged (logs carry ids and counts only), never sent anywhere except the Sarvam calls in 2.19, and wiped by `demo/reset`.
 
 ## 2.16 Known limits (say these honestly in the deck)
 
 - Browser speech quality and language coverage depend on the browser and phone. Sarvam covers 11 languages for voice; rare dialects fall back to the confirm step.
 - Mic access needs `localhost` or HTTPS. A phone demo needs the HTTPS live link.
-- No background reminders in this prototype (needs push notifications / native app).
+- No background reminders unless push keys are set (R7); on iPhone, push works only when the app is installed to the home screen.
+- Analysis reads words and timing, not the sound of the voice. It notices change against the person's own normal; it does not diagnose anything, and it needs 7 check-ins before non-urgent alerts.
+- Emotion and style word lists in languages other than English and Hindi are unreviewed by native speakers; Prism's accuracy figures are Sarvam's own.
 
 ## 2.17 Showcase rendering
 
@@ -624,6 +800,98 @@ Do **not** use `env_file:` (a missing `.env` would break startup). Compose reads
 - The frame scales to the viewport height with a measured CSS `transform: scale()` (aspect ratio kept). Status bar (live clock, signal/battery icons) and home indicator are overlays; app content scrolls underneath.
 - Live sync: an in-page event bus (`window.CustomEvent`: `orlo:checkin-saved`, `orlo:linked`, `orlo:profile-updated`, `orlo:reset`) plus 4 s polling of `GET /api/state` and `GET /api/summary` on family screens (covers separate devices too).
 - Small screens (< 1024 px): the showcase shows Family | Parent tabs and one phone at a time. Both phones stay mounted (hidden with CSS) so state is not lost when switching tabs.
+
+## 2.18 Analysis pipeline (Round 3)
+
+```
+check-in saved (rules record, as today)
+   │
+   ├─ lib/speechFeatures.js   pure: words, pace, latency, pauses, style word counts  → checkin.features
+   │                           (lib/toneLexicon.js: per-language style word lists)
+   ├─ lib/signals.js          pure: builds the Prism question set; merges answers;
+   │                           word-list fallback for every signal                     → checkin.signals
+   │      └─ sarvam.decide()   one Prism call (if key set and cap not reached)
+   ├─ lib/baseline.js         pure: per-person median + MAD over last 21 check-ins
+   └─ lib/patterns.js         pure: Round 2 rules + theme rules (1.18) → alerts with evidence
+```
+
+- Features and word-list signals are written **with the save** (no network). Prism runs after the save, like the old LLM step: when it returns, `checkin.signals` is replaced (`signalsBy: "prism"`) and the dashboard picks it up on its next 4 s poll. Failure, timeout (8 s) or cap → word-list signals stay (`signalsBy: "rules"`).
+- The client sends per-turn timings it already has: `replySeconds`, plus new `speechSeconds` (time with speech, from VAD or recognition start/end), `latencySeconds` (question end → first speech), `pauses` (VAD gaps > 1.2 s). Missing values are `null` and never count as zero.
+- `lib/extract.js` keeps producing the Round 2 `record`; the Prism call also returns the record fields (meal, ate well, went out, pain…) so the old `extractWithLlm` chat call and `lib/llmRecord.js` are **removed** once the Prism path passes its tests. The merge rules from 2.8 stay: a confirmed medicine answer wins, word-list urgent is never removed.
+
+## 2.19 Model choice (Sarvam)
+
+| Job | Model | Endpoint | Why |
+|---|---|---|---|
+| Speech to text (+ English) | `saaras:v4` | `POST /speech-to-text` | Unchanged |
+| Orlo's voice | `bulbul:v3`, speaker `ishita` | `POST /text-to-speech` | Unchanged; female only (1.14) |
+| Translating new lines | `sarvam-translate:v1` | `POST /translate` | Unchanged; built-in lines preferred |
+| **All decisions and labels**: per-check-in signals and record fields, daily question pick, unsure yes/no and "later" replies | **`sarvam-prism`** | `POST /v2/systemone` | A decision model: returns a calibrated probability for every allowed answer, never free text, so nothing to parse. Built on Sarvam-105B (Indian languages). ₹4 per 1M input tokens, output free, 32,768 tokens per question, 60 s per request |
+| Weekly note (P1) | `sarvam-105b`, `reasoning_effort: "low"` | `POST /v1/chat/completions` | Only job that needs written prose; 128K context |
+
+Not used: `sarvam-105b-conversations` (replaced by Prism for labelling), Clef (5× the price; its extra is image input, which Orlo doesn't need), EmbeddingGemma (maybe later, for "new topic" detection).
+
+**Prism request shape** (`sarvam.decide(state, questions)` in `lib/sarvam.js`, the only file that talks to Sarvam):
+
+```json
+{
+  "model": "sarvam-prism",
+  "state": { "language": "hi-IN", "situations": ["old_age", "lives_alone"],
+             "answers": [ { "q": "How did you sleep last night?", "native": "…", "english": "…" } ] },
+  "questions": {
+    "mood":    { "type": "score",  "instructions": "Overall mood in these answers", "criteria": ["very low","low","okay","good","very good"] },
+    "lonely":  { "type": "noul",   "instructions": "Do they say or suggest they feel lonely?" },
+    "pain_site": { "type": "choice", "criteria": { "none": "No pain mentioned", "knee": "Knee or leg joints", "back": "Back or waist", "head": "Head", "chest": "Chest", "stomach": "Stomach", "other": "Any other pain" } }
+  }
+}
+```
+
+- Only `type`, `instructions`, `criteria` are allowed per question; no generation fields. Read `noul` (yes probability), `choice` + `probabilities`, `score` + `probabilities`. Threshold on the probability, not `confidence`.
+- All questions about one check-in go in **one request** (the state is billed once). One Prism call per check-in for signals, one per check-in for the plan: each counts as 1 call against `SARVAM_DAILY_CALL_LIMIT`.
+- Calibration and speed figures are Sarvam's own. Keep a fixture set of ~30 labelled English and Hindi answers in `server/test/fixtures/prism/` and a skipped-by-default live test (`PRISM_LIVE=1`) to check them.
+- Verify the endpoint against docs.sarvam.ai (Decisions API) before building; if it changes, update only `lib/sarvam.js`.
+
+## 2.20 Data model additions
+
+```json
+{
+  "profile": {
+    "relationship": "mother",
+    "situations": ["old_age", "lives_alone", "blood_pressure"],
+    "reminders": [
+      { "id": "r1", "type": "medicine", "label": "BP tablet", "times": ["08:00"], "days": [0,1,2,3,4,5,6], "note": "after tea", "medicineId": "m1" },
+      { "id": "r2", "type": "walk", "label": "Evening walk", "times": ["18:00"], "days": [1,3,5] }
+    ]
+  },
+  "reminderLog": [
+    { "reminderId": "r1", "date": "2026-11-28", "time": "08:00", "status": "done_on_time", "doneAt": "…", "snoozes": 0, "via": "voice" }
+  ],
+  "checkins": [
+    {
+      "plan": ["ask_med:m1", "ask_meal", "ask_sleep", "fu_knee_better", "wb_enjoy", "ask_anything"],
+      "features": { "wordsPerAnswer": 11.5, "speechRate": 1.9, "responseLatency": 2.4, "pausesPerAnswer": 1.3, "noAnswerRate": 0, "lexicalVariety": 0.71, "selfFocus": 0.09, "negativeWords": 3, "positiveWords": 1, "absolutistWords": 0.02, "minimisingPhrases": 1, "socialMentions": 0, "futureTalk": 0, "hedging": 1, "repetition": 0, "engagement": 0 },
+      "signals": { "mood": 1.3, "energy": 1.0, "emotions": { "lonely": 0.86, "sad": 0.41, "worried": 0.22 }, "playingDown": 0.74, "burdenTalk": 0.05, "safetyConcern": 0.01, "sleep": 1, "offTopic": 0.03 },
+      "signalsBy": "prism"
+    }
+  ]
+}
+```
+
+Missing fields on old data are `null`. Migration on startup: `reminders` is built from `medicines` when absent; `relationship` defaults to `null`, `situations` to `[]`.
+
+## 2.21 Question bank and planner
+
+- `server/src/lib/questionBank.js` (pure data + helpers): each entry `{ id, topic, kind: "core" | "followup" | "wellbeing" | "condition" | "reminder", answer: "open" | "yesno" | "scale", situations?: [...], cooldownDays, followsUp?: signal or topic }`. Line text lives in `web/src/i18n/lines.js` under `q_<id>` for all 11 languages (and is mirrored for the server the same way `scriptMore.js` is generated today).
+- `server/src/lib/planner.js` (pure): `eligible(profile, history, now)` applies situations, cooldowns and the "core topic every 3 days" rule; `scoreFallback(...)` is the no-key picker; `buildPlan(...)` returns the ordered list (1.16).
+- `GET /api/plan` returns `{ plan: [questionId], source: "prism" | "rules" }`. The client calls it when the check-in starts; on any error or > 1.5 s it uses the built-in Round 2 plan, so the check-in never waits. The Prism pick is one `choice` question per follow-up slot over the eligible IDs (≤ 255 options), with the last 7 check-ins' signals as state.
+- `machine.js` stays a pure reducer; it takes the plan as input instead of the fixed list.
+
+## 2.22 Reminders
+
+- `PUT /api/profile` validates `reminders` (types from 1.17, `HH:MM`, unique ids, ≤ 20 reminders).
+- `GET /api/reminders/due?since=<ISO>` → `{ due: [{ reminderId, time, label, type }] }` for the loved one's app; `POST /api/reminders/:id/ack` `{ date, time, status: "done" | "later" }` writes the log. `lib/reminders.js` (pure) computes due occurrences and final statuses (`missed` after 2 h).
+- Loved one's app: `useReminders` hook polls `due` every 30 s while visible, shows `ReminderPrompt` (Orli + spoken line + ✅ Done / Later, ≥ 72 px targets), and pauses while a check-in is running.
+- P1 push: `web/public/sw.js`, `POST /api/push/subscribe`, server sends via `web-push` (new dependency, only for R7) when VAPID keys are set.
 
 ---
 
@@ -745,10 +1013,11 @@ Minimum text size anywhere: 14 px. Parent screens: minimum 24 px.
 
 ## 3.9 Voice and tone (Orlo's personality)
 
-- Warm, respectful, unhurried. Like a kind neighbour, not a nurse or a robot.
-- Uses the name the child sets ("Maa", "Bapa").
+- Warm, respectful, unhurried. Like a kind neighbour, not a nurse or a robot. Always a woman's voice (1.14).
+- Uses the name the family sets ("Maa", "Bapa", "Dadi", "Raju bhaiya").
 - Short sentences, everyday words, never medical jargon.
 - Never scolds ("You forgot again"). It just notes it and lets the family follow up.
+- Never diagnoses, counsels or argues. When something sounds worrying, it thanks them, says the family will know, and moves on gently (1.15 Safety).
 
 ## 3.10 Accessibility checklist
 

@@ -8,7 +8,9 @@ Instructions for AI coding agents (and humans) working on this repo.
 
 ## 1. Project in one paragraph
 
-Orlo is a voice-first, mobile-first web app (PWA). An elderly parent taps one big button and answers a short morning check-in by voice in their own Indian language. Orlo confirms important answers, saves the check-in, and shows the family a daily summary and pattern alerts ("knee pain on 5 of the last 7 days"). It is a **prototype**: one core flow that works end to end.
+Orlo is a voice-first, mobile-first web app (PWA) for **anyone going through something** (old age, a long illness, recovery, memory changes, living alone) and the family who loves them. The loved one taps Orli the owl and answers a short daily check-in by voice in their own Indian language, in a woman's voice. Orlo asks questions chosen from a reviewed bank, reminds them of anything the family sets (medicine, water, walks, appointments…), and analyses what they say, how they say it in words and timing, and what they do, against their own normal. The family sees a daily summary and evidence-backed alerts ("sounded low on 3 of the last 5 check-ins"). It is a **prototype**: one core flow that works end to end.
+
+**Naming:** in code, `parent*` / `/parent` / `{parent}` mean the loved one and `child*` / `{child}` mean the family member (spec 1.3). Keep those names in code; new user-facing copy says "loved one" / "family".
 
 ## 2. Hard rules (the build is rejected if any of these fail)
 
@@ -69,6 +71,12 @@ See `docs/ORLO_SPEC.md` §2.3 for the full tree. The most important places:
 | `web/src/i18n/lines.js` | Everything Orlo says, per language |
 | `web/src/screens/` | One file per screen (`onboarding/` holds welcome → link) |
 | `web/src/components/PhoneFrame.jsx` | The generic phone frame for the showcase |
+| `server/src/lib/speechFeatures.js` + `toneLexicon.js` | Speaking-style features from words and timing (pure, per language) |
+| `server/src/lib/signals.js` | Builds Prism questions, merges answers, word-list fallback (pure) |
+| `server/src/lib/baseline.js` | Per-person median + spread over the last 21 check-ins (pure) |
+| `server/src/lib/questionBank.js` + `planner.js` | Reviewed question bank and the daily plan (pure) |
+| `server/src/lib/reminders.js` | Due reminders and their final status (pure) |
+| `web/src/speech/voices.js` | Picks a female voice per language (pure) |
 
 ## 6. Coding conventions
 
@@ -80,6 +88,12 @@ See `docs/ORLO_SPEC.md` §2.3 for the full tree. The most important places:
 - Dates: store ISO strings; "today" means `Asia/Kolkata`.
 - Log with a short prefix (`[sarvam]`, `[store]`, `[extract]`). Never log keys or full audio.
 - Handle every async error. A failed Sarvam/LLM call falls back; it never breaks a check-in.
+- **The model labels; code decides.** Sarvam Prism (`sarvam-prism`, spec 2.19) returns probabilities. Whether to alert the family is decided only in `patterns.js`, against the person's baseline, with an evidence line. Never let a model's output alone notify anyone.
+- **Every signal works without a key.** Prism improves signals; word lists and timing features must still produce every signal (lower quality is fine, crashing or blank is not).
+- **Questions come from the bank only.** Never let a model write a question the loved one hears. New questions need lines in all 11 languages.
+- **Never diagnose.** No disease or condition names in any alert, line or summary ("depression", "dementia"). Say what changed and suggest a gentle check or a doctor visit.
+- **One voice: female.** Sarvam speaker `ishita`; browser voices via `voices.js`. Feminine first person for Orlo in languages that mark gender.
+- **Sensitive data:** never log transcripts, mood or emotion values. Logs carry ids and counts only.
 
 ## 7. Build order (follow it; each step ends with something runnable)
 
@@ -112,6 +126,17 @@ See `docs/ORLO_SPEC.md` §2.3 for the full tree. The most important places:
 18. README (see §9). Final clean-clone Docker test. **Commit.**
 
 Don't start a milestone until the previous one runs in Docker.
+
+**Milestone 5: Round 3 (spec 1.12, in this order; commit after each)**
+19. R1 loved-one wording + `relationship` / `situations` / call-name chips in onboarding and Settings; migration.
+20. R2 female voice: `voices.js` + tests; check every line's gender form.
+21. R3a `speechFeatures.js` + `toneLexicon.js` (11 languages) + client timing fields; tests.
+22. R3b `sarvam.decide()` + `signals.js` (Prism + word-list fallback), replacing `extractWithLlm` / `llmRecord.js`; fixtures; tests.
+23. R3c `baseline.js` + theme rules in `patterns.js` + safety path; seed adds Loneliness and Speaking less; seed test updated.
+24. R4 `questionBank.js` + `planner.js` + `GET /api/plan`; `machine.js` takes the plan; lines for every bank question in 11 languages.
+25. R5 reminders: profile + log + `reminders.js` + APIs + `useReminders` / `ReminderPrompt`; medicines mapped to reminders.
+26. R6 family UI: new alert cards, "How {parent} sounded" card, mood line, "Still learning" note.
+27. P1 only after 19–26 pass in Docker: R7 web push, R8 weekly note.
 
 ## 8. Definition of done (check every box before saying "done")
 
@@ -147,6 +172,18 @@ Don't start a milestone until the previous one runs in Docker.
 - [ ] Day detail shows question/answer pairs with the English line
 - [ ] Settings saves and changes what Orlo says (names, language, medicines)
 
+**Round 3** (spec 1.12–1.18)
+- [ ] Onboarding and Settings ask what Orlo calls them, relationship and situations; Orlo uses the call name in every line
+- [ ] No "parent" / "child" wording in new user-facing copy
+- [ ] Every voice Orlo uses is female, in English, Hindi and one other language
+- [ ] A check-in saves `features` and `signals` with no key (`signalsBy: "rules"`) and with a key (`"prism"`); Prism failure keeps the rules signals
+- [ ] Fewer than 7 check-ins → only urgent/safety alerts, plus "Still learning"
+- [ ] "Skip to demo" shows the seeded alerts including Loneliness and Speaking less, each with evidence
+- [ ] A safety phrase → gentle line, immediate save, red family alert with the helpline
+- [ ] The daily plan changes with history (e.g. 3 poor-sleep days → sleep follow-up) and never repeats a question inside its cooldown
+- [ ] A reminder of a non-medicine type (e.g. walk) is spoken when due with the app open; Done/Later work by tap and voice; a missed one appears in the next check-in and in alerts
+- [ ] No alert, line or summary names a disease
+
 **Quality**
 - [ ] `npm test` passes in `server/`
 - [ ] Parent screens: text ≥ 24 px, targets ≥ 72 px, works at 360 px wide
@@ -157,18 +194,20 @@ Don't start a milestone until the previous one runs in Docker.
 
 1. What Orlo is (2-3 lines). No event or competition names anywhere in the repo.
 2. Quick start: `git clone …` → `docker compose up --build` → open `http://localhost:3000` **in Chrome** (mic needs localhost or HTTPS).
-3. Optional keys: copy `.env.example` to `.env`, add `SARVAM_API_KEY` (better Indian-language voice and LLM answer understanding), then restart.
+3. Optional keys: copy `.env.example` to `.env`, add `SARVAM_API_KEY` (better Indian-language voice, and Sarvam Prism for the analysis and question choice), then restart. Optional `VAPID_*` keys enable background reminders.
 4. Demo walkthrough: showcase → "Start from onboarding" (signup → OTP 123456 → setup → code → parent pad → linked → talk) or "Skip to demo" (see seeded alerts) → talk → back to the dashboard.
 5. Supported languages and known limits (spec 2.16).
 6. Tech stack and folder structure (short).
 
 ## 10. Things not to do
 
-- Don't add real accounts, real SMS delivery, push notifications, WhatsApp or phone calls. They're out of scope (spec 1.6).
+- Don't add real accounts, real SMS delivery, WhatsApp or phone calls. They're out of scope (spec 1.6). Push notifications are allowed **only** for reminders (R7, P1), only when VAPID keys are set, and never required to start.
+- Don't analyse the sound of the voice (pitch, tremor); "tone" means words and timing (spec 1.15).
 - Don't call Sarvam or any LLM from the browser.
 - Don't make the parent read or type anything in the normal flow (the typed fallback is for testing only and stays small).
 - Don't block the check-in on network calls. Fall back and keep going.
 - Don't change the seed story numbers without updating the seed test and the spec.
+- Don't let a model write questions, decide alerts, or name a condition.
 - Don't leave TODO stubs in the core flow. If something is cut, remove it cleanly and note it in the README "Next steps".
 
 ## 11. When unsure
