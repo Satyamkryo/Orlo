@@ -60,7 +60,10 @@ export default function ParentTalk() {
 
   const micState = checkin.micError ? "disabled" : micStateFor(state.phase, state.say);
   const showButtons = state.phase === "buttons" || state.phase === "listenConfirm";
-  const showUrgent = state.phase === "urgent";
+  // The urgent screen takes over as soon as an urgent word is heard, while
+  // Orlo says the urgent line, and stays until the parent continues.
+  const urgentSpeaking = state.phase === "speak" && Boolean(state.say) && state.say.line === "urgent";
+  const showUrgent = state.phase === "urgent" || urgentSpeaking;
   const lines = getLines(lang);
 
   return (
@@ -108,10 +111,13 @@ export default function ParentTalk() {
           <>
             <Caption text={checkin.caption} interim={checkin.interim} lang={lang} />
             {showUrgent ? (
-              <div className="mt-4 w-full">
+              <div className="mt-2 w-full">
                 <UrgentBanner
                   childName={profile && profile.childName}
                   childPhone={profile && profile.childPhone}
+                  lines={lines}
+                  lang={lang}
+                  speaking={urgentSpeaking}
                   onContinue={checkin.continueUrgent}
                 />
               </div>

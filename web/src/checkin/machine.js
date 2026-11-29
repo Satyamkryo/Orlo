@@ -208,8 +208,21 @@ export function reducer(state, action) {
       const english = action.englishTranscript || "";
       const urgent = detectClientUrgent(text, english);
       if (urgent.length > 0) {
+        // Keep what was said: the saved check-in must carry the urgent words
+        // (the family alert is built from the turns). The medicine answer
+        // itself was never confirmed, so it is saved as unclear.
+        const confirm = state.confirm || {};
+        const withAnswer = pushAnswer(state, {
+          transcript: text,
+          englishTranscript: action.englishTranscript || confirm.englishTranscript || null,
+          taken: "unclear",
+          inputMethod: action.inputMethod || "voice",
+          prompt: action.prompt || "",
+          replySeconds: action.replySeconds ?? null,
+        });
         const next = {
-          ...state,
+          ...withAnswer,
+          confirm: null,
           urgent: true,
           urgentWords: [...new Set([...state.urgentWords, ...urgent])],
         };
@@ -302,8 +315,10 @@ export function reducer(state, action) {
     }
 
     case "CONTINUE": {
-      if (state.phase !== "urgent") return state;
-      return advance(state);
+      // Allowed while Orlo is still saying the urgent line, too.
+      const saying = state.phase === "speak" && state.say && state.say.line === "urgent";
+      if (state.phase !== "urgent" && !saying) return state;
+      return advance({ ...state, say: null });
     }
 
     case "SAVED":

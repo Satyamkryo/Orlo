@@ -59,36 +59,48 @@ function validateTurn(t, i) {
   return null;
 }
 
-// The server runs extract + summary, assigns id and date.
-checkinsRouter.post("/checkins", async (req, res) => {
-  const body = req.body || {};
-  if (typeof body.startedAt !== "string" || !body.startedAt.trim()) {
-    return res.status(400).json({ error: { code: "BAD_REQUEST", message: "startedAt is required." } });
-  }
-  if (typeof body.completedAt !== "string" || !body.completedAt.trim()) {
-    return res.status(400).json({ error: { code: "BAD_REQUEST", message: "completedAt is required." } });
-  }
+// Shared by POST and PUT. Returns an error message, or null when the body is fine.
+function validateBody(body) {
+  if (typeof body.startedAt !== "string" || !body.startedAt.trim()) return "startedAt is required.";
+  if (typeof body.completedAt !== "string" || !body.completedAt.trim()) return "completedAt is required.";
   if (!SUPPORTED_LANGS.includes(body.language)) {
-    return res.status(400).json({
-      error: { code: "BAD_REQUEST", message: `language must be one of: ${SUPPORTED_LANGS.join(", ")}.` },
-    });
+    return `language must be one of: ${SUPPORTED_LANGS.join(", ")}.`;
   }
-  if (!Array.isArray(body.turns) || body.turns.length === 0) {
-    return res.status(400).json({ error: { code: "BAD_REQUEST", message: "turns must be a non-empty array." } });
-  }
+  if (!Array.isArray(body.turns) || body.turns.length === 0) return "turns must be a non-empty array.";
   for (let i = 0; i < body.turns.length; i++) {
     const err = validateTurn(body.turns[i], i);
-    if (err) return res.status(400).json({ error: { code: "BAD_REQUEST", message: err } });
+    if (err) return err;
   }
+  return null;
+}
+
+function badRequest(res, message) {
+  return res.status(400).json({ error: { code: "BAD_REQUEST", message } });
+}
+
+// "Today" and the record come from the server, never from the client.
+function buildFields(body, profile) {
+  const completed = new Date(body.completedAt);
+  const date = Number.isNaN(completed.getTime())
+    ? kolkataDateString(new Date())
+    : kolkataDateString(completed);
+  const record = extractTurns(body.turns, profile);
+  const summary = buildSummary(record, profile);
+  return { date, record, summary };
+}
+
+// The server runs extract + summary, assigns id and date. `partial: true`
+// saves a check-in that is still in progress (an urgent answer is saved at
+// once, before the parent finishes); PUT /checkins/:id completes it.
+checkinsRouter.post("/checkins", async (req, res) => {
+  const body = req.body || {};
+  const invalid = validateBody(body);
+  if (invalid) return badRequest(res, invalid);
   try {
     const db = await readDb();
     const profile = (db && db.profile) || {};
-    const completed = new Date(body.completedAt);
-    const date = Number.isNaN(completed.getTime())
-      ? kolkataDateString(new Date())
-      : kolkataDateString(completed);
-    const record = extractTurns(body.turns, profile);
-    const summary = buildSummary(record, profile);
+    const { date, record, summary } = buildFields(body, profile);
+    const partial = body.partial === true;
 
     let checkin = null;
     await updateDb((current) => {
@@ -106,6 +118,7 @@ checkinsRouter.post("/checkins", async (req, res) => {
         language: body.language,
         speechProvider: typeof body.speechProvider === "string" ? body.speechProvider : "browser",
         isDemo: false,
+        ...(partial ? { partial: true } : {}),
         turns: body.turns,
         record,
         summary,
@@ -113,9 +126,10 @@ checkinsRouter.post("/checkins", async (req, res) => {
       };
       return { ...current, checkins: [...all, checkin] };
     });
-    console.log("[checkins] saved", checkin.id);
-    // Not awaited: the response never waits on the LLM.
-    void improveWithLlm(checkin.id, body.turns, profile, record);
+    console.log("[checkins] saved", checkin.id, partial ? "(partial)" : "");
+    // Not awaited: the response never waits on the LLM. A partial check-in
+    // waits for its final save, so it costs no Sarvam call.
+    if (!partial) void improveWithLlm(checkin.id, body.turns, profile, record);
     return res.status(201).json({ checkin });
   } catch (err) {
     console.warn("[checkins] save failed:", err.message);
@@ -125,6 +139,61 @@ checkinsRouter.post("/checkins", async (req, res) => {
   }
 });
 
+// Replaces the answers of an existing check-in (same id, date and startedAt),
+// so continuing after an urgent save updates one check-in instead of adding a
+// second. Re-runs extract + summary. Send `partial: true` to keep it partial.
+checkinsRouter.put("/checkins/:id", async (req, res) => {
+  const body = req.body || {};
+  const invalid = validateBody(body);
+  if (invalid) return badRequest(res, invalid);
+  try {
+    const db = await readDb();
+    const profile = (db && db.profile) || {};
+    const existing = ((db && db.checkins) || []).find((c) => c.id === req.params.id);
+    if (!existing) {
+      return res.status(404).json({ error: { code: "NOT_FOUND", message: "Check-in not found." } });
+    }
+    if (existing.isDemo) return badRequest(res, "Demo check-ins cannot be changed.");
+    const { record, summary } = buildFields(body, profile);
+    const partial = body.partial === true;
+
+    let checkin = null;
+    await updateDb((current) => {
+      const all = (current && Array.isArray(current.checkins) && current.checkins) || [];
+      return {
+        ...current,
+        checkins: all.map((c) => {
+          if (c.id !== existing.id) return c;
+          const { partial: _was, ...rest } = c;
+          checkin = {
+            ...rest,
+            completedAt: body.completedAt,
+            language: body.language,
+            speechProvider:
+              typeof body.speechProvider === "string" ? body.speechProvider : c.speechProvider,
+            ...(partial ? { partial: true } : {}),
+            turns: body.turns,
+            record,
+            summary,
+            extractedBy: "rules",
+          };
+          return checkin;
+        }),
+      };
+    });
+    if (!checkin) {
+      return res.status(404).json({ error: { code: "NOT_FOUND", message: "Check-in not found." } });
+    }
+    console.log("[checkins] updated", checkin.id, partial ? "(partial)" : "");
+    if (!partial) void improveWithLlm(checkin.id, body.turns, profile, record);
+    return res.json({ checkin });
+  } catch (err) {
+    console.warn("[checkins] update failed:", err.message);
+    return res
+      .status(500)
+      .json({ error: { code: "PROVIDER_ERROR", message: "Could not save check-in." } });
+  }
+});
 checkinsRouter.get("/checkins", async (req, res) => {
   try {
     const db = await readDb();

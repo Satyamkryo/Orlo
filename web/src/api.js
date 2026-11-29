@@ -92,6 +92,15 @@ export async function saveCheckin(input) {
   });
 }
 
+// Replaces the answers of a check-in saved earlier (urgent save, then finish).
+export async function updateCheckin(id, input) {
+  return apiFetch(`/api/checkins/${encodeURIComponent(id)}`, {
+    method: "PUT",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(input),
+  });
+}
+
 // Optional clip for one answer. Callers treat any failure as "no audio".
 export async function uploadTurnAudio(checkinId, turn, blob) {
   const form = new FormData();

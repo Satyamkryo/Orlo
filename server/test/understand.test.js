@@ -341,3 +341,48 @@ describe("client and server agree on the saved medicine answer", () => {
     expect(record.medicines[0].taken).toBe("yes");
   });
 });
+
+describe("urgent answers in the check-in reducer", () => {
+  const profile = { medicines: [{ id: "m1", name: "BP tablet" }] };
+
+  function toConfirm() {
+    let s = reducer(initialState(), { type: "START", questions: buildQuestions(profile) });
+    s = reducer(s, { type: "SPOKEN" });
+    s = reducer(s, { type: "SPOKEN" });
+    s = reducer(s, { type: "HEARD", text: "Yes, took it", inputMethod: "voice" });
+    s = reducer(s, { type: "SPOKEN" });
+    expect(s.phase).toBe("listenConfirm");
+    return s;
+  }
+
+  it("keeps the urgent reply when it comes during the confirm step", () => {
+    let s = reducer(toConfirm(), { type: "HEARD_CONFIRM", text: "No, I fell", inputMethod: "voice" });
+    expect(s.say.line).toBe("urgent");
+    expect(s.urgent).toBe(true);
+    // The saved check-in must carry the urgent words, or the family never hears.
+    expect(s.answers).toHaveLength(1);
+    expect(s.answers[0].transcript).toBe("No, I fell");
+    expect(s.answers[0].taken).toBe("unclear");
+    const record = extractTurns(toTurns(s.answers), profile);
+    expect(record.urgent).toBe(true);
+    expect(record.medicines[0].taken).toBe("unclear");
+  });
+
+  it("continues to the next question after the urgent step, also while Orlo is still speaking", () => {
+    const heard = reducer(toConfirm(), { type: "HEARD_CONFIRM", text: "I fell", inputMethod: "voice" });
+    expect(heard.phase).toBe("speak");
+    const whileSpeaking = reducer(heard, { type: "CONTINUE" });
+    expect(whileSpeaking.say.line).toBe("ask_meal");
+
+    const afterSpeech = reducer(reducer(heard, { type: "SPOKEN" }), { type: "CONTINUE" });
+    expect(afterSpeech.phase).toBe("speak");
+    expect(afterSpeech.say.line).toBe("ask_meal");
+    // Urgent stays flagged for the rest of the check-in.
+    expect(afterSpeech.urgent).toBe(true);
+  });
+
+  it("ignores CONTINUE when nothing urgent happened", () => {
+    const s = toConfirm();
+    expect(reducer(s, { type: "CONTINUE" })).toBe(s);
+  });
+});

@@ -4,7 +4,7 @@ import {
 } from "./machine.js";
 import { fill, hasBuiltinLines, resolveScript } from "../i18n/lines.js";
 import { getProvider, getBrowserProvider } from "../speech/index.js";
-import { getConfig, getScript, saveCheckin, uploadTurnAudio } from "../api.js";
+import { getConfig, getScript, saveCheckin, updateCheckin, uploadTurnAudio } from "../api.js";
 import { emit, EVENTS } from "../lib/events.js";
 
 // Drives the check-in state machine: speaks Orlo's lines, listens for
@@ -57,6 +57,13 @@ export function useCheckin(profile) {
   const lastPromptRef = useRef("");
   const providerRef = useRef(null);
   const clipsRef = useRef([]);
+  // Id of this check-in once it has been saved (an urgent answer saves it
+  // early). Later saves update it instead of creating a second one. Saves run
+  // one after another so the first POST always finishes before the next PUT.
+  const checkinIdRef = useRef(null);
+  const saveChainRef = useRef(Promise.resolve());
+  // Set once the final save starts, so a late urgent retry cannot overwrite it.
+  const finalStartedRef = useRef(false);
   if (!providerRef.current) providerRef.current = getBrowserProvider();
 
   const lang = (profile && profile.language) || "en-IN";
@@ -88,8 +95,33 @@ export function useCheckin(profile) {
     [lines, parent, child, medicineName]
   );
 
+  const persist = useCallback((payload) => {
+    const run = async () => {
+      if (checkinIdRef.current) return updateCheckin(checkinIdRef.current, payload);
+      const saved = await saveCheckin(payload);
+      if (saved && saved.checkin) checkinIdRef.current = saved.checkin.id;
+      return saved;
+    };
+    const result = saveChainRef.current.then(run);
+    saveChainRef.current = result.catch(() => {});
+    return result;
+  }, []);
+
+  const buildPayload = useCallback(
+    (answers) => ({
+      startedAt: startedAtRef.current || new Date().toISOString(),
+      completedAt: new Date().toISOString(),
+      language: (profile && profile.language) || "en-IN",
+      speechProvider: startProviderRef.current,
+      turns: toTurns(answers),
+    }),
+    [profile]
+  );
+
   const start = useCallback(async () => {
     setMicError(null);
+    checkinIdRef.current = null;
+    finalStartedRef.current = false;
     try {
       const config = await getConfig();
       if (config && config.sarvamEnabled) {
@@ -198,14 +230,9 @@ export function useCheckin(profile) {
   useEffect(() => {
     if (state.phase !== "save") return;
     let cancelled = false;
-    const payload = {
-      startedAt: startedAtRef.current || new Date().toISOString(),
-      completedAt: new Date().toISOString(),
-      language: (profile && profile.language) || "en-IN",
-      speechProvider: startProviderRef.current,
-      turns: toTurns(state.answers),
-    };
-    saveCheckin(payload).then(
+    const payload = buildPayload(state.answers);
+    finalStartedRef.current = true;
+    persist(payload).then(
       (saved) => {
         const clips = clipsRef.current;
         clipsRef.current = [];
@@ -223,7 +250,27 @@ export function useCheckin(profile) {
     return () => {
       cancelled = true;
     };
-  }, [state.phase, state.answers, profile]);
+  }, [state.phase, state.answers, buildPayload, persist]);
+
+  // Urgent answer: tell the family at once. Save the check-in so far (marked
+  // partial); finishing later updates this same check-in. Never blocks or
+  // breaks the flow: one retry, then the final save covers it.
+  useEffect(() => {
+    if (state.phase !== "speak" || !state.say || state.say.line !== "urgent") return;
+    const payload = { ...buildPayload(state.answers), partial: true };
+    const done = () => emit(EVENTS.CHECKIN_SAVED);
+    persist(payload)
+      .then(done)
+      .catch(() => {
+        console.warn("[talk] urgent save failed, retrying");
+        setTimeout(() => {
+          if (finalStartedRef.current) return;
+          persist(payload).then(done, () => console.warn("[talk] urgent save failed again"));
+        }, 1500);
+      });
+    // Runs once per urgent line (state.say is a new object each time).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.phase, state.say]);
 
   const submitTyped = useCallback(
     (text) => {
@@ -270,6 +317,8 @@ export function useCheckin(profile) {
     start,
     retry: () => {
       clipsRef.current = [];
+      checkinIdRef.current = null;
+      finalStartedRef.current = false;
       dispatch({ type: "RESET" });
     },
     retrySave: () => dispatch({ type: "RETRY_SAVE" }),

@@ -97,7 +97,7 @@ If the parent has **no medicines** in settings, skip steps 2–3.
 | **Accent / dialect** | — | Never forces one language. Uses the parent's chosen language, accepts mixed words, and relies on the confirm step for anything important. |
 | **Mixed languages** | — | Accepts several languages in one answer. Orlo always replies only in the parent's chosen language. |
 | **Misheard answer** | Parent says "no" at a confirm step | Asks the question again once. If still unclear → mark `unclear`, never guess. The child sees "answer was unclear". |
-| **Urgent words** | Keyword match (see 2.8) | Says "I am telling {child} right now." Shows a red banner and a big "Call {child}" button (`tel:` link). Marks the check-in `urgent`. Continues the check-in only if the parent taps "Continue". |
+| **Urgent words** | Keyword match (see 2.8) | Says "I am telling {child} right now." Shows a red banner and a big "Call {child}" button (`tel:` link). Marks the check-in `urgent` and saves it at once (`POST /api/checkins` with `partial: true`), so the family dashboard shows the alert within one 4 s poll. Continues the check-in only if the parent taps "I'm okay, continue"; finishing then updates that same check-in with `PUT /api/checkins/:id`. |
 | **Medical question** | Keyword match (see 2.8) | Says the medical line, marks `medicalQuestion`, continues. |
 | **Mic blocked / unsupported browser** | `getUserMedia` fails, or no SpeechRecognition and no Sarvam key | Shows a clear notice ("Microphone not available. Open in Chrome on localhost, or allow the mic.") and offers a small "Type the answer instead (testing)" input so judges can still walk the flow. Buttons stay available for yes/no. |
 | **Key not set** | `/api/config` says Sarvam disabled | Uses free browser speech. The Settings screen shows "Sarvam key not set — using browser speech". Nothing crashes. |
@@ -313,7 +313,8 @@ All responses are JSON unless noted. Errors use `{ "error": { "code": "...", "me
 | `GET /api/script?lang=hi-IN` | — | `{ lang, lines: {id: text}, source: "builtin" \| "translated" \| "fallback-en" }` | Built-in for en-IN/hi-IN. Other languages: Sarvam translate + cache if key set and cap not reached, else English with `fallback-en`. |
 | `POST /api/tts` | `{ text, lang }` | `audio/wav` | 503 `KEY_NOT_SET` without key, 503 `LIMIT_REACHED` at the daily cap. Cache by hash of `lang + text` (hits don't count). |
 | `POST /api/stt` | multipart: `audio` (webm/ogg/wav), `lang` | `{ transcript, englishTranscript, language }` | 503 `KEY_NOT_SET` without key, 503 `LIMIT_REACHED` at the daily cap. See 2.9. |
-| `POST /api/checkins` | `CheckinInput` (see 2.6) | `{ checkin }` | Server runs `extract` + `summary`, assigns id and date |
+| `POST /api/checkins` | `CheckinInput` (see 2.6), optional `partial: true` | `{ checkin }` | Server runs `extract` + `summary`, assigns id and date. `partial` marks a check-in saved early (urgent answer), with no LLM call |
+| `PUT /api/checkins/:id` | `CheckinInput`, optional `partial` | `{ checkin }` | Replaces the answers of a saved check-in (same id, date, startedAt) and re-runs `extract` + `summary`; clears `partial` unless sent. 404 for unknown ids, 400 for demo check-ins |
 | `POST /api/checkins/:id/audio/:turn` | multipart `audio` | `{ audioUrl }` | Optional; saves the parent's answer audio |
 | `GET /api/checkins?limit=30` | — | `{ checkins: Checkin[] }` newest first | |
 | `GET /api/checkins/:id` | — | `{ checkin }` | |
@@ -715,7 +716,7 @@ Minimum text size anywhere: 14 px. Parent screens: minimum 24 px.
 
 **YesNoButtons**: two full-width stacked buttons, 88 px tall. ✅ "Yes" on `success`, ❌ "No" on `danger`, icon + word in the parent's language. Space between them: 16 px.
 
-**UrgentBanner**: `danger-soft` background, `danger` left bar 6 px, title "Telling {child} now", and a full-width **Call {child}** button (`danger` fill, phone icon, 88 px tall, `tel:` link).
+**UrgentBanner** (replaces the owl as soon as an urgent word is heard, while Orlo says the urgent line): a small Orli above, then a full-width **Call {child}** button (`danger` fill, phone icon, 96 px tall, `tel:` link to the family phone, placeholder `+910000000000`), then a smaller secondary "I'm okay, continue" button. Both labels come from `lines.js` (`call_child`, `continue_ok`). There is no emergency button on the idle screen.
 
 **AlertCard** (family): `surface` card with a 4 px left bar in the severity colour, an icon (`AlertTriangle` urgent, `AlertCircle` warning, `Info` info), a title (`body` 600), a detail line, and an evidence line (`small`, `ink-muted`): "Based on 5 of the last 7 check-ins".
 

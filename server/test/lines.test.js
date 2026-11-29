@@ -5,7 +5,7 @@ import { SUPPORTED_LANGS } from "../src/routes/profile.js";
 
 const ALL_LANGS = ["en-IN", "hi-IN", "bn-IN", "ta-IN", "te-IN", "kn-IN", "ml-IN", "mr-IN", "gu-IN", "pa-IN", "od-IN"];
 // Screen-only keys: on the client, never spoken, never in /api/script.
-const SCREEN_ONLY = (key) => key.startsWith("history_") || key === "tap_to_talk";
+const SCREEN_ONLY = (key) => key.startsWith("history_") || key === "tap_to_talk" || key === "call_child" || key === "continue_ok";
 const placeholders = (text) => [...new Set(text.match(/\{[a-z]+\}/g) || [])].sort();
 
 describe("resolveScript (language fallback)", () => {

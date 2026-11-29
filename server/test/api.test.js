@@ -176,6 +176,88 @@ describe("family read APIs", () => {
     expect(badTaken.status).toBe(400);
   });
 
+  it("saves an urgent check-in at once, then updates the same check-in", async () => {
+    const send = (method, url, body) =>
+      fetch(base + url, { method, headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+    const now = new Date().toISOString();
+    const first = {
+      startedAt: now,
+      completedAt: now,
+      language: "en-IN",
+      speechProvider: "browser",
+      partial: true,
+      turns: [
+        { questionId: "ask_med", medicineId: "m1", medicineName: "BP tablet", prompt: "?", transcript: "I fell in the bathroom", inputMethod: "voice", retries: 0, replySeconds: 3 },
+      ],
+    };
+    const before = (await get("/api/checkins?limit=100")).body.checkins.length;
+
+    // 1. Partial save: stored as partial, urgent from the first answer.
+    const created = await send("POST", "/api/checkins", first);
+    expect(created.status).toBe(201);
+    const { checkin } = await created.json();
+    expect(checkin.partial).toBe(true);
+    expect(checkin.record.urgent).toBe(true);
+    expect(checkin.record.urgentWords).toContain("fell");
+
+    // 2. The family dashboard shows the urgent alert straight away.
+    const view = (await get("/api/summary")).body;
+    expect(view.alerts.map((a) => a.type)).toContain("urgent");
+    expect(view.alerts[0].type).toBe("urgent");
+
+    // 3. Finishing updates that check-in: same id, no second one, no longer partial.
+    const finished = await send("PUT", `/api/checkins/${checkin.id}`, {
+      ...first,
+      partial: undefined,
+      completedAt: new Date().toISOString(),
+      turns: [
+        ...first.turns,
+        { questionId: "ask_meal", prompt: "?", transcript: "Had rice and dal", inputMethod: "voice", retries: 0, replySeconds: 5 },
+        { questionId: "ask_anything", prompt: "?", transcript: "My knee hurts", inputMethod: "voice", retries: 0, replySeconds: 4 },
+      ],
+    });
+    expect(finished.status).toBe(200);
+    const updated = (await finished.json()).checkin;
+    expect(updated.id).toBe(checkin.id);
+    expect(updated.date).toBe(checkin.date);
+    expect(updated.startedAt).toBe(checkin.startedAt);
+    expect(updated.partial).toBeUndefined();
+    expect(updated.turns).toHaveLength(3);
+    expect(updated.record.urgent).toBe(true);
+    expect(updated.record.meal).toBe("rice and dal");
+    expect(updated.record.pain).toHaveLength(1);
+
+    const after = (await get("/api/checkins?limit=100")).body.checkins;
+    expect(after).toHaveLength(before + 1);
+    expect(after.filter((c) => c.id === checkin.id)).toHaveLength(1);
+    expect((await get(`/api/checkins/${checkin.id}`)).body.checkin.partial).toBeUndefined();
+    expect((await get("/api/summary")).body.alerts.map((a) => a.type)).toContain("urgent");
+  });
+
+  it("PUT /api/checkins/:id rejects unknown ids, bad bodies and demo check-ins", async () => {
+    const put = (id, body) =>
+      fetch(base + `/api/checkins/${id}`, {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+      });
+    const now = new Date().toISOString();
+    const body = {
+      startedAt: now,
+      completedAt: now,
+      language: "en-IN",
+      turns: [{ questionId: "ask_meal", prompt: "?", transcript: "Rice", inputMethod: "voice", retries: 0 }],
+    };
+    const missing = await put("c_20200101_ffff", body);
+    expect(missing.status).toBe(404);
+    expect((await missing.json()).error.code).toBe("NOT_FOUND");
+
+    const demo = (await get("/api/checkins?limit=100")).body.checkins.find((c) => c.isDemo);
+    expect(demo).toBeDefined();
+    expect((await put(demo.id, body)).status).toBe(400);
+    expect((await put(demo.id, { ...body, turns: [] })).status).toBe(400);
+  });
+
   it("GET /api/config reports status flags without keys", async () => {
     const { status, body } = await get("/api/config");
     expect(status).toBe(200);

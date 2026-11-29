@@ -34,6 +34,8 @@ export const LINES = {
     history_missed: "Medicine missed",
     history_unclear: "Medicine not clear",
     tap_to_talk: "Tap Orli to talk",
+    call_child: "Call {child}",
+    continue_ok: "I'm okay, continue",
   },
   "hi-IN": {
     greeting: "नमस्ते {parent}, सुप्रभात।",
@@ -58,6 +60,8 @@ export const LINES = {
     history_missed: "दवा नहीं ली",
     history_unclear: "दवा का पता नहीं",
     tap_to_talk: "बात करने के लिए ओर्ली को दबाइए",
+    call_child: "{child} को फ़ोन करें",
+    continue_ok: "मैं ठीक हूँ, आगे बढ़ें",
   },
   ...LINES_MORE,
 };

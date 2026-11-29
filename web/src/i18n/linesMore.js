@@ -28,6 +28,8 @@ export const LINES_MORE = {
     history_missed: "ওষুধ খাননি",
     history_unclear: "ওষুধের কথা স্পষ্ট নয়",
     tap_to_talk: "কথা বলতে অর্লিকে ট্যাপ করুন",
+    call_child: "{child}-কে ফোন করুন",
+    continue_ok: "আমি ঠিক আছি, এগিয়ে যান",
   },
   "ta-IN": {
     greeting: "வணக்கம் {parent}, காலை வணக்கம்.",
@@ -52,6 +54,8 @@ export const LINES_MORE = {
     history_missed: "மருந்து எடுக்கவில்லை",
     history_unclear: "மருந்து பற்றித் தெளிவில்லை",
     tap_to_talk: "பேச ஓர்லியைத் தொடுங்கள்",
+    call_child: "{child}க்கு அழைக்கவும்",
+    continue_ok: "நான் நலமாக இருக்கிறேன், தொடரவும்",
   },
   "te-IN": {
     greeting: "నమస్తే {parent}, శుభోదయం.",
@@ -75,6 +79,8 @@ export const LINES_MORE = {
     history_missed: "మందు వేసుకోలేదు",
     history_unclear: "మందు గురించి స్పష్టత లేదు",
     tap_to_talk: "మాట్లాడటానికి ఓర్లీని నొక్కండి",
+    call_child: "{child}కి కాల్ చేయండి",
+    continue_ok: "నేను బాగానే ఉన్నాను, కొనసాగించండి",
   },
   "kn-IN": {
     greeting: "ನಮಸ್ಕಾರ {parent}, ಶುಭೋದಯ.",
@@ -98,6 +104,8 @@ export const LINES_MORE = {
     history_missed: "ಔಷಧಿ ತೆಗೆದುಕೊಂಡಿಲ್ಲ",
     history_unclear: "ಔಷಧಿ ಬಗ್ಗೆ ಸ್ಪಷ್ಟವಿಲ್ಲ",
     tap_to_talk: "ಮಾತನಾಡಲು ಓರ್ಲಿಯನ್ನು ಒತ್ತಿ",
+    call_child: "{child}ಗೆ ಕರೆ ಮಾಡಿ",
+    continue_ok: "ನಾನು ಚೆನ್ನಾಗಿದ್ದೇನೆ, ಮುಂದುವರಿಸಿ",
   },
   "ml-IN": {
     greeting: "നമസ്കാരം {parent}, സുപ്രഭാതം.",
@@ -121,6 +129,8 @@ export const LINES_MORE = {
     history_missed: "മരുന്ന് കഴിച്ചില്ല",
     history_unclear: "മരുന്നിനെക്കുറിച്ച് വ്യക്തമല്ല",
     tap_to_talk: "സംസാരിക്കാൻ ഓർലിയെ അമർത്തൂ",
+    call_child: "{child}നെ വിളിക്കൂ",
+    continue_ok: "എനിക്ക് കുഴപ്പമില്ല, തുടരൂ",
   },
   "mr-IN": {
     greeting: "नमस्कार {parent}, सुप्रभात.",
@@ -144,6 +154,8 @@ export const LINES_MORE = {
     history_missed: "औषध घेतले नाही",
     history_unclear: "औषधाबद्दल स्पष्ट नाही",
     tap_to_talk: "बोलण्यासाठी ओर्लीला दाबा",
+    call_child: "{child}ला फोन करा",
+    continue_ok: "मी ठीक आहे, पुढे चला",
   },
   "gu-IN": {
     greeting: "નમસ્તે {parent}, સુપ્રભાત.",
@@ -167,6 +179,8 @@ export const LINES_MORE = {
     history_missed: "દવા લીધી નથી",
     history_unclear: "દવા વિશે સ્પષ્ટ નથી",
     tap_to_talk: "વાત કરવા ઓર્લીને દબાવો",
+    call_child: "{child}ને ફોન કરો",
+    continue_ok: "હું ઠીક છું, આગળ વધો",
   },
   "pa-IN": {
     greeting: "ਸਤ ਸ੍ਰੀ ਅਕਾਲ {parent}, ਸ਼ੁਭ ਸਵੇਰ।",
@@ -190,6 +204,8 @@ export const LINES_MORE = {
     history_missed: "ਦਵਾਈ ਨਹੀਂ ਲਈ",
     history_unclear: "ਦਵਾਈ ਬਾਰੇ ਸਾਫ਼ ਨਹੀਂ",
     tap_to_talk: "ਗੱਲ ਕਰਨ ਲਈ ਓਰਲੀ ਨੂੰ ਦਬਾਓ",
+    call_child: "{child} ਨੂੰ ਫ਼ੋਨ ਕਰੋ",
+    continue_ok: "ਮੈਂ ਠੀਕ ਹਾਂ, ਅੱਗੇ ਚੱਲੋ",
   },
   "od-IN": {
     greeting: "ନମସ୍କାର {parent}, ସୁପ୍ରଭାତ।",
@@ -213,5 +229,7 @@ export const LINES_MORE = {
     history_missed: "ଔଷଧ ଖାଇ ନାହାନ୍ତି",
     history_unclear: "ଔଷଧ ବିଷୟରେ ସ୍ପଷ୍ଟ ନୁହେଁ",
     tap_to_talk: "କଥା ହେବାକୁ ଓର୍ଲୀକୁ ଦବାନ୍ତୁ",
+    call_child: "{child}ଙ୍କୁ ଫୋନ୍ କରନ୍ତୁ",
+    continue_ok: "ମୁଁ ଠିକ୍ ଅଛି, ଆଗକୁ ଚାଲନ୍ତୁ",
   },
 };
