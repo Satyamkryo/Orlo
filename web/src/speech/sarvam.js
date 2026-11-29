@@ -144,6 +144,7 @@ export function listenAnswer({ onInterim, lang = "en-IN" } = {}) {
                     transcript: out.transcript,
                     englishTranscript: out.englishTranscript || out.transcript,
                     audio: blob,
+                    timing: vad ? vad.stats() : null,
                   });
                 } else {
                   done({ status: "silence" });

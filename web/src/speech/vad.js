@@ -5,6 +5,7 @@
 
 const RMS_THRESHOLD = 0.02;
 const FRAME_MS = 100;
+const PAUSE_MS = 1200;
 
 export function monitorVad(
   stream,
@@ -22,6 +23,9 @@ export function monitorVad(
   const data = new Uint8Array(analyser.fftSize);
 
   let heardSpeech = false;
+  let firstSpeechMs = null;
+  let lastSpeechMs = null;
+  let pauses = 0;
   let quietFor = 0;
   let elapsed = 0;
   let stopped = false;
@@ -55,6 +59,10 @@ export function monitorVad(
     elapsed += FRAME_MS;
     const level = rms();
     if (level >= RMS_THRESHOLD) {
+      // A gap of more than 1.2 s inside the answer counts as one pause.
+      if (heardSpeech && quietFor > PAUSE_MS) pauses += 1;
+      if (firstSpeechMs === null) firstSpeechMs = elapsed;
+      lastSpeechMs = elapsed;
       heardSpeech = true;
       quietFor = 0;
     } else {
@@ -72,5 +80,15 @@ export function monitorVad(
     }
   }, FRAME_MS);
 
-  return { stop };
+  // Timing of the answer so far. Null when nothing was heard (never 0).
+  function stats() {
+    if (firstSpeechMs === null) return { speechSeconds: null, latencySeconds: null, pauses: null };
+    return {
+      speechSeconds: Math.round(((lastSpeechMs - firstSpeechMs) / 1000) * 10) / 10,
+      latencySeconds: Math.round((firstSpeechMs / 1000) * 10) / 10,
+      pauses,
+    };
+  }
+
+  return { stop, stats };
 }

@@ -132,6 +132,28 @@ export function listenAnswer({ onInterim, lang = "en-IN" } = {}) {
     }
     let heard = "";
     let lastInterim = "";
+    // Timing from recognition events (null when nothing was heard, never 0).
+    const listenStart = Date.now();
+    let firstSpeechAt = null;
+    let lastSpeechAt = null;
+    let speechEndAt = null;
+    let pauseCount = 0;
+    const markSpeech = () => {
+      const now = Date.now();
+      if (firstSpeechAt === null) firstSpeechAt = now;
+      else if (now - lastSpeechAt > 1200) pauseCount += 1;
+      lastSpeechAt = now;
+    };
+    const timing = () => {
+      if (firstSpeechAt === null) return { speechSeconds: null, latencySeconds: null, pauses: null };
+      const end = speechEndAt && speechEndAt >= firstSpeechAt ? Math.min(lastSpeechAt, speechEndAt) : lastSpeechAt;
+      const span = (end - firstSpeechAt) / 1000;
+      return {
+        speechSeconds: span > 0 ? Math.round(span * 10) / 10 : null,
+        latencySeconds: Math.round(((firstSpeechAt - listenStart) / 1000) * 10) / 10,
+        pauses: pauseCount,
+      };
+    };
     let settled = false;
     let endTimer = null;
     let maxTimer = null;
@@ -146,7 +168,7 @@ export function listenAnswer({ onInterim, lang = "en-IN" } = {}) {
       } catch {
         // ignore
       }
-      resolve({ ...result, seconds: seconds() });
+      resolve({ ...result, seconds: seconds(), timing: result.status === "heard" ? timing() : null });
     };
 
     const armEndTimer = () => {
@@ -171,7 +193,11 @@ export function listenAnswer({ onInterim, lang = "en-IN" } = {}) {
       done(heard ? { status: "heard", transcript: heard } : { status: "silence" });
     }, 60000);
 
+    rec.onspeechend = () => {
+      speechEndAt = Date.now();
+    };
     rec.onresult = (event) => {
+      markSpeech();
       let interim = "";
       for (const result of event.results) {
         const text = result[0] ? result[0].transcript : "";

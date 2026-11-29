@@ -21,6 +21,14 @@ export function detectClientMedical(text, englishText) {
   return detectMedical(text, englishText);
 }
 
+// Timing of one spoken answer, from the speech provider. Missing values stay
+// null (never 0) so a typed or button answer cannot look like a fast one.
+function timingOf(action) {
+  const t = (action && action.timing) || {};
+  const num = (v) => (typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : null);
+  return { speechSeconds: num(t.speechSeconds), latencySeconds: num(t.latencySeconds), pauses: num(t.pauses) };
+}
+
 export function buildQuestions(profile) {
   const qs = [];
   for (const med of (profile && profile.medicines) || []) {
@@ -83,7 +91,11 @@ function pushAnswer(state, fields) {
         englishTranscript: null,
         inputMethod: "voice",
         retries: state.retries,
+        silences: state.silences,
         replySeconds: null,
+        speechSeconds: null,
+        latencySeconds: null,
+        pauses: null,
         ...fields,
       },
     ],
@@ -154,6 +166,7 @@ export function reducer(state, action) {
           inputMethod: action.inputMethod || "voice",
           prompt: action.prompt || "",
           replySeconds: action.replySeconds ?? null,
+          ...timingOf(action),
         });
         next = {
           ...next,
@@ -175,6 +188,7 @@ export function reducer(state, action) {
             reasked: false,
             transcript: text,
             englishTranscript: action.englishTranscript || null,
+            timing: timingOf(action),
           },
         };
         const line = taken === "yes" ? "confirm_med_yes" : "confirm_med_no";
@@ -192,6 +206,7 @@ export function reducer(state, action) {
         inputMethod: action.inputMethod || "voice",
         prompt: action.prompt || "",
         replySeconds: action.replySeconds ?? null,
+        ...timingOf(action),
       });
       if (text.trim()) {
         if (next.medicalAsked && !state.medicalAsked) {
@@ -219,6 +234,7 @@ export function reducer(state, action) {
           inputMethod: action.inputMethod || "voice",
           prompt: action.prompt || "",
           replySeconds: action.replySeconds ?? null,
+          ...timingOf(action),
         });
         const next = {
           ...withAnswer,
@@ -243,6 +259,7 @@ export function reducer(state, action) {
           inputMethod: action.inputMethod || "voice",
           prompt: action.prompt || "",
           replySeconds: action.replySeconds ?? null,
+          ...timingOf({ timing: confirm.timing }),
         });
         next = { ...next, confirm: null };
         if (next.medicalAsked && !state.medicalAsked) return speak(next, "medical", { to: "advance" });
@@ -266,6 +283,7 @@ export function reducer(state, action) {
           inputMethod: action.inputMethod || "voice",
           prompt: action.prompt || "",
           replySeconds: action.replySeconds ?? null,
+          ...timingOf({ timing: confirm.timing }),
         });
         next = { ...next, confirm: null };
         return advance(next);
@@ -310,6 +328,7 @@ export function reducer(state, action) {
         inputMethod: "button",
         prompt: action.prompt || "",
         replySeconds: action.replySeconds ?? null,
+        ...timingOf(action),
       });
       return advance({ ...next, confirm: null });
     }
@@ -352,6 +371,11 @@ export function toTurns(answers) {
     // The medicine answer the parent confirmed; the server saves it as is.
     ...(["yes", "no", "unclear"].includes(a.taken) ? { taken: a.taken } : {}),
     ...(typeof a.replySeconds === "number" ? { replySeconds: a.replySeconds } : {}),
+    // Speaking-style timing (spec 2.18). null = not measured, never 0.
+    silences: Number.isFinite(a.silences) ? a.silences : null,
+    speechSeconds: Number.isFinite(a.speechSeconds) ? a.speechSeconds : null,
+    latencySeconds: Number.isFinite(a.latencySeconds) ? a.latencySeconds : null,
+    pauses: Number.isFinite(a.pauses) ? a.pauses : null,
   }));
 }
 

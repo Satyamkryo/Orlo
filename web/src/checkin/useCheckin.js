@@ -207,6 +207,7 @@ export function useCheckin(profile) {
             inputMethod: "voice",
             prompt: lastPromptRef.current,
             replySeconds: result.seconds,
+            timing: result.timing || null,
           });
         } else if (result.status === "silence") {
           dispatch({ type: "SILENCE" });

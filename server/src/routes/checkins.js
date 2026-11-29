@@ -6,6 +6,7 @@ import { buildSummary } from "../lib/summary.js";
 import { kolkataDateString } from "../lib/patterns.js";
 import { extractWithLlm } from "../lib/sarvam.js";
 import { parseLlmRecord } from "../lib/llmRecord.js";
+import { computeFeatures } from "../lib/speechFeatures.js";
 import { SUPPORTED_LANGS } from "./profile.js";
 
 export const checkinsRouter = Router();
@@ -40,6 +41,16 @@ function sortedNewest(checkins) {
 }
 
 const INPUT_METHODS = ["voice", "typed", "button"];
+// Timing sent by the client (spec 2.18). Missing means not measured (null), never 0.
+const TIMING_FIELDS = ["speechSeconds", "latencySeconds", "pauses", "silences"];
+
+function cleanTurns(turns) {
+  return turns.map((t) => {
+    const out = { ...t };
+    for (const key of TIMING_FIELDS) out[key] = typeof t[key] === "number" ? t[key] : null;
+    return out;
+  });
+}
 
 function validateTurn(t, i) {
   if (!t || typeof t !== "object") return `turns[${i}] must be an object.`;
@@ -55,6 +66,12 @@ function validateTurn(t, i) {
   }
   if (t.taken !== undefined && !TAKEN_VALUES.includes(t.taken)) {
     return `turns[${i}].taken must be yes, no or unclear.`;
+  }
+  for (const key of TIMING_FIELDS) {
+    const v = t[key];
+    if (v !== undefined && v !== null && !(typeof v === "number" && Number.isFinite(v) && v >= 0)) {
+      return `turns[${i}].${key} must be a number of 0 or more, or null.`;
+    }
   }
   return null;
 }
@@ -84,9 +101,11 @@ function buildFields(body, profile) {
   const date = Number.isNaN(completed.getTime())
     ? kolkataDateString(new Date())
     : kolkataDateString(completed);
-  const record = extractTurns(body.turns, profile);
+  const turns = cleanTurns(body.turns);
+  const record = extractTurns(turns, profile);
   const summary = buildSummary(record, profile);
-  return { date, record, summary };
+  const features = computeFeatures(turns, { language: body.language });
+  return { date, turns, record, summary, features };
 }
 
 // The server runs extract + summary, assigns id and date. `partial: true`
@@ -99,7 +118,7 @@ checkinsRouter.post("/checkins", async (req, res) => {
   try {
     const db = await readDb();
     const profile = (db && db.profile) || {};
-    const { date, record, summary } = buildFields(body, profile);
+    const { date, turns, record, summary, features } = buildFields(body, profile);
     const partial = body.partial === true;
 
     let checkin = null;
@@ -119,9 +138,10 @@ checkinsRouter.post("/checkins", async (req, res) => {
         speechProvider: typeof body.speechProvider === "string" ? body.speechProvider : "browser",
         isDemo: false,
         ...(partial ? { partial: true } : {}),
-        turns: body.turns,
+        turns,
         record,
         summary,
+        features,
         extractedBy: "rules",
       };
       return { ...current, checkins: [...all, checkin] };
@@ -154,7 +174,7 @@ checkinsRouter.put("/checkins/:id", async (req, res) => {
       return res.status(404).json({ error: { code: "NOT_FOUND", message: "Check-in not found." } });
     }
     if (existing.isDemo) return badRequest(res, "Demo check-ins cannot be changed.");
-    const { record, summary } = buildFields(body, profile);
+    const { turns, record, summary, features } = buildFields(body, profile);
     const partial = body.partial === true;
 
     let checkin = null;
@@ -172,9 +192,10 @@ checkinsRouter.put("/checkins/:id", async (req, res) => {
             speechProvider:
               typeof body.speechProvider === "string" ? body.speechProvider : c.speechProvider,
             ...(partial ? { partial: true } : {}),
-            turns: body.turns,
+            turns,
             record,
             summary,
+            features,
             extractedBy: "rules",
           };
           return checkin;
