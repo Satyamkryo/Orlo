@@ -1,7 +1,6 @@
 # Orlo — Product, Architecture & Design Spec
 
 Version: Round 2 prototype ("Orlo Lite")
-Hackathon: India Runs on Voice (Scaler × Wispr Flow)
 Theme: Everyday access for all
 Build deadline: 30 Nov 2026, 11:59 PM IST (submit by the evening, not the last hour)
 
@@ -34,7 +33,7 @@ Millions of elderly Indian parents live alone while their children work in other
 
 ## 1.4 Goal of this prototype
 
-Prove **one core flow end to end**, the way the hackathon brief asks:
+Prove **one core flow end to end**:
 
 > Parent speaks → Orlo understands and confirms → a check-in is saved → the family screen shows a summary and pattern alerts.
 

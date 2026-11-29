@@ -1,6 +1,6 @@
 # Orlo
 
-Orlo is a voice-first morning check-in for elderly parents. The parent taps one big button and answers a few short questions in their own Indian language. Orlo confirms the important answers, saves the check-in, and shows the family a daily summary and pattern alerts such as "knee pain on 5 of the last 7 days". It was built for a voice-first hackathon and is a prototype: one core flow that works end to end.
+Orlo is a voice-first morning check-in for elderly parents. The parent taps one big button and answers a few short questions in their own Indian language. Orlo confirms the important answers, saves the check-in, and shows the family a daily summary and pattern alerts such as "knee pain on 5 of the last 7 days". It is a prototype: one core flow that works end to end.
 
 ## Quick start
 

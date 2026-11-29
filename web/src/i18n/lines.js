@@ -17,6 +17,14 @@ export const LINES = {
     medical: "Please ask your doctor about that. I have told {child} that you asked.",
     urgent: "I am telling {child} right now.",
     closing: "Thank you, {parent}. I will tell {child} how you are. We will talk tomorrow.",
+    // Parent History labels (screen text, client only: not spoken, not in /api/script).
+    history_link: "History",
+    history_title: "Past days",
+    history_back: "Back",
+    history_empty: "No check-ins yet.",
+    history_taken: "Medicine taken",
+    history_missed: "Medicine missed",
+    history_unclear: "Medicine not clear",
   },
   "hi-IN": {
     greeting: "नमस्ते {parent}, सुप्रभात।",
@@ -33,11 +41,35 @@ export const LINES = {
     medical: "इस बारे में कृपया अपने डॉक्टर से पूछिए। मैंने {child} को बता दिया है कि आपने यह पूछा।",
     urgent: "मैं अभी {child} को बता रही हूँ।",
     closing: "धन्यवाद {parent}। मैं {child} को बता दूँगी कि आप कैसे हैं। कल फिर बात करेंगे।",
+    history_link: "इतिहास",
+    history_title: "पिछले दिन",
+    history_back: "वापस",
+    history_empty: "अभी कोई बातचीत नहीं।",
+    history_taken: "दवा ली",
+    history_missed: "दवा नहीं ली",
+    history_unclear: "दवा का पता नहीं",
   },
 };
 
 export function getLines(lang) {
   return LINES[lang] || LINES["en-IN"];
+}
+
+export function hasBuiltinLines(lang) {
+  return Boolean(LINES[lang]);
+}
+
+// Picks what Orlo says and which voice says it (spec 2.11).
+// Built-in language: its own lines. Other language with Sarvam-translated
+// lines from /api/script: those lines in that voice. Otherwise English lines
+// in an English voice, so text and voice always match.
+export function resolveScript(lang, script) {
+  const wanted = lang || "en-IN";
+  if (LINES[wanted]) return { lines: LINES[wanted], speakLang: wanted };
+  if (script && script.source === "translated" && script.lines) {
+    return { lines: { ...LINES["en-IN"], ...script.lines }, speakLang: wanted };
+  }
+  return { lines: LINES["en-IN"], speakLang: "en-IN" };
 }
 
 export function fill(template, vars = {}) {

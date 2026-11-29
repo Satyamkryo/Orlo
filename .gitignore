@@ -9,6 +9,7 @@ server/public/
 # Data volume contents (local dev)
 data/
 *.log
+.run/
 
 # Local tooling and logs
 .agents/

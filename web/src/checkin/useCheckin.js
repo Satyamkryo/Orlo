@@ -2,9 +2,9 @@ import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import {
   reducer, initialState, buildQuestions, toTurns, currentQuestion,
 } from "./machine.js";
-import { getLines, fill } from "../i18n/lines.js";
+import { fill, hasBuiltinLines, resolveScript } from "../i18n/lines.js";
 import { getProvider, getBrowserProvider } from "../speech/index.js";
-import { getConfig, saveCheckin, uploadTurnAudio } from "../api.js";
+import { getConfig, getScript, saveCheckin, uploadTurnAudio } from "../api.js";
 import { emit, EVENTS } from "../lib/events.js";
 
 // Drives the check-in state machine: speaks Orlo's lines, listens for
@@ -59,8 +59,21 @@ export function useCheckin(profile) {
   const clipsRef = useRef([]);
   if (!providerRef.current) providerRef.current = getBrowserProvider();
 
-  const lines = getLines(profile && profile.language);
   const lang = (profile && profile.language) || "en-IN";
+  const [script, setScript] = useState(null);
+  useEffect(() => {
+    if (hasBuiltinLines(lang)) return undefined;
+    let cancelled = false;
+    getScript(lang)
+      .then((s) => !cancelled && setScript(s))
+      .catch(() => console.warn("[talk] script not loaded, using English"));
+    return () => {
+      cancelled = true;
+    };
+  }, [lang]);
+  // Listening stays in the parent's language; speaking uses the voice that
+  // matches the lines actually shown (English when no translation).
+  const { lines, speakLang } = resolveScript(lang, script);
   const parent = (profile && profile.parentCallName) || "Maa";
   const child = (profile && profile.childName) || "your family";
 
@@ -115,7 +128,7 @@ export function useCheckin(profile) {
     const provider = providerRef.current;
     const rate = state.say.slow ? 0.6 : 0.85;
     provider
-      .speak(text, { rate, lang })
+      .speak(text, { rate, lang: speakLang })
       .then(
         () => {
           if (!cancelled) dispatch({ type: "SPOKEN" });
@@ -124,7 +137,7 @@ export function useCheckin(profile) {
           if (cancelled) return;
           if (swapToBrowser(providerRef)) {
             providerRef.current
-              .speak(text, { rate, lang })
+              .speak(text, { rate, lang: speakLang })
               .then(() => {
                 if (!cancelled) dispatch({ type: "SPOKEN" });
               });
@@ -136,7 +149,7 @@ export function useCheckin(profile) {
     return () => {
       cancelled = true;
     };
-  }, [state.phase, state.say, lineText, lang]);
+  }, [state.phase, state.say, lineText, speakLang]);
 
   // Listen for the answer (skipped in typed mode).
   useEffect(() => {

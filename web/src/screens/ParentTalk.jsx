@@ -6,6 +6,7 @@ import Notice from "../components/Notice.jsx";
 import Caption from "../components/Caption.jsx";
 import MicButton from "../components/MicButton.jsx";
 import YesNoButtons from "../components/YesNoButtons.jsx";
+import { Link } from "react-router-dom";
 import UrgentBanner from "../components/UrgentBanner.jsx";
 
 function micStateFor(phase, say) {
@@ -84,6 +85,13 @@ export default function ParentTalk() {
               <MicButton micState="idle" onTap={checkin.start} label="Start check-in" />
             </div>
             <p className="mt-4 text-2xl text-ink-muted">Tap to talk with Orlo</p>
+            <Link
+              to="/parent/history"
+              lang={lang}
+              className="mt-4 inline-flex min-h-[72px] items-center rounded-button px-6 text-2xl font-semibold text-primary underline focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+            >
+              {lines.history_link}
+            </Link>
             {checkin.micError && (
               <div className="mt-4 w-full">
                 <Notice>

@@ -41,6 +41,15 @@ export default function Showcase() {
     }
   }, []);
 
+  // After a reset (here or from Family Settings) both phones start over.
+  const restartPhones = useCallback(() => {
+    setLeftInit(["/family/welcome"]);
+    setRightInit(["/parent/link"]);
+    setSession((s) => s + 1);
+    setHasToday(false);
+    refresh();
+  }, [refresh]);
+
   // First paint: mount the phones on the right first screens.
   useEffect(() => {
     let cancelled = false;
@@ -52,6 +61,8 @@ export default function Showcase() {
         setHasToday(Boolean(summary.today && summary.today.checkin));
         setLeftInit([s.onboarded ? "/family" : "/family/welcome"]);
         setRightInit([s.linked ? "/parent" : "/parent/link"]);
+        // MemoryRouter reads initialEntries once, so remount on the real start page.
+        setSession((n) => n + 1);
       } catch {
         if (!cancelled) setAppState({ onboarded: false, linked: false, demo: false });
       }
@@ -67,24 +78,19 @@ export default function Showcase() {
       on(EVENTS.CHECKIN_SAVED, refresh),
       on(EVENTS.LINKED, refresh),
       on(EVENTS.PROFILE_UPDATED, refresh),
-      on(EVENTS.RESET, refresh),
+      on(EVENTS.RESET, restartPhones),
     ];
     return () => {
       clearInterval(timer);
       offs.forEach((off) => off());
     };
-  }, [refresh]);
+  }, [refresh, restartPhones]);
 
   async function startFresh() {
     setBusy(true);
     try {
       await demoReset();
       emit(EVENTS.RESET);
-      setLeftInit(["/family/welcome"]);
-      setRightInit(["/parent/link"]);
-      setSession((s) => s + 1);
-      setHasToday(false);
-      await refresh();
     } finally {
       setBusy(false);
     }

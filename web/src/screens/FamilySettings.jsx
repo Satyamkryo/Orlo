@@ -4,6 +4,7 @@ import { getProfile, updateProfile, getConfig } from "../api.js";
 import { emit, EVENTS } from "../lib/events.js";
 import Notice from "../components/Notice.jsx";
 import ProfileForm from "../components/ProfileForm.jsx";
+import ResetDemo from "../components/ResetDemo.jsx";
 
 export default function FamilySettings() {
   const [form, setForm] = useState(null);
@@ -88,6 +89,7 @@ export default function FamilySettings() {
             />
           </div>
         )}
+        <ResetDemo />
       </div>
     </main>
   );
