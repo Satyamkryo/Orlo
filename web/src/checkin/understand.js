@@ -5,6 +5,8 @@
 // both). The client sends the confirmed medicine answer as `taken`
 // and the server saves it, so the record matches what the parent confirmed.
 
+import { MORE } from "./wordsMore.js";
+
 // NFC, lowercase, "n't" -> " not", chandrabindu -> anusvara (so "हाँ" and
 // "हां" match), punctuation and Devanagari danda stripped, spaces collapsed.
 export function normalizeAnswer(text) {
@@ -32,6 +34,7 @@ export const YES = prepare([
   "ले ली ना", "ले लिया ना",
   "haan", "han", "ji", "le li", "le liya", "kha li", "theek", "thik",
   "le li na", "le liya na",
+  ...MORE.YES,
 ]);
 
 export const NO = prepare([
@@ -42,6 +45,7 @@ export const NO = prepare([
   "नहीं जी", "ना जी",
   "nahi", "nahin", "na", "bhool", "abhi nahi", "ji nahi",
   "nahi ji", "nahin ji", "na ji",
+  ...MORE.NO,
 ]);
 
 export const URGENT = prepare([
@@ -52,6 +56,7 @@ export const URGENT = prepare([
   "hospitalised", "hospitalized",
   "गिर", "गिर गई", "गिर गया", "सीने में दर्द", "छाती में दर्द", "सांस", "चक्कर", "बेहोश", "खून",
   "gir gayi", "gir gaya", "seene mein dard", "saans", "chakkar", "behosh",
+  ...MORE.URGENT,
 ]);
 
 // Everyday phrases that contain an urgent word but are not an emergency
@@ -59,6 +64,7 @@ export const URGENT = prepare([
 export const NOT_URGENT = prepare([
   "blood pressure", "blood sugar", "blood test", "blood report",
   "fall asleep", "fell asleep", "falling asleep", "fallen asleep", "falls asleep",
+  ...MORE.NOT_URGENT,
 ]);
 
 export const MEDICAL = prepare([
@@ -66,6 +72,7 @@ export const MEDICAL = prepare([
   "stop the medicine", "stop taking", "change medicine",
   "कितनी गोली", "दवा बदल", "दवा बंद", "दो गोली",
   "kitni goli", "dawa badal", "dawai band", "do goli",
+  ...MORE.MEDICAL,
 ]);
 
 // Letters, vowel signs/viramas and digits in any script. Kept as a plain
@@ -136,9 +143,10 @@ export function classifyYesNo(text, englishText) {
   return "unclear";
 }
 
-const DEVANAGARI = /[\u0900-\u097F]/;
+// Any script other than Latin (Devanagari, Bengali, Tamil, ...).
+const NON_LATIN = /[^\u0000-\u024F]/;
 
-// Devanagari urgent words stay substring matches: a false alarm is safer than
+// Urgent words in any Indian script stay substring matches: a false alarm is safer than
 // a missed fall ("गिर" must match "गिरी" and "गिर गई"). Latin-script words
 // (English and Hinglish) match whole words only, after removing NOT_URGENT
 // phrases, so "rainfall", "blood pressure" and "fall asleep" stay quiet.
@@ -150,7 +158,7 @@ export function detectUrgent(text, englishText) {
     for (const p of NOT_URGENT) hay = hay.split(p).join(" ");
     for (const w of URGENT) {
       if (found.includes(w)) continue;
-      const hit = DEVANAGARI.test(w) ? hay.includes(w) : hasPhrase(hay, w);
+      const hit = NON_LATIN.test(w) ? hay.includes(w) : hasPhrase(hay, w);
       if (hit) found.push(w);
     }
   }

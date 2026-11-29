@@ -1,8 +1,10 @@
 import { translateText } from "./sarvam.js";
 import { config } from "../config.js";
 import { canCall } from "./usage.js";
+import { BUILTIN_MORE } from "./scriptMore.js";
 
-// NOTE: en-IN/hi-IN tables are mirrored in web/src/i18n/lines.js — keep in sync.
+// NOTE: en-IN/hi-IN are mirrored in web/src/i18n/lines.js; keep in sync (a test checks).
+// The other nine languages come from scriptMore.js, generated from the client file.
 
 // Resolves Orlo's lines for a language: built-in, Sarvam-translated (cached),
 // or English fallback.
@@ -39,6 +41,7 @@ export const BUILTIN = {
     urgent: "मैं अभी {child} को बता रही हूँ।",
     closing: "धन्यवाद {parent}। मैं {child} को बता दूँगी कि आप कैसे हैं। कल फिर बात करेंगे।",
   },
+  ...BUILTIN_MORE,
 };
 
 export async function getScript(lang) {

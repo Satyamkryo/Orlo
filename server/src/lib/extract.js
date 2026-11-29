@@ -7,15 +7,17 @@ import {
 
 export function normalize(text) {
   return (text || "")
+    .normalize("NFC")
     .toLowerCase()
     .replace(/n't\b/g, " not")
-    .replace(/[?!.,;:"“”‘’()]/g, " ")
+    .replace(/[?!.,;:"“”‘’()\u0964\u0965]/g, " ")
     .replace(/\s+/g, " ")
     .trim();
 }
 
+// Entries are NFC-normalised too, so "ଡ଼" typed either way still matches.
 function hits(hay, words) {
-  return words.filter((w) => hay.includes(w));
+  return words.filter((w) => hay.includes(w.normalize("NFC")));
 }
 
 // Yes/no uses a stricter normalization than the other detectors so the saved
@@ -93,7 +95,8 @@ export function classifyYesNo(text) {
   return "unclear";
 }
 
-const DEVANAGARI = /[\u0900-\u097F]/;
+// Any script other than Latin (Devanagari, Bengali, Tamil, ...).
+const NON_LATIN = /[^\u0000-\u024F]/;
 
 // Same rule as the client (web/src/checkin/understand.js), so the family
 // never gets an urgent alert the parent's phone did not show. Devanagari
@@ -105,7 +108,7 @@ export function detectUrgent(text) {
   if (!hay) return [];
   for (const p of NOT_URGENT_N) hay = hay.split(p).join(" ");
   return URGENT_N
-    .filter(({ n }) => (DEVANAGARI.test(n) ? hay.includes(n) : hasPhrase(hay, n)))
+    .filter(({ n }) => (NON_LATIN.test(n) ? hay.includes(n) : hasPhrase(hay, n)))
     .map(({ raw }) => raw);
 }
 
@@ -116,9 +119,11 @@ export function detectMedical(text) {
 export function detectPain(text) {
   const hay = normalize(text);
   if (!hay || hits(hay, PAIN).length === 0) return { pain: false, bodyPart: null };
-  const part = BODY_PARTS.find((b) => hay.includes(b)) || "body";
+  const part = BODY_PARTS.find((b) => hay.includes(b.normalize("NFC"))) || "body";
   return { pain: true, bodyPart: part };
 }
+
+const NEGATION_TOKENS = NEGATIONS.map((w) => w.normalize("NFC"));
 
 function tokens(hay) {
   return hay.split(" ").filter(Boolean);
@@ -132,13 +137,13 @@ export function detectWentOut(text) {
   if (!hay) return null;
   if (hits(hay, STAYED_IN).length > 0) return false;
   const toks = tokens(hay);
-  const seqs = WENT_OUT.map((w) => w.split(" "));
+  const seqs = WENT_OUT.map((w) => w.normalize("NFC").split(" "));
   for (let k = 0; k < toks.length; k++) {
     for (const seq of seqs) {
       if (seq.every((w, j) => toks[k + j] === w)) {
         const before = toks.slice(Math.max(0, k - 3), k);
         const after = toks[k + seq.length];
-        if (before.some((t) => NEGATIONS.includes(t)) || NEGATIONS.includes(after)) {
+        if (before.some((t) => NEGATION_TOKENS.includes(t)) || NEGATION_TOKENS.includes(after)) {
           return false;
         }
         return true;

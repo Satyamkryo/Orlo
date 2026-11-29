@@ -123,6 +123,97 @@ describe("client urgent exclusions", () => {
   });
 });
 
+// One yes, one no and one fall per language. Native script plus a romanised
+// form where people commonly type or say it that way.
+const PER_LANGUAGE = {
+  "bn-IN": { yes: ["হ্যাঁ, খেয়েছি", "kheyechi"], no: ["না, খাইনি", "khaini"], fell: ["আমি পড়ে গেছি", "ami pore gechi"] },
+  "ta-IN": { yes: ["ஆமாம், எடுத்தேன்", "aam eduthen"], no: ["இல்லை", "illai"], fell: ["நான் கீழே விழுந்துட்டேன்", "naan vizhunden"] },
+  "te-IN": { yes: ["అవును", "avunu"], no: ["లేదు", "ledu"], fell: ["నేను పడిపోయాను", "nenu padipoyanu"] },
+  "kn-IN": { yes: ["ಹೌದು", "houdu"], no: ["ಇಲ್ಲ", "illa"], fell: ["ನಾನು ಬಿದ್ದೆ", "naanu bidde"] },
+  "ml-IN": { yes: ["അതെ", "athe"], no: ["ഇല്ല", "illa"], fell: ["ഞാൻ വീണു", "njan veenu"] },
+  "mr-IN": { yes: ["हो, घेतलं", "ho ghetla"], no: ["नाही", "nahi ghetla"], fell: ["मी घसरून पडले", "mi ghasrun padle"] },
+  "gu-IN": { yes: ["હા", "haji"], no: ["ના", "nathi"], fell: ["હું પડી ગઈ", "hu padi gai"] },
+  "pa-IN": { yes: ["ਹਾਂ ਜੀ", "haan ji"], no: ["ਨਹੀਂ", "nahin"], fell: ["ਮੈਂ ਡਿੱਗ ਪਈ", "main digg pai"] },
+  "od-IN": { yes: ["ହଁ", "khaichi"], no: ["ନାହିଁ", "khaini"], fell: ["ମୁଁ ପଡ଼ିଗଲି", "mun padigali"] },
+};
+
+describe("every language understands yes, no and a fall", () => {
+  for (const [lang, c] of Object.entries(PER_LANGUAGE)) {
+    it(`${lang}: yes and no`, () => {
+      for (const t of c.yes) expect(classifyYesNo(t), `${lang} yes: ${t}`).toBe("yes");
+      for (const t of c.no) expect(classifyYesNo(t), `${lang} no: ${t}`).toBe("no");
+    });
+
+    it(`${lang}: "I fell" raises the urgent flag on the client and the server`, () => {
+      for (const t of c.fell) {
+        expect(detectUrgent(t).length, `client ${t}`).toBeGreaterThan(0);
+        const record = extractTurns(
+          [{ questionId: "ask_anything", prompt: "?", transcript: t, inputMethod: "voice", retries: 0, replySeconds: 3 }],
+          { medicines: [] }
+        );
+        expect(record.urgent, `server ${t}`).toBe(true);
+      }
+    });
+
+    it(`${lang}: a fall in the answer switches the check-in to the urgent step`, () => {
+      let s = reducer(initialState(), { type: "START", questions: buildQuestions({ medicines: [] }) });
+      s = reducer(s, { type: "SPOKEN" });
+      s = reducer(s, { type: "SPOKEN" });
+      s = reducer(s, { type: "HEARD", text: c.fell[0], inputMethod: "voice" });
+      expect(s.say.line).toBe("urgent");
+      expect(s.urgent).toBe(true);
+    });
+  }
+});
+
+describe("other languages stay quiet on everyday answers", () => {
+  it("does not raise the banner for ordinary words that look like falls or blood", () => {
+    const quiet = [
+      "ഞാൻ വീണ്ടും മരുന്ന് കഴിച്ചു", // "again", must not read as വീണു
+      "मी बाहेर पडलो आणि मंदिरात गेलो", // "stepped out"
+      "ರಕ್ತದೊತ್ತಡದ ಮಾತ್ರೆ ತೆಗೆದುಕೊಂಡೆ", // blood pressure tablet
+      "রক্তচাপের ওষুধ খেয়েছি",
+      "రక్తంలో చక్కెర చూసుకున్నాను", // blood sugar
+      "ਖੂਨ ਦਾ ਦਬਾਅ ਦੀ ਗੋਲੀ ਲੈ ਲਈ",
+      "હું ચક્કર મારવા ગઈ હતી", // went for a walk
+      "ਮੈਂ ਸਾਹਮਣੇ ਵਾਲੇ ਘਰ ਗਈ",
+    ];
+    for (const t of quiet) expect(detectUrgent(t), t).toEqual([]);
+  });
+
+  it("reads the same on the server", () => {
+    const record = extractTurns(
+      [{ questionId: "ask_anything", prompt: "?", transcript: "ಇಂದು ಮಾತ್ರೆ ತೆಗೆದುಕೊಂಡೆ", inputMethod: "voice", retries: 0 }],
+      { medicines: [] }
+    );
+    expect(record.urgent).toBe(false);
+  });
+});
+
+describe("server word lists for the other languages", () => {
+  const turn = (questionId, transcript) => ({ questionId, prompt: "?", transcript, inputMethod: "voice", retries: 0 });
+  const rec = (questionId, transcript) => extractTurns([turn(questionId, transcript)], { medicines: [] });
+
+  it("finds pain and the body part", () => {
+    expect(rec("ask_anything", "முழங்கால் வலி").pain[0].bodyPart).toBe("முழங்கால்");
+    expect(rec("ask_anything", "ગોઠણ દુખાવો").pain).toHaveLength(1);
+    expect(rec("ask_anything", "ਮੇਰੇ ਗੋਡੇ ਵਿੱਚ ਦਰਦ ਹੈ").pain[0].bodyPart).toBe("ਗੋਡੇ");
+    expect(rec("ask_anything", "ମୋ ଆଣ୍ଠୁରେ ଯନ୍ତ୍ରଣା").pain[0].bodyPart).toBe("ଆଣ୍ଠୁ");
+  });
+
+  it("reads a poor meal, staying in and low mood", () => {
+    expect(rec("ask_meal", "பசி இல்லை").ateWell).toBe(false);
+    expect(rec("ask_outing", "ਮੈਂ ਬਾਹਰ ਨਹੀਂ ਗਈ").wentOut).toBe(false);
+    expect(rec("ask_outing", "मी मंदिरात गेले").wentOut).toBe(true);
+    expect(rec("ask_outing", "ನಾನು ಹೊರಗೆ ಹೋಗಿಲ್ಲ").wentOut).toBe(false);
+    expect(rec("ask_anything", "ਮੈਂ ਉਦਾਸ ਹਾਂ").mood).toBe("low");
+  });
+
+  it("flags a medical question", () => {
+    expect(detectMedical("எடுத்துக்கொள்ளலாமா இரண்டு மாத்திரை")).toBe(true);
+    expect(detectMedical("दोन गोळ्या घेऊ का")).toBe(true);
+  });
+});
 describe("client lists stay in sync with the server lexicon", () => {
   const pairs = [
     ["YES", lexicon.YES, YES],

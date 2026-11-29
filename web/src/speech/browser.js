@@ -66,20 +66,41 @@ function best(list) {
   return list.reduce((top, v) => (voiceScore(v) > voiceScore(top) ? v : top), list[0]);
 }
 
-function pickVoice(lang) {
+function loadedVoices() {
   try {
-    const voices = window.speechSynthesis.getVoices();
-    if (!voices || voices.length === 0) return null;
-    const wanted = (lang || "").toLowerCase();
-    const matching = voices.filter((v) => v.lang && v.lang.toLowerCase().startsWith(wanted));
-    if (matching.length > 0) return best(matching);
-    const english = voices.filter((v) => v.lang && /^en([-_]|$)/i.test(v.lang));
-    if (english.length > 0) return best(english);
-    return null;
+    return window.speechSynthesis.getVoices() || [];
   } catch {
-    return null;
+    return [];
   }
 }
+
+function matchingVoices(voices, lang) {
+  const wanted = (lang || "").toLowerCase();
+  return voices.filter((v) => v.lang && v.lang.toLowerCase().replace("_", "-").startsWith(wanted));
+}
+
+function pickVoice(lang) {
+  const voices = loadedVoices();
+  if (voices.length === 0) return null;
+  const matching = matchingVoices(voices, lang);
+  if (matching.length > 0) return best(matching);
+  const english = voices.filter((v) => v.lang && /^en([-_]|$)/i.test(v.lang));
+  if (english.length > 0) return best(english);
+  return null;
+}
+
+// True when the device has voices loaded and none speaks this language. An
+// English voice would read Indian-language text as nonsense, so speak() stays
+// silent instead and the caption carries the line.
+export function lacksVoiceFor(lang) {
+  if (!isSynthesisSupported() || !lang || /^en([-_]|$)/i.test(lang)) return false;
+  const voices = loadedVoices();
+  return voices.length > 0 && matchingVoices(voices, lang).length === 0;
+}
+
+// Chrome names Punjabi (Gurmukhi) "pa-Guru-IN"; Odia is tried as "or-IN" and
+// fails into the normal noise path where Chrome does not support it.
+const RECOGNITION_LANG = { "pa-IN": "pa-Guru-IN", "od-IN": "or-IN" };
 
 export function speak(text, { rate = 0.85, lang = "en-IN" } = {}) {
   return new Promise((resolve) => {
@@ -93,6 +114,12 @@ export function speak(text, { rate = 0.85, lang = "en-IN" } = {}) {
       clearTimeout(cap);
       resolve();
     };
+    if (lacksVoiceFor(lang)) {
+      // No voice on this device: leave the caption up long enough to read.
+      console.warn("[speech] no browser voice for", lang, "- showing text only");
+      setTimeout(done, Math.min(7000, 1500 + text.length * 60));
+      return;
+    }
     try {
       window.speechSynthesis.cancel();
       const utter = new SpeechSynthesisUtterance(text);
@@ -153,7 +180,7 @@ export function listenAnswer({ onInterim, lang = "en-IN" } = {}) {
       }, 3000);
     };
 
-    rec.lang = lang;
+    rec.lang = RECOGNITION_LANG[lang] || lang;
     rec.interimResults = true;
     rec.continuous = false;
     rec.maxAlternatives = 1;

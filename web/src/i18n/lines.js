@@ -1,5 +1,13 @@
 // Everything Orlo says, per language (spec 2.11).
-// Mirrored server-side in server/src/lib/script.js for /api/script — keep in sync.
+//
+// NOTE: the translations for bn-IN, ta-IN, te-IN, kn-IN, ml-IN, mr-IN, gu-IN,
+// pa-IN and od-IN (linesMore.js) have NOT been reviewed by native speakers.
+// Treat them as a first draft until someone who speaks the language checks them.
+//
+// Mirrored server-side in server/src/lib/script.js (spoken keys only).
+// Keep in sync: server/test/lines.test.js fails when the two tables differ.
+
+import { LINES_MORE } from "./linesMore.js";
 
 export const LINES = {
   "en-IN": {
@@ -25,6 +33,7 @@ export const LINES = {
     history_taken: "Medicine taken",
     history_missed: "Medicine missed",
     history_unclear: "Medicine not clear",
+    tap_to_talk: "Tap Orli to talk",
   },
   "hi-IN": {
     greeting: "नमस्ते {parent}, सुप्रभात।",
@@ -48,7 +57,9 @@ export const LINES = {
     history_taken: "दवा ली",
     history_missed: "दवा नहीं ली",
     history_unclear: "दवा का पता नहीं",
+    tap_to_talk: "बात करने के लिए ओर्ली को दबाइए",
   },
+  ...LINES_MORE,
 };
 
 export function getLines(lang) {

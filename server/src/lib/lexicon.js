@@ -1,5 +1,8 @@
 // Keyword lists for rule-based answer understanding (spec 2.8).
-// English + Hindi (Devanagari) + Hinglish (romanised Hindi).
+// English + Hindi (Devanagari) + Hinglish (romanised Hindi). The other nine
+// languages live in lexiconMore.js and are appended to each list below.
+
+import { MORE_LISTS } from "./lexiconMore.js";
 
 export const YES = [
   "yes", "yeah", "yep", "took", "taken", "done", "had it", "ok", "okay",
@@ -10,6 +13,7 @@ export const YES = [
   "ले ली ना", "ले लिया ना",
   "haan", "han", "ji", "le li", "le liya", "kha li", "theek", "thik",
   "le li na", "le liya na",
+  ...MORE_LISTS.YES,
 ];
 
 export const NO = [
@@ -19,6 +23,7 @@ export const NO = [
   "नही", "भूल गई", "भूल गया", "जी नहीं", "गलत", "नहीं जी", "ना जी",
   "nahi", "nahin", "na", "bhool", "abhi nahi", "ji nahi",
   "nahi ji", "nahin ji", "na ji",
+  ...MORE_LISTS.NO,
 ];
 
 export const URGENT = [
@@ -29,6 +34,7 @@ export const URGENT = [
   "hospitalised", "hospitalized",
   "गिर", "गिर गई", "गिर गया", "सीने में दर्द", "छाती में दर्द", "सांस", "चक्कर", "बेहोश", "खून",
   "gir gayi", "gir gaya", "seene mein dard", "saans", "chakkar", "behosh",
+  ...MORE_LISTS.URGENT,
 ];
 
 // Everyday phrases that contain an urgent word but are not an emergency
@@ -36,6 +42,7 @@ export const URGENT = [
 export const NOT_URGENT = [
   "blood pressure", "blood sugar", "blood test", "blood report",
   "fall asleep", "fell asleep", "falling asleep", "fallen asleep", "falls asleep",
+  ...MORE_LISTS.NOT_URGENT,
 ];
 
 export const MEDICAL = [
@@ -43,23 +50,27 @@ export const MEDICAL = [
   "stop the medicine", "stop taking", "change medicine",
   "कितनी गोली", "दवा बदल", "दवा बंद", "दो गोली",
   "kitni goli", "dawa badal", "dawai band", "do goli",
+  ...MORE_LISTS.MEDICAL,
 ];
 
 export const PAIN = [
   "pain", "hurt", "hurting", "ache", "aching", "swelling", "sore",
   "दर्द", "सूजन", "dard", "sujan",
+  ...MORE_LISTS.PAIN,
 ];
 
 export const BODY_PARTS = [
   "knee", "back", "head", "leg", "chest", "stomach", "hand", "shoulder", "joint", "eye", "eyes", "feet", "foot",
   "घुटना", "घुटने", "कमर", "सिर", "पैर", "पेट", "हाथ", "कंधा", "आँख",
   "ghutna", "ghutne", "kamar", "sir", "pair", "pet", "haath", "kandha",
+  ...MORE_LISTS.BODY_PARTS,
 ];
 
 export const ATE_POORLY = [
   "not hungry", "didn't eat", "didnt eat", "a little", "only tea", "skipped", "nothing", "no appetite",
   "भूख नहीं", "नहीं खाया", "थोड़ा", "सिर्फ चाय",
   "bhookh nahi", "bhook nahi", "nahi khaya", "thoda", "sirf chai",
+  ...MORE_LISTS.ATE_POORLY,
 ];
 
 export const ATE_WELL = [
@@ -71,6 +82,7 @@ export const WENT_OUT = [
   "went", "temple", "market", "walk", "neighbour", "neighbor", "friend", "visited", "met", "came over",
   "गई", "गया", "मंदिर", "बाजार", "टहल", "पड़ोसी", "मिली", "मिला",
   "gayi", "gaya", "mandir", "bazaar", "padosi", "mili", "mila",
+  ...MORE_LISTS.WENT_OUT,
 ];
 
 export const STAYED_IN = [
@@ -78,16 +90,19 @@ export const STAYED_IN = [
   "no one came", "alone", "nowhere", "home all day", "did not meet",
   "घर पर", "नहीं गई", "कोई नहीं आया", "अकेली",
   "ghar par", "nahi gayi", "koi nahi aaya", "akeli",
+  ...MORE_LISTS.STAYED_IN,
 ];
 
 export const LOW_MOOD = [
   "sad", "lonely", "tired", "alone", "bored", "worried", "cry",
   "उदास", "अकेला", "अकेली", "थकान", "थकी", "परेशान",
   "udaas", "akeli", "thaki", "pareshan",
+  ...MORE_LISTS.LOW_MOOD,
 ];
 
 export const NEGATIONS = [
   "not", "n't", "no", "never",
   "नहीं", "ना", "नही",
   "nahi", "nahin", "na",
+  ...MORE_LISTS.NEGATIONS,
 ];

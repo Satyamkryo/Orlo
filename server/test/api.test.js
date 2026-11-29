@@ -213,9 +213,17 @@ describe("family read APIs", () => {
     expect(hi.body).toMatchObject({ lang: "hi-IN", source: "builtin" });
     expect(hi.body.lines.greeting).toMatch(/नमस्ते/);
 
-    const other = await get("/api/script?lang=ta-IN");
+    // Every supported language has built-in lines, spoken keys only.
+    const ta = await get("/api/script?lang=ta-IN");
+    expect(ta.status).toBe(200);
+    expect(ta.body).toMatchObject({ lang: "ta-IN", source: "builtin" });
+    expect(ta.body.lines.greeting).toMatch(/வணக்கம்/);
+    expect(ta.body.lines.history_link).toBeUndefined();
+    expect(ta.body.lines.tap_to_talk).toBeUndefined();
+
+    const other = await get("/api/script?lang=xx-IN");
     expect(other.status).toBe(200);
-    expect(other.body).toMatchObject({ lang: "ta-IN", source: "fallback-en" });
+    expect(other.body).toMatchObject({ lang: "xx-IN", source: "fallback-en" });
     expect(other.body.lines.greeting).toMatch(/Good morning/);
   });
 });
