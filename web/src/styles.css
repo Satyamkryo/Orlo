@@ -1,0 +1,34 @@
+@import "@fontsource/noto-sans/400.css";
+@import "@fontsource/noto-sans/600.css";
+@import "@fontsource/noto-sans/700.css";
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body {
+  background-color: #fbf6ee;
+  color: #1f1a14;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+/* Showcase phone screen: a size container so in-phone layouts use
+   container units (cqw) instead of viewport units. Plain CSS on purpose:
+   no extra dependency needed for container queries here. */
+.phone-screen {
+  container-type: inline-size;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

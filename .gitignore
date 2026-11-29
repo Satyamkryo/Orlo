@@ -1,0 +1,17 @@
+# Orlo — local / docker artefacts
+node_modules/
+dist/
+server/public/
+
+# Env — never commit secrets
+.env
+
+# Data volume contents (local dev)
+data/
+*.log
+
+# Local tooling and logs
+.agents/
+.kiro/
+.run/
+.playwright-cli/

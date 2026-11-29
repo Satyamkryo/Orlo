@@ -1,0 +1,104 @@
+import fs from "node:fs";
+import path from "node:path";
+
+function getDataDir() {
+  return process.env.DATA_DIR || path.join(process.cwd(), "data");
+}
+
+export function getDbFile() {
+  return path.join(getDataDir(), "db.json");
+}
+
+function ensureDir() {
+  fs.mkdirSync(getDataDir(), { recursive: true });
+}
+
+// In-process write queue: every write runs after the previous one finishes.
+let writeQueue = Promise.resolve();
+
+function enqueueWrite(fn) {
+  const run = writeQueue.then(fn, fn);
+  // Keep the chain alive even if one write fails.
+  writeQueue = run.catch(() => {});
+  return run;
+}
+
+export async function readDb() {
+  const file = getDbFile();
+  try {
+    const raw = await fs.promises.readFile(file, "utf8");
+    if (!raw.trim()) return null;
+    return JSON.parse(raw);
+  } catch (err) {
+    if (err && err.code === "ENOENT") return null;
+    console.warn("[store] read failed, treating as empty:", err.message);
+    return null;
+  }
+}
+
+export async function writeDbAtomic(db) {
+  ensureDir();
+  const file = getDbFile();
+  const tmp = `${file}.${process.pid}.tmp`;
+  const data = JSON.stringify(db, null, 2);
+  return enqueueWrite(async () => {
+    await fs.promises.writeFile(tmp, data, "utf8");
+    await fs.promises.rename(tmp, file);
+  });
+}
+
+export async function updateDb(mutator) {
+  const current = (await readDb()) || {};
+  const next = (await mutator(current)) || current;
+  await writeDbAtomic(next);
+  return next;
+}
+
+export async function loadOrSeed(seedFn) {
+  const existing = await readDb();
+  const hasData =
+    existing &&
+    existing.profile &&
+    Array.isArray(existing.checkins) &&
+    existing.checkins.length > 0;
+  if (hasData) return { db: existing, seeded: false };
+  const fresh = seedFn();
+  await writeDbAtomic(fresh);
+  console.log("[store] seeded demo data");
+  return { db: fresh, seeded: true };
+}
+
+// First start: empty state (never auto-seed). Legacy databases written before
+// family/link/state existed are migrated (they only ever came from the seed).
+export function migrateLegacyDb(db) {
+  if (db && db.state) return { db, migrated: false };
+  const now = new Date().toISOString();
+  const next = {
+    ...(db || {}),
+    family: {
+      phone: (db && db.profile && db.profile.childPhone) || null,
+      verified: true,
+    },
+    link: { code: null, expiresAt: null, linkedAt: now },
+    state: { onboarded: true, linked: true, demo: true },
+    profile: (db && db.profile) || null,
+    checkins: (db && Array.isArray(db.checkins) && db.checkins) || [],
+  };
+  return { db: next, migrated: true };
+}
+
+export async function initDb(buildEmpty) {
+  const existing = await readDb();
+  if (!existing) {
+    const fresh = buildEmpty();
+    await writeDbAtomic(fresh);
+    console.log("[store] initialized empty state");
+    return { db: fresh, initialized: true };
+  }
+  const { db, migrated } = migrateLegacyDb(existing);
+  if (migrated) {
+    await writeDbAtomic(db);
+    console.log("[store] migrated legacy database");
+  }
+  return { db, initialized: false };
+}

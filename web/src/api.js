@@ -1,0 +1,107 @@
+export class ApiError extends Error {
+  constructor(code, message) {
+    super(message || code);
+    this.code = code;
+  }
+}
+
+async function apiFetch(path, options) {
+  const res = await fetch(path, options);
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new ApiError(body?.error?.code || "PROVIDER_ERROR", body?.error?.message || "Request failed.");
+  }
+  return body;
+}
+
+export async function getConfig() {
+  return apiFetch("/api/config");
+}
+
+export async function getProfile() {
+  return apiFetch("/api/profile");
+}
+
+export async function updateProfile(profile) {
+  return apiFetch("/api/profile", {
+    method: "PUT",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(profile),
+  });
+}
+
+export async function getCheckins(limit = 30) {
+  const data = await apiFetch(`/api/checkins?limit=${limit}`);
+  return data.checkins;
+}
+
+export async function getCheckin(id) {
+  const data = await apiFetch(`/api/checkins/${encodeURIComponent(id)}`);
+  return data.checkin;
+}
+
+export async function getSummary() {
+  return apiFetch("/api/summary");
+}
+
+export async function getState() {
+  return apiFetch("/api/state");
+}
+
+export async function familySignup(phone) {
+  return apiFetch("/api/family/signup", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ phone }),
+  });
+}
+
+export async function familyVerify(phone, otp) {
+  return apiFetch("/api/family/verify", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ phone, otp }),
+  });
+}
+
+export async function createLinkCode() {
+  return apiFetch("/api/link/code", { method: "POST" });
+}
+
+export async function claimLinkCode(code) {
+  return apiFetch("/api/link/claim", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ code }),
+  });
+}
+
+export async function demoLoad() {
+  return apiFetch("/api/demo/load", { method: "POST" });
+}
+
+export async function demoReset() {
+  return apiFetch("/api/demo/reset", { method: "POST" });
+}
+
+export async function saveCheckin(input) {
+  return apiFetch("/api/checkins", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(input),
+  });
+}
+
+// Optional clip for one answer. Callers treat any failure as "no audio".
+export async function uploadTurnAudio(checkinId, turn, blob) {
+  const form = new FormData();
+  form.append("audio", blob, "audio.webm");
+  return apiFetch(`/api/checkins/${encodeURIComponent(checkinId)}/audio/${turn}`, {
+    method: "POST",
+    body: form,
+  });
+}
+
+export async function getScript(lang) {
+  return apiFetch(`/api/script?lang=${encodeURIComponent(lang)}`);
+}

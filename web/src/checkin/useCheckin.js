@@ -1,0 +1,266 @@
+import { useCallback, useEffect, useReducer, useRef, useState } from "react";
+import {
+  reducer, initialState, buildQuestions, toTurns, currentQuestion,
+} from "./machine.js";
+import { getLines, fill } from "../i18n/lines.js";
+import { getProvider, getBrowserProvider } from "../speech/index.js";
+import { getConfig, saveCheckin, uploadTurnAudio } from "../api.js";
+import { emit, EVENTS } from "../lib/events.js";
+
+// Drives the check-in state machine: speaks Orlo's lines, listens for
+// answers, saves the check-in. Sarvam is used when the server reports it
+// enabled; any Sarvam failure falls back to browser speech for the rest of
+// the check-in (or typed input when no mic works). Never throws into the UI.
+
+function swapToBrowser(providerRef) {
+  if (providerRef.current.name !== "browser") {
+    console.warn("[talk] sarvam failed, falling back to browser speech");
+    providerRef.current = getBrowserProvider();
+    return true;
+  }
+  return false;
+}
+
+// Sends each kept clip after the check-in is saved. Runs in the background and
+// swallows every error: audio is a bonus and never blocks the check-in.
+async function uploadClips(checkinId, turns, clips) {
+  const used = new Set();
+  for (let i = 0; i < turns.length; i++) {
+    if (turns[i].inputMethod !== "voice") continue;
+    let pick = -1;
+    for (let j = clips.length - 1; j >= 0; j--) {
+      if (!used.has(j) && clips[j].transcript === turns[i].transcript) {
+        pick = j;
+        break;
+      }
+    }
+    if (pick < 0) continue;
+    used.add(pick);
+    try {
+      await uploadTurnAudio(checkinId, i, clips[pick].blob);
+    } catch {
+      console.warn("[talk] answer audio not saved");
+    }
+  }
+  emit(EVENTS.CHECKIN_SAVED);
+}
+
+export function useCheckin(profile) {
+  const [state, dispatch] = useReducer(reducer, undefined, initialState);
+  const [caption, setCaption] = useState("");
+  const [interim, setInterim] = useState("");
+  const [typedMode, setTypedMode] = useState(false);
+  const [micError, setMicError] = useState(null);
+  const [listenRetry, setListenRetry] = useState(0);
+  const startedAtRef = useRef(null);
+  const startProviderRef = useRef("browser");
+  const lastPromptRef = useRef("");
+  const providerRef = useRef(null);
+  const clipsRef = useRef([]);
+  if (!providerRef.current) providerRef.current = getBrowserProvider();
+
+  const lines = getLines(profile && profile.language);
+  const lang = (profile && profile.language) || "en-IN";
+  const parent = (profile && profile.parentCallName) || "Maa";
+  const child = (profile && profile.childName) || "your family";
+
+  const question = currentQuestion(state);
+  const medicineName = (question && question.medicineName) || "";
+
+  const lineText = useCallback(
+    (lineId) => {
+      const template = lines[lineId] || lineId;
+      return fill(template, { parent, child, medicine: medicineName });
+    },
+    [lines, parent, child, medicineName]
+  );
+
+  const start = useCallback(async () => {
+    setMicError(null);
+    try {
+      const config = await getConfig();
+      if (config && config.sarvamEnabled) {
+        providerRef.current = getProvider({ sarvamEnabled: true });
+      }
+    } catch {
+      // Config unreachable: stay on browser speech.
+    }
+    startProviderRef.current = providerRef.current.name;
+    const provider = providerRef.current;
+    if (!provider.isRecognitionSupported() && provider.name === "browser") {
+      setMicError("unsupported");
+      setTypedMode(true);
+    } else {
+      try {
+        await provider.requestMic();
+      } catch {
+        setMicError("blocked");
+        setTypedMode(true);
+      }
+    }
+    startedAtRef.current = new Date().toISOString();
+    dispatch({ type: "START", questions: buildQuestions(profile || {}) });
+  }, [profile]);
+
+  // Speak Orlo's line, then move on. Sarvam TTS failures fall back silently.
+  useEffect(() => {
+    if (state.phase !== "speak" || !state.say) return;
+    const text = lineText(state.say.line);
+    setCaption(text);
+    setInterim("");
+    if (state.say.line.startsWith("ask_")) {
+      lastPromptRef.current = text;
+    }
+    let cancelled = false;
+    const provider = providerRef.current;
+    const rate = state.say.slow ? 0.6 : 0.85;
+    provider
+      .speak(text, { rate, lang })
+      .then(
+        () => {
+          if (!cancelled) dispatch({ type: "SPOKEN" });
+        },
+        () => {
+          if (cancelled) return;
+          if (swapToBrowser(providerRef)) {
+            providerRef.current
+              .speak(text, { rate, lang })
+              .then(() => {
+                if (!cancelled) dispatch({ type: "SPOKEN" });
+              });
+          } else if (!cancelled) {
+            dispatch({ type: "SPOKEN" });
+          }
+        }
+      );
+    return () => {
+      cancelled = true;
+    };
+  }, [state.phase, state.say, lineText, lang]);
+
+  // Listen for the answer (skipped in typed mode).
+  useEffect(() => {
+    if ((state.phase !== "listen" && state.phase !== "listenConfirm") || typedMode) return;
+    const provider = providerRef.current;
+    let cancelled = false;
+    setInterim("");
+    provider.chime();
+    provider
+      .listenAnswer({ onInterim: (t) => !cancelled && setInterim(t), lang })
+      .then((result) => {
+        if (cancelled) return;
+        setInterim("");
+        if (result.status === "heard") {
+          // Keep the clip of the spoken answer (Sarvam provider only).
+          if (result.audio && state.phase === "listen" && result.audio.type.startsWith("audio/webm")) {
+            clipsRef.current.push({ transcript: result.transcript, blob: result.audio });
+          }
+          dispatch({
+            type: state.phase === "listenConfirm" ? "HEARD_CONFIRM" : "HEARD",
+            text: result.transcript,
+            englishTranscript: result.englishTranscript || null,
+            inputMethod: "voice",
+            prompt: lastPromptRef.current,
+            replySeconds: result.seconds,
+          });
+        } else if (result.status === "silence") {
+          dispatch({ type: "SILENCE" });
+        } else if (result.status === "mic-error") {
+          setMicError("blocked");
+          setTypedMode(true);
+        } else if (result.status === "provider-error" && provider.name === "sarvam") {
+          swapToBrowser(providerRef);
+          setListenRetry((n) => n + 1);
+        } else {
+          dispatch({ type: "NOISE" });
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.phase, typedMode, lang, listenRetry]);
+
+  // Save the finished check-in.
+  useEffect(() => {
+    if (state.phase !== "save") return;
+    let cancelled = false;
+    const payload = {
+      startedAt: startedAtRef.current || new Date().toISOString(),
+      completedAt: new Date().toISOString(),
+      language: (profile && profile.language) || "en-IN",
+      speechProvider: startProviderRef.current,
+      turns: toTurns(state.answers),
+    };
+    saveCheckin(payload).then(
+      (saved) => {
+        const clips = clipsRef.current;
+        clipsRef.current = [];
+        if (saved && saved.checkin && clips.length > 0) {
+          void uploadClips(saved.checkin.id, payload.turns, clips).catch(() => {});
+        }
+        if (cancelled) return;
+        emit(EVENTS.CHECKIN_SAVED);
+        dispatch({ type: "SAVED" });
+      },
+      (err) => {
+        if (!cancelled) dispatch({ type: "SAVE_FAIL", message: err.message });
+      }
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [state.phase, state.answers, profile]);
+
+  const submitTyped = useCallback(
+    (text) => {
+      if (state.phase !== "listen" && state.phase !== "listenConfirm") return;
+      dispatch({
+        type: state.phase === "listenConfirm" ? "HEARD_CONFIRM" : "HEARD",
+        text,
+        englishTranscript: null,
+        inputMethod: "typed",
+        prompt: lastPromptRef.current,
+        replySeconds: null,
+      });
+    },
+    [state.phase]
+  );
+
+  const tapButton = useCallback(
+    (value) => {
+      if (state.phase === "buttons") {
+        dispatch({ type: "BUTTON", value, prompt: lastPromptRef.current, replySeconds: null });
+      } else if (state.phase === "listenConfirm") {
+        dispatch({
+          type: "HEARD_CONFIRM",
+          text: value === "yes" ? "Yes" : "No",
+          englishTranscript: null,
+          inputMethod: "button",
+          prompt: lastPromptRef.current,
+          replySeconds: null,
+        });
+      }
+    },
+    [state.phase]
+  );
+
+  return {
+    state,
+    caption,
+    interim,
+    typedMode,
+    setTypedMode,
+    micError,
+    submitTyped,
+    tapButton,
+    start,
+    retry: () => {
+      clipsRef.current = [];
+      dispatch({ type: "RESET" });
+    },
+    retrySave: () => dispatch({ type: "RETRY_SAVE" }),
+    continueUrgent: () => dispatch({ type: "CONTINUE" }),
+    question,
+  };
+}
