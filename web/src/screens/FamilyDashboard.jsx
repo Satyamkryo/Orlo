@@ -20,20 +20,27 @@ function updatedAt(date) {
     .replace(/\b(am|pm)\b/i, (m) => m.toUpperCase());
 }
 
-// At most 4 non-urgent alerts, urgent ones always (spec 1.15).
-function limitAlerts(alerts) {
+// At most 4 non-urgent alerts show at once, urgent ones always (spec 1.15). The rest
+// wait behind "Show more", so the demo's fifth alert is one tap away, never lost.
+function splitAlerts(alerts) {
   let open = MAX_ALERTS;
-  return alerts.filter((a) => {
-    if (a.severity === "urgent") return true;
-    if (open <= 0) return false;
-    open -= 1;
-    return true;
-  });
+  const shown = [];
+  const more = [];
+  for (const a of alerts) {
+    if (a.severity === "urgent" || open > 0) {
+      shown.push(a);
+      if (a.severity !== "urgent") open -= 1;
+    } else {
+      more.push(a);
+    }
+  }
+  return { shown, more };
 }
 
 export default function FamilyDashboard({ embedded }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
+  const [showMore, setShowMore] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -82,8 +89,9 @@ export default function FamilyDashboard({ embedded }) {
   const name = profile.parentCallName || "Maa";
   const allDemo = checkins.length > 0 && checkins.every((c) => c.isDemo);
   const idByDate = new Map(checkins.map((c) => [c.date, c.id]));
-  const alerts = limitAlerts(summary.alerts || []);
-  const learning = checkins.length < LEARNING_CHECKINS;
+  const { shown: alerts, more: moreAlerts } = splitAlerts(summary.alerts || []);
+  // The server says when it is still learning; the count is the same rule.
+  const learning = summary.learning ? true : checkins.length < LEARNING_CHECKINS;
 
   return (
     <main className="flex min-h-full flex-col gap-3 font-body text-ink">
@@ -122,6 +130,19 @@ export default function FamilyDashboard({ embedded }) {
           <p className="m-0 text-base text-ink-muted">Nothing unusual this week.</p>
         ) : (
           alerts.map((a, n) => <AlertCard key={a.id} alert={a} parentName={name} i={n + 2} />)
+        )}
+        {moreAlerts.length > 0 && (
+          <>
+            <button
+              type="button"
+              aria-expanded={showMore}
+              onClick={() => setShowMore((v) => !v)}
+              className="inline-flex min-h-[44px] items-center justify-center rounded-button border border-border bg-surface px-4 font-semibold text-ink hover:bg-primary-soft focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+            >
+              {showMore ? "Show fewer" : `Show ${moreAlerts.length} more`}
+            </button>
+            {showMore && moreAlerts.map((a, n) => <AlertCard key={a.id} alert={a} parentName={name} i={n + 2} />)}
+          </>
         )}
       </section>
 

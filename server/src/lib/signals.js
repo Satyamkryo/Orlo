@@ -81,8 +81,31 @@ function playingDownTurns(turns, language) {
   return n;
 }
 
+// The phrase that drove the strongest feeling signal, in the loved one's own words
+// (the English line when there is one), for the family's "How {parent} sounded" card.
+// Only ever shown on the family screen, next to what it is based on.
+const QUOTE_ORDER = ["lonely", "hopeless", "sad", "worried", "scared", "irritable", "bored", "burden", "poorSleep"];
+
+function pickQuote(turns, language) {
+  const en = emotionLists("en-IN");
+  const own = language === "en-IN" ? [en] : [emotionLists(language), en];
+  const turnHits = (t, key) =>
+    own.reduce((n, l) => n + countEntries(tokenize(t.transcript), l[key]), 0) +
+    (t.englishTranscript && t.englishTranscript !== t.transcript ? countEntries(tokenize(t.englishTranscript), en[key]) : 0);
+  for (const key of QUOTE_ORDER) {
+    for (const t of spokenTurns(turns)) {
+      if (turnHits(t, key) > 0) {
+        const text = String(t.englishTranscript || t.transcript).trim().replace(/\s+/g, " ");
+        return { about: key === "burden" ? "feeling like a burden" : key === "poorSleep" ? "sleep" : key, text: text.length > 140 ? `${text.slice(0, 137)}...` : text };
+      }
+    }
+  }
+  return null;
+}
+
 export function emptySignals() {
   return {
+    quote: null,
     mood: null,
     energy: null,
     emotions: Object.fromEntries(EMOTION_KEYS.map((k) => [k, 0])),
@@ -101,6 +124,7 @@ export function rulesSignals(turns, features = {}, { language = "en-IN" } = {}) 
   const s = emptySignals();
   if (spokenTurns(turns).length === 0) return s;
   const vs = views(turns, language);
+  s.quote = pickQuote(turns, language);
 
   for (const k of EMOTION_KEYS) s.emotions[k] = fromCount(listCount(vs, k));
   s.burdenTalk = fromCount(listCount(vs, "burden"));

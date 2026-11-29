@@ -191,3 +191,30 @@ describe("mergePrism", () => {
     expect(rec.mood).toBe("low");
   });
 });
+
+describe("the phrase behind a signal (for the family's card)", () => {
+  it("quotes what they said when a feeling is picked up, strongest first", () => {
+    const s = rulesSignals(turnsOf({ q: "x", native: "Nobody came to see me today. I felt a bit worried too." }), {}, {});
+    expect(s.quote.about).toBe("lonely");
+    expect(s.quote.text).toBe("Nobody came to see me today. I felt a bit worried too.");
+  });
+
+  it("uses the English line of a Hindi answer, and names sleep", () => {
+    const f = { q: "x", native: "रात भर नींद नहीं आई", english: "I did not sleep all night" };
+    const s = rulesSignals(turnsOf(f), {}, { language: "hi-IN" });
+    expect(s.quote).toEqual({ about: "sleep", text: "I did not sleep all night" });
+  });
+
+  it("is null when nothing was picked up, and is clipped when long", () => {
+    expect(rulesSignals(turnsOf({ q: "x", native: "I had rice and dal" }), {}, {}).quote).toBeNull();
+    const long = `I feel lonely ${"and tired ".repeat(30)}`;
+    const q = rulesSignals(turnsOf({ q: "x", native: long }), {}, {}).quote;
+    expect(q.text.length).toBeLessThanOrEqual(140);
+    expect(q.text.endsWith("...")).toBe(true);
+  });
+
+  it("survives a Prism merge", () => {
+    const rules = rulesSignals(turnsOf({ q: "x", native: "I feel lonely" }), {}, {});
+    expect(mergePrism(rules, { mood: { type: "score", score: 1 } }).signals.quote.about).toBe("lonely");
+  });
+});

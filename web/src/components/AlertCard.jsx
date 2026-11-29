@@ -39,7 +39,7 @@ export default function AlertCard({ alert, parentName = "them", i = 0 }) {
               <Phone size={18} aria-hidden /> Call {parentName}
             </a>
           )}
-          {alert.type === "safety" && (
+          {alert.type === "safety" && !String(alert.detail || "").includes("14416") && (
             <p className="m-0 mt-2 text-sm font-semibold">Tele-MANAS helpline: 14416 (free, 24×7)</p>
           )}
         </div>

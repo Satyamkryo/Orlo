@@ -17,6 +17,9 @@ export function median(values) {
 
 // Average words in the spoken or typed open answers of one check-in, or null.
 export function wordsPerAnswer(checkin) {
+  // The server measures this over every open answer in the plan (features.wordsPerAnswer).
+  const measured = checkin && checkin.features && checkin.features.wordsPerAnswer;
+  if (typeof measured === "number" && Number.isFinite(measured)) return measured;
   const counts = ((checkin && checkin.turns) || [])
     .filter((t) => OPEN_QUESTIONS.includes(t.questionId) && t.inputMethod !== "button" && (t.transcript || "").trim())
     .map((t) => wordCount(t.transcript));
@@ -43,6 +46,23 @@ export function moodOf(checkin) {
   if (word === "low") return { score: 1, word: MOOD_WORDS[1] };
   if (word === "ok") return { score: 3, word: MOOD_WORDS[3] };
   return null;
+}
+
+// The 1-2 strongest feelings in a check-in, as words, from probabilities at or above 0.80
+// (the same line the alerts use). [] when nothing is clear.
+const EMOTION_WORDS = { lonely: "lonely", sad: "sad", worried: "worried", irritable: "irritable", scared: "scared", hopeless: "hopeless", content: "content", grateful: "grateful", bored: "bored" };
+export function topEmotions(checkin, max = 2) {
+  const emotions = (checkin && checkin.signals && checkin.signals.emotions) || {};
+  return Object.entries(emotions)
+    .filter(([key, p]) => EMOTION_WORDS[key] && typeof p === "number" && p >= 0.8)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, max)
+    .map(([key]) => EMOTION_WORDS[key]);
+}
+
+// "lonely and worried"
+export function joinWords(list) {
+  return list.length < 2 ? list.join("") : `${list.slice(0, -1).join(", ")} and ${list.at(-1)}`;
 }
 
 // Latest check-in per date.

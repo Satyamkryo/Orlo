@@ -181,6 +181,8 @@ export function buildSeedDb(now = new Date()) {
       engagement: quiet || lonely ? 0 : 1,
     };
     const signals = {
+      // The phrase behind the feeling, shown on the family's "How {parent} sounded" card.
+      quote: lonely ? { about: "lonely", text: anythingTranscript } : null,
       mood: round1(2.4 + jitter(0.2) - (lonely ? 0.5 : 0)),
       energy: 2,
       emotions: {
