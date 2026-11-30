@@ -72,7 +72,7 @@ export default function ReminderPrompt({ prompt, lines, lang, parent, onDone, on
       <div className="mt-2 w-[min(38cqw,150px)]">
         <Owl pose={speaking ? "speaking" : "idle"} className="h-auto w-full" />
       </div>
-      <span className="mt-5 inline-flex h-16 w-16 items-center justify-center rounded-full bg-primary-soft text-ink">
+      <span className="mt-5 inline-flex h-20 w-20 items-center justify-center rounded-3xl bg-butter text-ink shadow-card">
         <ReminderIcon type={reminder.type} size={36} />
       </span>
       <p aria-live="assertive" className="m-0 mt-4 text-[28px] font-semibold leading-[38px]">{line}</p>

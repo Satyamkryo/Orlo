@@ -43,14 +43,23 @@ export function buildAgenda({ profile = {}, history = [], now = new Date(), pend
   return agenda;
 }
 
-// Wrap up early when the last two replies were both very short (a word or two
-// each): the person does not want to talk today. Empty answers do not count.
-export function wrapUpEarly(answers = []) {
-  const said = (answers || []).filter((a) => String(a.transcript || "").trim().length > 0);
+// Wrap up early when the last two open answers were both very short (a word
+// or two each): the person does not want to talk today. Empty answers and the
+// yes/no answers to medicines and reminders do not count, and food and going
+// out (when planned) are always asked first. Same rule as
+// web/src/checkin/wrapUp.js.
+const YES_NO = new Set(["ask_med", "ask_rem_done"]);
+const BASICS = ["ask_meal", "ask_outing"];
+export function wrapUpEarly(answers = [], planned = []) {
+  const baseId = (a) => String((a && (a.agendaId || a.questionId)) || "").split(":")[0];
+  const list = answers || [];
+  const answered = new Set(list.map(baseId));
+  const plan = new Set((planned || []).map((id) => String(id || "").split(":")[0]));
+  if (BASICS.some((id) => (plan.size === 0 || plan.has(id)) && !answered.has(id))) return false;
+  const said = list.filter((a) => !YES_NO.has(baseId(a)) && String(a.transcript || "").trim().length > 0);
   if (said.length < 2) return false;
   const words = (t) => String(t || "").trim().split(/\s+/).filter(Boolean).length;
-  const last = said.slice(-2);
-  return last.every((a) => words(a.transcript) <= 2);
+  return said.slice(-2).every((a) => words(a.transcript) <= 2);
 }
 
 // The next agenda item after `currentId` that is not yet covered, or null.

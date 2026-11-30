@@ -57,6 +57,24 @@ describe("relationship and situations", () => {
     expect((await put({ ...defaultProfile(), situations: "old_age" })).status).toBe(400);
   });
 
+  it("saves the family's own words for Someone else and Something else", async () => {
+    const r = await put({ ...defaultProfile(), relationship: "other", relationshipOther: "  Mother-in-law ", situations: ["other"], situationOther: "Recovering from a fall" });
+    expect(r.status).toBe(200);
+    expect(r.body.relationshipOther).toBe("Mother-in-law");
+    expect(r.body.situationOther).toBe("Recovering from a fall");
+    const got = await (await fetch(`${base}/api/profile`)).json();
+    expect(got.relationshipOther).toBe("Mother-in-law");
+    expect(got.situationOther).toBe("Recovering from a fall");
+  });
+
+  it("drops the words when other is not picked, and rejects long text", async () => {
+    const r = await put({ ...defaultProfile(), relationship: "mother", relationshipOther: "Aunt", situations: ["old_age"], situationOther: "x" });
+    expect(r.body.relationshipOther).toBeNull();
+    expect(r.body.situationOther).toBeNull();
+    expect((await put({ ...defaultProfile(), relationship: "other", relationshipOther: "a".repeat(41) })).status).toBe(400);
+    expect((await put({ ...defaultProfile(), situations: ["other"], situationOther: 5 })).status).toBe(400);
+  });
+
   it("old profiles without the fields still load", async () => {
     const { relationship, situations, ...old } = defaultProfile();
     await writeDbAtomic({ ...buildEmptyDb(), profile: old });

@@ -35,7 +35,9 @@ export function buildSummary(record = {}, profile = {}) {
       parts.push(`${name} took her ${meds[0].name} and ${meds[1].name}.`);
     } else if (meds.length === 1) {
       parts.push(`${name} took her ${meds[0].name}.`);
-    } else {
+    } else if (!((profile.medicines || []).length > 0)) {
+      // Only when none are set. A later talk that did not ask about medicines
+      // (they were settled earlier today) says nothing about them.
       parts.push(`${name} has no medicines to take.`);
     }
   } else {

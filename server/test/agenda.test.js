@@ -83,11 +83,42 @@ describe("nextUncovered", () => {
 });
 
 describe("wrapUpEarly", () => {
-  it("wraps up only when the last two replies are both very short", () => {
+  const meal = (t) => ({ agendaId: "ask_meal", transcript: t });
+  const out = (t) => ({ agendaId: "ask_outing", transcript: t });
+  it("wraps up only when the last two open answers are both very short, after the basics", () => {
     expect(wrapUpEarly([])).toBe(false);
-    expect(wrapUpEarly([{ transcript: "ok" }])).toBe(false);
-    expect(wrapUpEarly([{ transcript: "le li" }, { transcript: "theek hai" }])).toBe(true);
-    expect(wrapUpEarly([{ transcript: "" }, { transcript: "ok" }])).toBe(false);
-    expect(wrapUpEarly([{ transcript: "haan le li" }, { transcript: "I went to the temple with my neighbour" }])).toBe(false);
+    expect(wrapUpEarly([meal("ok")])).toBe(false);
+    expect(wrapUpEarly([meal("le li"), out("theek hai")])).toBe(true);
+    expect(wrapUpEarly([meal(""), out("ok")])).toBe(false);
+    expect(wrapUpEarly([meal("haan le li"), out("I went to the temple with my neighbour")])).toBe(false);
+  });
+
+  it("never counts medicine or reminder yes/no answers, so food is still asked", () => {
+    const yesYesYes = [
+      { agendaId: "ask_med:m1", transcript: "हाँ।" },
+      { agendaId: "ask_med:m2", transcript: "हाँ।" },
+      { agendaId: "ask_rem_done:r3", transcript: "हाँ।" },
+    ];
+    const planned = ["ask_med:m1", "ask_med:m2", "ask_rem_done:r3", "ask_meal", "ask_outing", "ask_anything"];
+    expect(wrapUpEarly(yesYesYes, planned)).toBe(false);
+    expect(wrapUpEarly([...yesYesYes, meal("roti")], planned)).toBe(false);
+    expect(wrapUpEarly([...yesYesYes, meal("roti"), out("nahi")], planned)).toBe(true);
+  });
+
+  it("a basic that is not on today's plan does not block the wrap-up", () => {
+    expect(wrapUpEarly([meal("roti"), { agendaId: "ask_sleep", transcript: "theek" }], ["ask_meal", "ask_sleep"])).toBe(true);
+  });
+});
+
+describe("web wrap-up rule matches the server", async () => {
+  const { shouldWrapUp } = await import("../../web/src/checkin/wrapUp.js");
+  const cases = [
+    [[], []],
+    [[{ agendaId: "ask_med:m1", transcript: "हाँ" }, { agendaId: "ask_rem_done:r1", transcript: "हाँ" }], ["ask_med:m1", "ask_rem_done:r1", "ask_meal", "ask_outing"]],
+    [[{ agendaId: "ask_meal", transcript: "roti" }, { agendaId: "ask_outing", transcript: "nahi" }], ["ask_meal", "ask_outing"]],
+    [[{ agendaId: "ask_meal", transcript: "roti aur sabzi khayi" }, { agendaId: "ask_outing", transcript: "nahi" }], ["ask_meal", "ask_outing"]],
+  ];
+  it("gives the same answer for the same turns", () => {
+    for (const [answers, planned] of cases) expect(shouldWrapUp(answers, planned)).toBe(wrapUpEarly(answers, planned));
   });
 });

@@ -199,7 +199,8 @@ export function prismPickRequest({ profile = {}, history = [], now = new Date(),
       criteria,
     };
   }
-  return { state: { situations: profile.situations || [], recent: recentState(history) }, questions };
+  // situationNote: the family's own words for "Something else"; Prism may only choose bank ids.
+  return { state: { situations: profile.situations || [], situationNote: profile.situationOther || null, recent: recentState(history) }, questions };
 }
 
 // Prism's choices in slot order, only ids that were really offered. Bad shapes give [].

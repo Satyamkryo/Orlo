@@ -1,5 +1,19 @@
 import Owl from "../Owl.jsx";
 
+// Glide to a section instead of jumping. Sections keep their scroll-mt gap, so
+// scrollIntoView lands them the same distance from the top as a plain anchor.
+// Modified clicks (new tab) and reduced-motion visitors keep the normal jump.
+function glideTo(e) {
+  if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  const id = e.currentTarget.getAttribute("href").slice(1);
+  const el = document.getElementById(id);
+  if (!el) return;
+  e.preventDefault();
+  const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  el.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+  window.history.replaceState(null, "", `#${id}`);
+}
+
 const NAV = [
   { href: "#what", label: "What is Orlo" },
   { href: "#how", label: "How it works" },
@@ -14,6 +28,7 @@ export default function LandingHeader({ busy, onStartFresh, onSkipDemo }) {
     <header className="relative flex flex-wrap items-center justify-between gap-5 px-5 pt-7 sm:px-8 lg:grid lg:grid-cols-[1fr_auto_1fr]">
       <a
         href="#top"
+        onClick={glideTo}
         style={{ "--intro-i": 0 }}
         className={`intro-down -ml-2 flex items-center justify-self-start gap-1.5 rounded-button text-navy no-underline ${focusRing}`}
       >
@@ -24,7 +39,7 @@ export default function LandingHeader({ busy, onStartFresh, onSkipDemo }) {
       </a>
       <nav aria-label="Sections" style={{ "--intro-i": 1 }} className="intro-down flex flex-wrap gap-7 text-base font-medium lg:relative lg:-top-4">
         {NAV.map((n) => (
-          <a key={n.href} href={n.href} className={`rounded text-navy no-underline hover:text-periwinkle ${focusRing}`}>
+          <a key={n.href} href={n.href} onClick={glideTo} className={`rounded text-navy no-underline hover:text-periwinkle ${focusRing}`}>
             {n.label}
           </a>
         ))}

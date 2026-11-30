@@ -39,7 +39,7 @@ export default function MicButton({ micState, onTap, label, micBlocked = false, 
       disabled={disabled}
       aria-label={label || "Start check-in"}
       aria-busy={micState === "processing" ? true : undefined}
-      className={`relative my-7 block aspect-square shrink-0 rounded-full transition-[opacity,transform] duration-300 ease-out active:scale-[0.97] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-bg ${
+      className={`relative my-11 block aspect-square shrink-0 rounded-full transition-[opacity,transform] duration-300 ease-out active:scale-[0.97] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-bg ${
         "w-[min(56cqw,230px)]"
       } ${micState === "disabled" ? "opacity-50" : dim ? "opacity-70" : ""}`}
     >

@@ -1,4 +1,4 @@
-import Card from "./family/Card.jsx";
+import Card, { CardTitle } from "./family/Card.jsx";
 import { median } from "../lib/trends.js";
 import { moodOf, usualWords, wordsPerAnswer, wordsVsUsual, topEmotions, joinWords } from "../lib/trends.js";
 
@@ -40,7 +40,7 @@ export default function SoundedCard({ checkin, all, name }) {
   const quote = said ? { words: said.text, about: said.about } : pain && pain.words ? { words: pain.words, about: "pain" } : null;
   return (
     <Card i={3} className="p-4" aria-label={`How ${name} sounded`}>
-      <h2 className="m-0 text-lg font-semibold">How {name} sounded</h2>
+      <CardTitle>How {name} sounded</CardTitle>
       <ul className="m-0 mt-1 list-none divide-y divide-border p-0">
         <Row
           label="Mood"

@@ -29,6 +29,8 @@ beforeEach(async () => {
     if (url.endsWith("/text-to-speech")) {
       // Orlo always asks for the female voice chosen for that language.
       expect(field("speaker")).toBe(voiceFor(field("language_code")).speaker);
+      // Calm, steady speech in every language (Sarvam's default is 0.6).
+      expect(field("temperature")).toBe(0.3);
       return {
         ok: true,
         json: async () => ({ audios: [Buffer.from("RIFFwav").toString("base64")] }),

@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { readDb, updateDb } from "../lib/store.js";
-import { RELATIONSHIPS, SITUATIONS } from "../lib/profileOptions.js";
+import { RELATIONSHIPS, SITUATIONS, RELATIONSHIP_OTHER_MAX, SITUATION_OTHER_MAX, otherText } from "../lib/profileOptions.js";
 import { validateReminders, normalizeReminders } from "../lib/reminderOptions.js";
 import { remindersOf, stampSince, istDate } from "../lib/reminders.js";
 import { ensureReminderQuestions } from "../lib/reminderQuestions.js";
@@ -75,6 +75,12 @@ export function validateProfile(body) {
       return `situations must be a list of: ${SITUATIONS.join(", ")}.`;
     }
   }
+  if (body.relationshipOther != null && (typeof body.relationshipOther !== "string" || body.relationshipOther.trim().length > RELATIONSHIP_OTHER_MAX)) {
+    return `relationshipOther must be text of up to ${RELATIONSHIP_OTHER_MAX} characters.`;
+  }
+  if (body.situationOther != null && (typeof body.situationOther !== "string" || body.situationOther.trim().length > SITUATION_OTHER_MAX)) {
+    return `situationOther must be text of up to ${SITUATION_OTHER_MAX} characters.`;
+  }
   return validateReminders(body.reminders);
 }
 
@@ -87,6 +93,9 @@ export function normalizeProfile(body) {
     parentPhone: cleanPhone(body.parentPhone),
     relationship: body.relationship || null,
     situations: [...new Set(body.situations || [])],
+    // The family's own words when they picked "Someone else" / "Something else".
+    relationshipOther: body.relationship === "other" ? otherText(body.relationshipOther, RELATIONSHIP_OTHER_MAX) : null,
+    situationOther: (body.situations || []).includes("other") ? otherText(body.situationOther, SITUATION_OTHER_MAX) : null,
     // Absent means "derive from medicines" (the client does that).
     ...(Array.isArray(body.reminders) ? { reminders: normalizeReminders(body.reminders) } : {}),
     language: body.language,

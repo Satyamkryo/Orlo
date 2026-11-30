@@ -36,6 +36,7 @@ function parseHhMm(s) {
 import { englishBodyPart } from "./summary.js";
 import { themeAlerts, safetyOnly, reminderAlerts } from "./themes.js";
 import { reminderStats } from "./reminders.js";
+import { buildToday } from "./today.js";
 
 export const MIN_HISTORY = 7;
 
@@ -285,12 +286,9 @@ export function buildSeries(checkins = []) {
 export function buildSummaryView({ profile = {}, checkins = [], now = new Date(), reminderLog = [] } = {}) {
   const sorted = sortedByDate(checkins);
   const todayStr = kolkataDateString(now);
-  const todayCheckin = sorted.filter((c) => c.date === todayStr).at(-1) || null;
   return {
-    today: {
-      checkin: todayCheckin,
-      summary: todayCheckin ? todayCheckin.summary || null : null,
-    },
+    // Every talk today, merged for the tiles (today.js). Tomorrow starts empty.
+    today: buildToday(sorted, todayStr),
     alerts: buildAlerts({ profile, checkins: sorted, now, reminderLog }),
     series: buildSeries(sorted),
     // Set until there are enough check-ins to know what is normal for this person.

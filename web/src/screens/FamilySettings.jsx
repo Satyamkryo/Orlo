@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { ArrowLeft, Check } from "lucide-react";
 import { getConfig, getProfile, getState, updateProfile } from "../api.js";
 import { emit, EVENTS } from "../lib/events.js";
-import { RELATIONSHIPS, SITUATIONS, phoneOk } from "../lib/profileOptions.js";
+import { phoneOk, relationshipLabel, situationsLabel } from "../lib/profileOptions.js";
 import { languageName } from "../lib/languages.js";
 import { remindersOf, timeLabel, withReminders } from "../lib/reminders.js";
 import Notice from "../components/Notice.jsx";
@@ -16,14 +16,13 @@ import { SettingsGroup, SettingsRow } from "../components/family/SettingsList.js
 import { LovedStep, CallStep, RelationshipStep, SituationsStep, TimeStep, UpdateTimeStep } from "./onboarding/steps/SmallSteps.jsx";
 import { LanguageStep } from "./onboarding/steps/LanguageStep.jsx";
 
-const labelOf = (list, id) => (list.find(([k]) => k === id) || [])[1] || "Not set";
 
 // What each row edits: the fields it owns and the editor from onboarding.
 const EDITORS = {
   loved: { title: "Their name and phone", fields: ["parentName", "parentPhone"], Body: LovedStep },
   call: { title: "What Orlo calls them", fields: ["parentCallName"], Body: CallStep },
-  relationship: { title: "Who they are to you", fields: ["relationship"], Body: RelationshipStep },
-  situations: { title: "What they are going through", fields: ["situations"], Body: SituationsStep },
+  relationship: { title: "Who they are to you", fields: ["relationship", "relationshipOther"], Body: RelationshipStep },
+  situations: { title: "What they are going through", fields: ["situations", "situationOther"], Body: SituationsStep },
   language: { title: "Language", fields: ["language"], Body: LanguageStep },
   time: { title: "Check-in time", fields: ["checkinTime"], Body: TimeStep },
   updatetime: { title: "Daily update time", fields: ["familyUpdateTime"], Body: UpdateTimeStep },
@@ -103,6 +102,14 @@ export default function FamilySettings() {
       return;
     }
     if (editing === "loved") next.parentPhone = (draft.parentPhone || "").trim() || null;
+    if (editing === "relationship" && draft.relationship === "other" && !String(draft.relationshipOther || "").trim()) {
+      setError("Tell Orlo who they are to you.");
+      return;
+    }
+    if (editing === "situations" && (draft.situations || []).includes("other") && !String(draft.situationOther || "").trim()) {
+      setError("Tell Orlo what they are going through, or unselect Something else.");
+      return;
+    }
     if (editing === "updatetime") {
       if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(draft.familyUpdateTime || "")) {
         setError("The daily update time must be HH:MM.");
@@ -139,10 +146,10 @@ export default function FamilySettings() {
             <SettingsRow label="Name" value={profile.parentName} onClick={() => open("loved")} />
             <SettingsRow label="Phone" value={profile.parentPhone || "Not set"} onClick={() => open("loved")} />
             <SettingsRow label="Called" value={profile.parentCallName} onClick={() => open("call")} />
-            <SettingsRow label="Relationship" value={labelOf(RELATIONSHIPS, profile.relationship)} onClick={() => open("relationship")} />
+            <SettingsRow label="Relationship" value={relationshipLabel(profile) || "Not set"} onClick={() => open("relationship")} />
             <SettingsRow
               label="Going through"
-              value={(profile.situations || []).length ? (profile.situations || []).map((s) => labelOf(SITUATIONS, s)).join(", ") : "Nothing selected"}
+              value={situationsLabel(profile) || "Nothing selected"}
               onClick={() => open("situations")}
             />
             <SettingsRow label="Language" value={`${lang.native} (${lang.english})`} onClick={() => open("language")} />

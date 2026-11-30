@@ -1,5 +1,5 @@
 import { Check, Clock, X } from "lucide-react";
-import Card from "./Card.jsx";
+import Card, { CardTitle } from "./Card.jsx";
 
 // How a reminder went. Shape + word, never colour alone.
 export const REMINDER_STATUS = {
@@ -17,7 +17,7 @@ export default function ReminderTrend({ items }) {
   if (!items || items.length === 0) return null;
   return (
     <Card i={3} className="p-4" aria-label="Reminders, last 7 days">
-      <h3 className="m-0 text-lg font-semibold">Reminders, last 7 days</h3>
+      <CardTitle>Reminders, last 7 days</CardTitle>
       <ul className="m-0 mt-1 list-none divide-y divide-border p-0">
         {items.map((r) => (
           <li key={r.reminderId} className="py-2.5">

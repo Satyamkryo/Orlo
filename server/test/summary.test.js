@@ -52,3 +52,11 @@ describe("buildSummary", () => {
     expect(buildSummary({}, {})).toBe("Maa has no medicines to take.");
   });
 });
+
+describe("a later talk of the day", () => {
+  it("says nothing about medicines when it did not ask about them", async () => {
+    const { buildSummary } = await import("../src/lib/summary.js");
+    const profile = { parentCallName: "Maa", medicines: [{ id: "m1", name: "BP tablet" }] };
+    expect(buildSummary({ medicines: [], meal: "dal and rice", wentOut: true }, profile)).toBe("Ate dal and rice. Went out.");
+  });
+});

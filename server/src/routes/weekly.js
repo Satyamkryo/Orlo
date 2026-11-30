@@ -20,7 +20,9 @@ function simplestNote(input) {
 }
 
 // GET /api/weekly[?refresh=1] -> { week, note, by: "sarvam"|"rules", cached, at }
-// Cached per ISO week (Asia/Kolkata); ?refresh=1 rebuilds. Sarvam writes the
+// Written once per ISO week (Asia/Kolkata) about the 7 days before it was
+// written, then served from the cache all week. The dashboard has no refresh
+// button; ?refresh=1 rebuilds it (used by tests). Sarvam writes the
 // note when a key is set (spec 1.18: sarvam-105b, reasoning low); otherwise a
 // rule-based note from the same numbers. Input never holds raw transcripts.
 weeklyRouter.get("/weekly", async (req, res) => {

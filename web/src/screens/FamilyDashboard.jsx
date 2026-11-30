@@ -1,18 +1,18 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Settings } from "lucide-react";
+import { Settings, Sprout } from "lucide-react";
 import { getSummary, getProfile, getCheckins, getConfig } from "../api.js";
 import { on, EVENTS } from "../lib/events.js";
 import { LEARNING_CHECKINS } from "../lib/trends.js";
 import Notice from "../components/Notice.jsx";
-import AlertCard from "../components/AlertCard.jsx";
+import AlertList from "../components/family/AlertList.jsx";
 import TodayCard from "../components/TodayCard.jsx";
 import DayRow from "../components/DayRow.jsx";
 import { visibleAlerts, splitAlerts } from "../lib/alerts.js";
 import Trends from "../components/family/Charts.jsx";
 import ReminderTrend from "../components/family/ReminderTrend.jsx";
 import WeekCard from "../components/family/WeekCard.jsx";
-import { SectionTitle } from "../components/family/Card.jsx";
+import { SectionTitle, CardTitle } from "../components/family/Card.jsx";
 import Card from "../components/family/Card.jsx";
 
 // The questions they asked Orlo and the things they asked for (spec 2.24).
@@ -46,7 +46,7 @@ function QuestionsCard({ checkin, name }) {
   if (!checkin || (asked.length === 0 && wanted.length === 0)) return null;
   return (
     <Card i={2} className="p-4" aria-label="Questions and requests">
-      <h2 className="m-0 text-lg font-semibold">Questions and requests</h2>
+      <CardTitle>Questions and requests</CardTitle>
       {asked.length > 0 && (
         <ul className="m-0 mt-2 list-none p-0">
           {asked.map((q, n) => (
@@ -73,7 +73,6 @@ function QuestionsCard({ checkin, name }) {
 export default function FamilyDashboard({ embedded }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
-  const [showMore, setShowMore] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -131,7 +130,7 @@ export default function FamilyDashboard({ embedded }) {
     <main className="flex min-h-full flex-col gap-3 font-body text-ink">
       <header className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="m-0 text-[26px] font-semibold leading-8">How {name} is doing</h1>
+          <h1 className="m-0 font-display text-[30px] font-medium leading-9 tracking-[-0.01em]">How {name} is doing</h1>
           <p className="m-0 mt-0.5 text-sm text-ink-muted">
             Updated {updatedAt(at)}
             {allDemo && <span className="ml-2 rounded-pill bg-butter px-2.5 py-0.5 text-xs font-semibold text-ink">Demo data</span>}
@@ -147,8 +146,9 @@ export default function FamilyDashboard({ embedded }) {
       </header>
 
       {learning && checkins.length > 0 && (
-        <p role="note" className="m-0 rounded-button bg-butter px-3 py-2 text-sm">
-          Still learning what&apos;s normal for {name}. Alerts for slow changes start after {LEARNING_CHECKINS} check-ins.
+        <p role="note" className="m-0 flex items-center gap-3 rounded-2xl bg-butter px-3.5 py-3 text-sm leading-5">
+          <Sprout size={20} aria-hidden className="shrink-0" />
+          <span>Still learning what&apos;s normal for {name}. Alerts for slow changes start after {LEARNING_CHECKINS} check-ins.</span>
         </p>
       )}
 
@@ -156,37 +156,27 @@ export default function FamilyDashboard({ embedded }) {
         <Notice>Daily Sarvam limit reached. Using browser speech until tomorrow.</Notice>
       )}
 
-      <TodayCard checkin={summary.today.checkin} profile={profile} embedded={embedded} now={at} />
+      <TodayCard today={summary.today} profile={profile} embedded={embedded} now={at} />
 
-      <QuestionsCard checkin={summary.today.checkin} name={name} />
-
-      <WeekCard name={name} />
+      <QuestionsCard checkin={summary.today.checkin && { ...summary.today.checkin, record: summary.today.record || summary.today.checkin.record }} name={name} />
 
       <section aria-labelledby="things-title" className="mt-3 flex flex-col gap-3">
-        <SectionTitle id="things-title">Things to check on</SectionTitle>
+        <SectionTitle id="things-title" count={alerts.length + moreAlerts.length}>Things to check on</SectionTitle>
         {alerts.length === 0 ? (
-          <p className="m-0 text-base text-ink-muted">Nothing unusual this week.</p>
+          <p className="m-0 flex items-center gap-2 text-base text-ink-muted">
+            <span aria-hidden className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-success-soft text-success">✓</span>
+            Nothing unusual this week.
+          </p>
         ) : (
-          alerts.map((a, n) => <AlertCard key={a.id} alert={a} parentName={name} parentPhone={profile.parentPhone} i={n + 2} />)
-        )}
-        {moreAlerts.length > 0 && (
-          <>
-            <button
-              type="button"
-              aria-expanded={showMore}
-              onClick={() => setShowMore((v) => !v)}
-              className="inline-flex min-h-[44px] items-center justify-center rounded-button border border-border bg-surface px-4 font-semibold text-ink hover:bg-primary-soft focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-            >
-              {showMore ? "Show fewer" : `Show ${moreAlerts.length} more`}
-            </button>
-            {showMore && moreAlerts.map((a, n) => <AlertCard key={a.id} alert={a} parentName={name} parentPhone={profile.parentPhone} i={n + 2} />)}
-          </>
+          <AlertList shown={alerts} more={moreAlerts} parentName={name} parentPhone={profile.parentPhone} />
         )}
       </section>
 
+      <WeekCard name={name} />
+
       <section aria-labelledby="trend-title" className="mt-3 flex flex-col gap-3">
         <SectionTitle id="trend-title">Last 30 days</SectionTitle>
-        <Trends series={summary.series} checkins={checkins} idByDate={idByDate} />
+        <Trends series={summary.series} checkins={checkins} idByDate={idByDate} alerts={[...alerts, ...moreAlerts]} />
         <ReminderTrend items={summary.reminders} />
       </section>
 

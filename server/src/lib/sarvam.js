@@ -37,6 +37,8 @@ const V4_VOICES = {
   "pa-IN": "shalini_hi_companion",
 };
 export const TTS_PACE = 1.0;
+// Lower than Sarvam's default 0.6: steadier, calmer speech in every language.
+export const TTS_TEMPERATURE = 0.3;
 export const TTS_SAMPLE_RATE = 24000;
 
 // Pure: which Sarvam voice speaks this language.
@@ -135,7 +137,7 @@ export async function transcribeTurn(audioBuffer, mimeType, lang) {
 // TTS with a file cache: hits never touch the network and never count.
 export async function speakText(text, lang) {
   const voice = voiceFor(lang);
-  const hash = createHash("sha1").update(`${lang}\n${voice.model}:${voice.speaker}:${TTS_PACE}\n${text}`).digest("hex");
+  const hash = createHash("sha1").update(`${lang}\n${voice.model}:${voice.speaker}:${TTS_PACE}:t${TTS_TEMPERATURE}\n${text}`).digest("hex");
   const file = path.join(cacheDir("tts"), `${hash}.wav`);
   try {
     const cached = await fs.promises.readFile(file);
@@ -151,6 +153,7 @@ export async function speakText(text, lang) {
       speaker: v.speaker,
       model: v.model,
       pace: TTS_PACE,
+      temperature: TTS_TEMPERATURE,
       speech_sample_rate: TTS_SAMPLE_RATE,
     });
     const b64 = data.audios && data.audios.join("");

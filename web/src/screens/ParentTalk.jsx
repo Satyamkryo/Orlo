@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { BellRing, History, Phone } from "lucide-react";
+import { BellRing, History, Keyboard, Phone, RotateCcw, SendHorizontal } from "lucide-react";
 import { getProfile } from "../api.js";
 import { useCheckin } from "../checkin/useCheckin.js";
 import { useReminders } from "../checkin/useReminders.js";
@@ -86,11 +86,15 @@ export default function ParentTalk() {
   }, [phase]);
 
   const urgentActive = phase === "urgent" || (phase === "speak" && (line === "urgent" || line === "safety"));
-  const confirmSpeaking = phase === "speak" && (line === "confirm_med_yes" || line === "confirm_med_no");
   const showButtons = phase === "buttons" || phase === "listenConfirm";
   const micBlocked = Boolean(checkin.micError);
   const micState = micBlocked && phase === "idle" ? "idle" : micStateFor(phase, line);
   const listening = phase === "listen" || phase === "listenConfirm";
+  // What they said last stays on screen while Orlo answers it, for every
+  // answer (not only medicine confirms). While they talk, the live words
+  // replace it. "I am listening" retries never show an old answer.
+  const retryLine = line === "retry_silence" || line === "retry_noise";
+  const shownSaid = (!listening || phase === "listenConfirm") && !retryLine && phase !== "idle" && phase !== "done" ? checkin.said : "";
   const saying = phase === "idle" ? lines.tap_to_talk : phase === "save" || phase === "saveError" ? lines.ui_one_moment : checkin.caption;
   const ownerLabel =
     phase === "idle" ? lines.tap_to_talk : listening ? lines.ui_listening : phase === "done" ? lines.closing && fill(lines.closing, vars) : saying;
@@ -105,13 +109,13 @@ export default function ParentTalk() {
       {urgentActive && <div aria-hidden className="pointer-events-none absolute -inset-x-4 -bottom-8 -top-[66px] bg-danger-soft" />}
 
       <header className="relative z-10 flex min-h-[72px] items-center justify-between">
-        <span className="font-display text-2xl font-semibold leading-none tracking-[-0.01em]">orlo</span>
+        <span className="font-display text-4xl font-semibold leading-none tracking-[-0.01em]">orlo</span>
         <div className="flex items-center gap-2">
-          <span className="rounded-pill bg-butter px-3 py-1 text-2xl font-semibold leading-8">{languageName(lang).native}</span>
+          <span className="rounded-pill bg-butter px-3.5 py-1 text-xl font-semibold leading-8">{languageName(lang).native}</span>
           <Link
             to="/parent/history"
             aria-label={lines.history_link}
-            className={`inline-flex h-[72px] w-[72px] items-center justify-center rounded-full border border-border bg-surface text-ink shadow-sm active:scale-[0.97] ${focus}`}
+            className={`-mr-3 inline-flex h-[72px] w-[72px] items-center justify-center rounded-full text-ink active:scale-[0.97] active:bg-primary-soft ${focus}`}
           >
             <History size={28} aria-hidden />
           </Link>
@@ -147,21 +151,12 @@ export default function ParentTalk() {
             <Caption
               text={saying}
               reveal={phase === "speak" ? checkin.captionReveal : null}
-              said={phase === "listenConfirm" || confirmSpeaking ? checkin.said : ""}
+              said={shownSaid}
               interim={listening ? checkin.interim : ""}
               youSaid={lines.ui_you_said}
               lang={lang}
             />
             </div>
-            {listening && !checkin.typedMode && (
-              <button
-                type="button"
-                onClick={checkin.stopListening}
-                className={`inline-flex min-h-[72px] items-center rounded-button px-6 text-2xl font-semibold text-ink-muted underline ${focus}`}
-              >
-                {lines.ui_tap_done}
-              </button>
-            )}
           </>
         )}
       </section>
@@ -179,18 +174,19 @@ export default function ParentTalk() {
           {micBlocked && !showButtons && <Notice size="large">{lines.ui_mic_notice}</Notice>}
           {showButtons && <YesNoButtons yesLabel={lines.ui_yes} noLabel={lines.ui_no} onSelect={checkin.tapButton} lang={lang} />}
 
-          {listening && !checkin.typedMode && (
+          {listening && !checkin.typedMode && !showButtons && (
             <button
               type="button"
               onClick={() => checkin.setTypedMode(true)}
-              className={`mx-auto inline-flex min-h-[72px] items-center rounded-button px-4 text-2xl text-ink-muted underline ${focus}`}
+              className={`mx-auto inline-flex min-h-[72px] items-center gap-2 rounded-pill px-5 text-xl text-ink-muted active:bg-primary-soft ${focus}`}
             >
-              {lines.ui_type_instead}
+              <Keyboard size={24} aria-hidden /> {lines.ui_type_instead}
             </button>
           )}
-          {checkin.typedMode && listening && (
+          {/* Typing is a quiet fallback: one rounded field with a round send button. */}
+          {checkin.typedMode && listening && !showButtons && (
             <form
-              className="flex w-full gap-2"
+              className="flex w-full items-center gap-2 rounded-[40px] border-2 border-primary/20 bg-surface p-1.5 shadow-card focus-within:border-primary"
               onSubmit={(e) => {
                 e.preventDefault();
                 checkin.submitTyped(typedText);
@@ -199,15 +195,18 @@ export default function ParentTalk() {
             >
               <input
                 aria-label={lines.ui_type_instead}
-                className="h-[72px] min-w-0 flex-1 rounded-button border border-border bg-surface px-4 text-2xl text-ink focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary-soft"
+                placeholder={lines.ui_type_instead}
+                className="h-[72px] min-w-0 flex-1 rounded-[36px] bg-transparent px-5 text-2xl text-ink placeholder:text-ink-muted/70 focus:outline-none"
                 value={typedText}
                 onChange={(e) => setTypedText(e.target.value)}
               />
               <button
                 type="submit"
-                className={`inline-flex h-[72px] items-center rounded-button bg-primary px-5 text-2xl font-bold text-white ${focus}`}
+                aria-label={lines.ui_ok}
+                disabled={!typedText.trim()}
+                className={`inline-flex h-[72px] w-[72px] shrink-0 items-center justify-center rounded-full bg-primary text-white disabled:opacity-40 active:scale-[0.97] ${focus}`}
               >
-                {lines.ui_ok}
+                <SendHorizontal size={28} aria-hidden />
               </button>
             </form>
           )}
@@ -215,7 +214,7 @@ export default function ParentTalk() {
             <button
               type="button"
               onClick={turnOnPush}
-              className={`inline-flex min-h-[72px] w-full items-center justify-center gap-3 rounded-button border-2 border-primary bg-surface px-5 text-2xl font-semibold text-ink active:scale-[0.98] ${focus}`}
+              className={`inline-flex min-h-[72px] w-full items-center justify-center gap-3 rounded-button bg-butter px-5 text-2xl font-semibold text-ink active:scale-[0.98] ${focus}`}
             >
               <BellRing size={28} aria-hidden /> {lines.ui_push_on}
             </button>
@@ -223,9 +222,9 @@ export default function ParentTalk() {
             <button
               type="button"
               onClick={checkin.retry}
-              className={`mx-auto inline-flex min-h-[72px] items-center rounded-button px-4 text-2xl font-semibold text-ink-muted underline ${focus}`}
+              className={`mx-auto inline-flex min-h-[72px] items-center gap-2.5 rounded-pill border-2 border-border bg-surface px-7 text-2xl font-semibold text-ink active:scale-[0.97] ${focus}`}
             >
-              {lines.ui_talk_again}
+              <RotateCcw size={24} aria-hidden /> {lines.ui_talk_again}
             </button>
           )}
         </footer>

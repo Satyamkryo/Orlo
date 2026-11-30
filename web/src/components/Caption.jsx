@@ -23,10 +23,12 @@ export default function Caption({ text, said, interim, lang, youSaid, reveal = n
           text
         )}
       </p>
+      {/* Their words in a soft bubble: live while they talk, then what was heard. */}
       {(interim || said) && (
-        <p lang={lang} className={`m-0 mt-3 text-2xl leading-8 text-ink-muted ${interim ? "italic" : ""}`}>
-          {interim ? interim : `${youSaid || ""} ${said}`.trim()}
-        </p>
+        <div lang={lang} className="anim-fade mt-4 max-w-full rounded-[24px] bg-primary-soft px-5 py-3">
+          {!interim && youSaid && <span className="block text-base font-semibold leading-6 text-ink-muted">{youSaid.replace(/[:：]\s*$/, "")}</span>}
+          <span className={`block text-2xl leading-8 text-ink ${interim ? "italic text-ink-muted" : ""}`}>{interim || said}</span>
+        </div>
       )}
     </div>
   );
