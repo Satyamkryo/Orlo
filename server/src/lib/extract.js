@@ -207,6 +207,8 @@ export function extractTurns(turns = [], profile = {}) {
     flags: {},
     replySecondsAvg: null,
   };
+  const remindersById = new Map((profile.reminders || []).map((r) => [r.id, r]));
+  let walked = false;
   const seenUrgent = [];
   const replySecs = [];
 
@@ -265,6 +267,16 @@ export function extractTurns(turns = [], profile = {}) {
         }
         break;
       }
+      case "ask_rem_done": {
+        // "Yes" to "Did you go for your walk?" means they went out today.
+        const r = turn.reminderId && remindersById.get(turn.reminderId);
+        if (r && r.type === "walk" && urgent.length === 0) {
+          let said = classifyYesNo(turn.transcript);
+          if (said === "unclear") said = classifyYesNo(turn.englishTranscript);
+          if (said === "yes") walked = true;
+        }
+        break;
+      }
       case "ask_anything":
       case "ask_feeling": {
         if (text) {
@@ -279,6 +291,10 @@ export function extractTurns(turns = [], profile = {}) {
     }
   }
 
+  if (walked) {
+    record.wentOut = true;
+    record.walked = true;
+  }
   if (seenUrgent.length > 0) {
     record.urgent = true;
     record.urgentWords = seenUrgent;
