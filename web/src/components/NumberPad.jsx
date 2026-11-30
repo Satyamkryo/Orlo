@@ -1,18 +1,37 @@
 import { Delete } from "lucide-react";
 import { buzz } from "../lib/haptics.js";
 
-// UPI-PIN style number pad for the loved one's link screen: 3x4 keys, at
-// least 80 px tall, 32 px digits, white on cream, darker while pressed, and a
-// 20 ms vibration. The screen owns the digits.
-const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "back"];
-const keyCls =
-  "inline-flex min-h-[80px] items-center justify-center rounded-button border border-border bg-surface text-[32px] font-semibold text-ink shadow-sm transition-colors duration-100 active:bg-border focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-bg disabled:opacity-50";
+// iPhone-style number keypad for the loved one's link screen: a grey tray,
+// white keys with the digit and its letters, the 0 in the middle and a
+// backspace key without a background. Keys are 72 px tall, so they stay easy
+// to hit. The screen owns the digits.
+const KEYS = [
+  ["1", ""],
+  ["2", "ABC"],
+  ["3", "DEF"],
+  ["4", "GHI"],
+  ["5", "JKL"],
+  ["6", "MNO"],
+  ["7", "PQRS"],
+  ["8", "TUV"],
+  ["9", "WXYZ"],
+  null,
+  ["0", ""],
+  "back",
+];
+const focusCls =
+  "focus:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-50";
+const keyCls = `flex min-h-[72px] flex-col items-center justify-center rounded-[8px] bg-keypad-key text-ink shadow-[0_1px_0_rgba(28,28,97,0.35)] transition-colors duration-75 active:bg-keypad-down ${focusCls}`;
 
 export default function NumberPad({ onDigit, onBackspace, disabled, deleteLabel = "Delete" }) {
   return (
-    <div className="grid w-full grid-cols-3 gap-3" role="group" aria-label="Number pad">
+    <div
+      className="grid w-full select-none grid-cols-3 gap-x-[6px] gap-y-[10px] rounded-card bg-keypad-tray px-[6px] pb-3 pt-[8px]"
+      role="group"
+      aria-label="Number pad"
+    >
       {KEYS.map((key, i) => {
-        if (key === "") return <span key={`empty-${i}`} aria-hidden />;
+        if (key === null) return <span key={`empty-${i}`} aria-hidden />;
         if (key === "back") {
           return (
             <button
@@ -24,25 +43,31 @@ export default function NumberPad({ onDigit, onBackspace, disabled, deleteLabel 
               }}
               disabled={disabled}
               aria-label={deleteLabel}
-              className={keyCls}
+              className={`flex min-h-[72px] items-center justify-center rounded-[8px] text-ink transition-colors duration-75 active:bg-keypad-down ${focusCls}`}
             >
-              <Delete size={32} aria-hidden />
+              <Delete size={30} strokeWidth={1.75} aria-hidden />
             </button>
           );
         }
+        const [digit, letters] = key;
         return (
           <button
-            key={key}
+            key={digit}
             type="button"
             onClick={() => {
               buzz();
-              onDigit(key);
+              onDigit(digit);
             }}
             disabled={disabled}
-            aria-label={key}
+            aria-label={digit}
             className={keyCls}
           >
-            {key}
+            <span className="text-[34px] font-normal leading-[34px]">{digit}</span>
+            {letters && (
+              <span aria-hidden className="mt-[2px] text-[11px] font-bold leading-[11px] tracking-[0.18em]">
+                {letters}
+              </span>
+            )}
           </button>
         );
       })}
