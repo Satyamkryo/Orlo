@@ -289,8 +289,8 @@ export function mergePrism(rules, answers) {
 export function applyRecordPatch(rulesRecord, patch) {
   const record = { ...rulesRecord };
   for (const k of ["ateWell", "wentOut", "metPeople", "mood"]) if (k in patch) record[k] = patch[k];
-  // A confirmed walk is a fact the loved one said yes to; Prism can't undo it.
-  if (rulesRecord.walked) record.wentOut = true;
+  // The walk answer is what the loved one said yes or no to; Prism can't undo it.
+  if (rulesRecord.walked === true || rulesRecord.walked === false) record.wentOut = rulesRecord.wentOut;
   if ("pain" in patch) {
     // Keep the loved one's own words when the word lists found the same part of the body.
     record.pain = patch.pain.map((p) => {

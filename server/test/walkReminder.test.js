@@ -10,8 +10,16 @@ describe("walk reminder sets went out", () => {
     const r = extractTurns([walkTurn("haan"), { questionId: "ask_outing", transcript: "No", englishTranscript: "No" }], profile);
     expect(r.wentOut).toBe(true);
   });
-  it("a no to the walk leaves going out unknown", () => {
-    expect(extractTurns([walkTurn("no")], profile).wentOut).toBe(null);
+  it("a no to the walk records stayed in", () => {
+    expect(extractTurns([walkTurn("nahi")], profile).wentOut).toBe(false);
+  });
+  it("a no to the walk does not undo going to the temple", () => {
+    const r = extractTurns([walkTurn("no"), { questionId: "ask_outing", transcript: "I went to the temple", englishTranscript: "I went to the temple" }], profile);
+    expect(r.wentOut).toBe(true);
+  });
+  it("Prism saying went out does not undo a no to the walk", () => {
+    const r = extractTurns([walkTurn("no")], profile);
+    expect(applyRecordPatch(r, { wentOut: true }).wentOut).toBe(false);
   });
   it("Prism saying stayed home does not undo a confirmed walk", () => {
     const r = extractTurns([walkTurn("yes")], profile);
