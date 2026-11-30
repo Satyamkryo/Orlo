@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Pill, Droplets, Utensils, Footprints, Dumbbell, Droplet, HeartPulse, CalendarClock, Phone, Bell, Plus, Trash2, RefreshCw } from "lucide-react";
 import BottomSheet from "./onb/BottomSheet.jsx";
 import { Chip, TextField } from "./onb/fields.jsx";
+import TimeField from "./onb/TimeField.jsx";
 import { focusRing } from "./onb/OnbScreen.jsx";
 import { refreshReminderQuestions } from "../api.js";
 import {
@@ -154,7 +155,7 @@ function ReminderSheet({ initial, onSave, onClose }) {
           </div>
           {custom && (
             <div className="mt-3 flex items-end gap-2">
-              <TextField id="rem-custom" label="Custom time" type="time" value={customTime} onChange={(e) => setCustomTime(e.target.value)} className="flex-1" />
+              <TimeField id="rem-custom" label="Custom time" value={customTime} onChange={(e) => setCustomTime(e.target.value)} className="flex-1" />
               <button
                 type="button"
                 onClick={() => customTime && !times.includes(customTime) && setTimes([...times, customTime].sort())}

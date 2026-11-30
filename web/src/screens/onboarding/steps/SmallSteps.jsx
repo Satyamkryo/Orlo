@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { CALL_NAMES, RELATIONSHIPS, SITUATIONS, RELATIONSHIP_OTHER_MAX, SITUATION_OTHER_MAX, phoneOk } from "../../../lib/profileOptions.js";
 import { Chip, TextField } from "../../../components/onb/fields.jsx";
+import TimeField from "../../../components/onb/TimeField.jsx";
 import { phoneInput } from "../../../lib/phoneInput.js";
 
 // The small question screens of the setup wizard. Each returns the content
@@ -171,7 +172,7 @@ export function TimeStep({ form, set }) {
         </Chip>
       </div>
       {custom && (
-        <TextField id="checkinTime" label="Time" type="time" value={form.checkinTime} onChange={(e) => set("checkinTime", e.target.value)} />
+        <TimeField id="checkinTime" label="Time" value={form.checkinTime} onChange={(e) => set("checkinTime", e.target.value)} />
       )}
     </>
   );
@@ -202,7 +203,7 @@ export function UpdateTimeStep({ form, set }) {
         </Chip>
       </div>
       {custom && (
-        <TextField id="familyUpdateTime" label="Time" type="time" value={value} onChange={(e) => set("familyUpdateTime", e.target.value)} />
+        <TimeField id="familyUpdateTime" label="Time" value={value} onChange={(e) => set("familyUpdateTime", e.target.value)} />
       )}
     </>
   );

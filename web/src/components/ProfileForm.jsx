@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import ProfileWho from "./ProfileWho.jsx";
+import TimeField from "./onb/TimeField.jsx";
 
 export const LANGS = ["en-IN", "hi-IN", "bn-IN", "ta-IN", "te-IN", "kn-IN", "ml-IN", "mr-IN", "gu-IN", "pa-IN", "od-IN"];
 
@@ -46,7 +47,7 @@ export default function ProfileForm({ initial, onSave, saving, serverError, save
         </div>
         <div className="flex-1">
           <label className={labelCls} htmlFor="checkinTime">Check-in time</label>
-          <input id="checkinTime" type="time" className={inputCls} value={form.checkinTime} onChange={(e) => set("checkinTime", e.target.value)} required />
+          <TimeField id="checkinTime" value={form.checkinTime} onChange={(e) => set("checkinTime", e.target.value)} />
         </div>
       </div>
 
@@ -59,7 +60,7 @@ export default function ProfileForm({ initial, onSave, saving, serverError, save
                 <input aria-label={`Medicine ${i + 1} name`} className={inputCls} placeholder="Name, e.g. BP tablet" value={m.name} onChange={(e) => setMed(i, "name", e.target.value)} required />
                 <div className="flex gap-2">
                   <input aria-label={`Medicine ${i + 1} dose`} className={inputCls} placeholder="Dose, e.g. 1 tablet" value={m.dose} onChange={(e) => setMed(i, "dose", e.target.value)} />
-                  <input aria-label={`Medicine ${i + 1} time`} type="time" className={inputCls} value={m.time} onChange={(e) => setMed(i, "time", e.target.value)} required />
+                  <TimeField ariaLabel={`Medicine ${i + 1} time`} title="Medicine time" value={m.time} onChange={(e) => setMed(i, "time", e.target.value)} />
                   <button type="button" aria-label={`Remove ${m.name || `medicine ${i + 1}`}`}
                     onClick={() => setForm((f) => ({ ...f, medicines: f.medicines.filter((_, j) => j !== i) }))}
                     className="inline-flex min-h-[48px] min-w-[48px] items-center justify-center rounded-button border border-border text-danger hover:bg-danger-soft focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
