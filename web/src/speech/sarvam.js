@@ -3,7 +3,7 @@
 // caller falls back to the browser provider. Never throws into the flow:
 // listenAnswer resolves a status, speak resolves when playback ends.
 
-import { monitorVad } from "./vad.js";
+import { monitorVad, worthSending } from "./vad.js";
 import { requestMic as browserMic, chime } from "./browser.js";
 
 export { chime };
@@ -45,7 +45,14 @@ async function postStt(blob, lang) {
   return body;
 }
 
+// The line playing now, so a new one (e.g. another language sample) can cut it off.
+let stopCurrent = null;
+export function stopSpeaking() {
+  if (stopCurrent) stopCurrent();
+}
+
 export function speak(text, { lang = "en-IN" } = {}) {
+  stopSpeaking();
   return new Promise((resolve, reject) => {
     if (!text) {
       resolve();
@@ -53,8 +60,18 @@ export function speak(text, { lang = "en-IN" } = {}) {
     }
     const cap = setTimeout(() => cleanup(resolve), 20000);
     let audio = null;
+    let cancelled = false;
+    const mine = () => {
+      cancelled = true;
+      cleanup(resolve);
+    };
+    stopCurrent = mine;
+    let finished = false;
     function cleanup(done) {
+      if (finished) return;
+      finished = true;
       clearTimeout(cap);
+      if (stopCurrent === mine) stopCurrent = null;
       if (audio) {
         audio.onended = null;
         audio.onerror = null;
@@ -79,6 +96,7 @@ export function speak(text, { lang = "en-IN" } = {}) {
           throw err;
         }
         const blob = await res.blob();
+        if (cancelled) return undefined;
         const url = URL.createObjectURL(blob);
         audio = new Audio(url);
         audio.onended = () => {
@@ -133,8 +151,10 @@ export function listenAnswer({ onInterim, lang = "en-IN", stopRef } = {}) {
         const finish = (outcome) => {
           recorder.onstop = async () => {
             for (const track of stream.getTracks()) track.stop();
-            // Never post silence: it carries no speech and would waste cap.
-            if (outcome !== "silence" && chunks.length > 0) {
+            // Never post true silence: it carries no speech and would waste cap.
+            // A soft answer the level check missed still goes to speech-to-text.
+            const soft = outcome === "silence" && vad && worthSending(vad.levels());
+            if ((outcome !== "silence" || soft) && chunks.length > 0) {
               try {
                 const blob = new Blob(chunks, { type: recorder.mimeType || "audio/webm" });
                 const out = await postStt(blob, lang);

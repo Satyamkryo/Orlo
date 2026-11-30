@@ -39,6 +39,8 @@ speechRouter.post("/stt", (req, res, next) => {
   const lang = typeof req.body.lang === "string" ? req.body.lang : "unknown";
   try {
     const out = await transcribeTurn(req.file.buffer, req.file.mimetype, lang);
+    // Length only, never the words: helps tell "nothing heard" from a failure.
+    console.log(`[stt] ${lang} ${Math.round(req.file.size / 1024)} KB -> ${out.transcript ? out.transcript.length + " chars" : "empty"}`);
     return res.json(out);
   } catch (err) {
     return sarvamStatus(err, res);

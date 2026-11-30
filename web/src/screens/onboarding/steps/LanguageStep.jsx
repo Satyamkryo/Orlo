@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Check, Volume2 } from "lucide-react";
 import { getConfig } from "../../../api.js";
 import { LANGUAGES } from "../../../lib/languages.js";
@@ -27,27 +27,52 @@ export async function playSample(lang, callName) {
       // Fall through to the browser voice.
     }
   }
-  if (!isSynthesisSupported() || lacksVoiceFor(lang)) return "no-voice";
+  if (!isSynthesisSupported() || lacksVoiceFor(lang)) return sarvamEnabled ? "failed" : "no-voice";
+  try {
+    window.speechSynthesis.cancel();
+  } catch {
+    // No speech synthesis.
+  }
   await getBrowserProvider().speak(text, { lang });
   return "played";
+}
+
+// Asks the server for every sample once, in the background, so a tap plays at
+// once (the server caches each line; cached lines don't count against the cap).
+async function warmSamples(callName) {
+  try {
+    const cfg = await getConfig();
+    if (!cfg || !cfg.sarvamEnabled) return;
+  } catch {
+    return;
+  }
+  for (const l of LANGUAGES) {
+    const text = fill(getLines(l.code).greeting, { parent: callName || "" });
+    await fetch("/api/tts", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text, lang: l.code }) }).catch(() => {});
+  }
 }
 
 export function LanguageStep({ form, set }) {
   const [playing, setPlaying] = useState(null);
   const [noVoice, setNoVoice] = useState(null);
-  const busy = useRef(false);
+  const turn = useRef(0);
 
+  useEffect(() => {
+    warmSamples(form.parentCallName);
+    // Once per call name.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [form.parentCallName]);
+
+  // A new tap cuts off the sample that is playing and plays the new one.
   async function sample(lang) {
-    if (busy.current) return;
-    busy.current = true;
+    const mine = ++turn.current;
     setNoVoice(null);
     setPlaying(lang);
     try {
       const result = await playSample(lang, form.parentCallName);
-      if (result === "no-voice") setNoVoice(lang);
+      if (turn.current === mine && result === "no-voice") setNoVoice(lang);
     } finally {
-      busy.current = false;
-      setPlaying(null);
+      if (turn.current === mine) setPlaying(null);
     }
   }
 
@@ -81,7 +106,7 @@ export function LanguageStep({ form, set }) {
             </div>
             {noVoice === l.code && (
               <p role="status" className="mb-0 mt-1.5 px-1 text-sm text-ink-muted">
-                Voice sample needs a Sarvam key
+                This phone has no voice for this language. Orlo will show the words on screen.
               </p>
             )}
           </li>

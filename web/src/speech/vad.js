@@ -2,10 +2,30 @@
 // Calls onQuiet after `quietMs` of continuous silence once speech started,
 // onNoSpeech when nothing was heard within `noSpeechMs`, onMax at `maxMs`.
 // Call stop() to release the AudioContext and the timer.
+//
+// The threshold adapts to the room: the first half second sets the noise
+// floor, and speech is anything clearly above it (between 0.008 and 0.02).
+// A fixed 0.02 missed soft or distant voices, so a second answer spoken more
+// quietly than the first was thrown away as "silence".
 
-const RMS_THRESHOLD = 0.02;
+export const MAX_THRESHOLD = 0.02;
+export const MIN_THRESHOLD = 0.008;
 const FRAME_MS = 100;
 const PAUSE_MS = 1200;
+const CALIBRATE_FRAMES = 5;
+
+// Pure: the speech threshold for a measured noise floor.
+export function thresholdFor(noiseFloor) {
+  if (!Number.isFinite(noiseFloor) || noiseFloor <= 0) return MIN_THRESHOLD;
+  return Math.min(MAX_THRESHOLD, Math.max(MIN_THRESHOLD, noiseFloor * 3));
+}
+
+// Pure: should a turn that VAD called silent still go to speech-to-text?
+// Yes when the loudest moment was clearly above the room's noise.
+export function worthSending({ peak, noiseFloor }) {
+  if (!Number.isFinite(peak)) return false;
+  return peak >= Math.max(MIN_THRESHOLD * 0.75, (noiseFloor || 0) * 2.5);
+}
 
 export function monitorVad(
   stream,
@@ -16,6 +36,9 @@ export function monitorVad(
     throw new Error("vad-unsupported");
   }
   const ctx = new Ctx();
+  // A context made outside a tap can start suspended; then every frame reads
+  // as silence. Resume it (the page already had a tap to start the check-in).
+  if (ctx.state === "suspended") ctx.resume().catch(() => {});
   const source = ctx.createMediaStreamSource(stream);
   const analyser = ctx.createAnalyser();
   analyser.fftSize = 2048;
@@ -30,6 +53,9 @@ export function monitorVad(
   let elapsed = 0;
   let stopped = false;
   let timer = null;
+  let peak = 0;
+  const floorSamples = [];
+  let threshold = MAX_THRESHOLD;
 
   function rms() {
     analyser.getByteTimeDomainData(data);
@@ -54,11 +80,19 @@ export function monitorVad(
     ctx.close().catch(() => {});
   }
 
+  const noiseFloor = () => (floorSamples.length ? Math.min(...floorSamples) : 0);
+
   timer = setInterval(() => {
     if (stopped) return;
+    if (ctx.state === "suspended") ctx.resume().catch(() => {});
     elapsed += FRAME_MS;
     const level = rms();
-    if (level >= RMS_THRESHOLD) {
+    if (level > peak) peak = level;
+    if (floorSamples.length < CALIBRATE_FRAMES) {
+      floorSamples.push(level);
+      if (floorSamples.length === CALIBRATE_FRAMES) threshold = thresholdFor(noiseFloor());
+    }
+    if (level >= threshold) {
       // A gap of more than 1.2 s inside the answer counts as one pause.
       if (heardSpeech && quietFor > PAUSE_MS) pauses += 1;
       if (firstSpeechMs === null) firstSpeechMs = elapsed;
@@ -90,5 +124,10 @@ export function monitorVad(
     };
   }
 
-  return { stop, stats };
+  // Loudness of this turn, for deciding whether a "silent" turn is worth sending.
+  function levels() {
+    return { peak, noiseFloor: noiseFloor() };
+  }
+
+  return { stop, stats, levels };
 }
