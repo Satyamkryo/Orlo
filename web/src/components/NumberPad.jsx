@@ -1,8 +1,8 @@
 import { Delete } from "lucide-react";
 import { buzz } from "../lib/haptics.js";
 
-// iPhone-style number keypad for the loved one's link screen: a grey tray,
-// white keys with the digit and its letters, the 0 in the middle and a
+// iPhone-style number keypad for the loved one's link screen: a frosted glass tray,
+// that slides up from the bottom like the system keyboard and sticks there.`n// Translucent white keys with the digit and its letters, the 0 in the middle and a
 // backspace key without a background. Keys are 72 px tall, so they stay easy
 // to hit. The screen owns the digits.
 const KEYS = [
@@ -26,7 +26,7 @@ const keyCls = `flex min-h-[72px] flex-col items-center justify-center rounded-[
 export default function NumberPad({ onDigit, onBackspace, disabled, deleteLabel = "Delete" }) {
   return (
     <div
-      className="grid w-full select-none grid-cols-3 gap-x-[6px] gap-y-[10px] rounded-card bg-keypad-tray px-[6px] pb-3 pt-[8px]"
+      className="keypad-rise sticky bottom-0 z-10 -mx-4 -mb-8 mt-auto grid select-none grid-cols-3 gap-x-[6px] gap-y-[10px] rounded-t-[24px] border-t border-white/60 bg-keypad-tray px-[8px] pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-[10px] backdrop-blur-2xl backdrop-saturate-150"
       role="group"
       aria-label="Number pad"
     >

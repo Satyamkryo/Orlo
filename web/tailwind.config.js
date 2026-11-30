@@ -32,10 +32,10 @@ export default {
         marigold: "#E9A650",
         butter: "#F9ECA4",
         coral: "#DC4245",
-        // iPhone number keypad: grey tray, white keys, darker key while pressed.
-        "keypad-tray": "#D1D3D9",
-        "keypad-key": "#FFFFFF",
-        "keypad-down": "#ABB0BC",
+        // iPhone number keypad: frosted glass tray, translucent white keys, darker key while pressed.
+        "keypad-tray": "rgba(209, 211, 217, 0.55)",
+        "keypad-key": "rgba(255, 255, 255, 0.82)",
+        "keypad-down": "rgba(171, 176, 188, 0.8)",
       },
       fontFamily: {
         display: ["Fredoka", "system-ui", "sans-serif"],

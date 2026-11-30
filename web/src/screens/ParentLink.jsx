@@ -160,8 +160,8 @@ export default function ParentLink() {
         <p role="alert" className="m-0 min-h-[3.5rem] text-center text-2xl leading-8">
           {wrong ? fill(lines.ui_link_wrong, vars) : ""}
         </p>
-        <NumberPad onDigit={digit} onBackspace={() => setCode((c) => c.slice(0, -1))} disabled={claiming} deleteLabel="⌫" />
       </div>
+      <NumberPad onDigit={digit} onBackspace={() => setCode((c) => c.slice(0, -1))} disabled={claiming} deleteLabel="⌫" />
     </main>
   );
 }

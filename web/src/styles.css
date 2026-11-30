@@ -251,3 +251,17 @@ body,
     display: none;
   }
 }
+
+/* The keypad enters like the iOS keyboard: it rises from the bottom edge with a
+   fast start and a soft landing (about the keyboardAnimationCurve feel). */
+@keyframes keypad-rise {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+.keypad-rise {
+  animation: keypad-rise 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
