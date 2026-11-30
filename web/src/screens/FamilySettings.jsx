@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { ArrowLeft, Check } from "lucide-react";
 import { getConfig, getProfile, getState, updateProfile } from "../api.js";
 import { emit, EVENTS } from "../lib/events.js";
-import { RELATIONSHIPS, SITUATIONS } from "../lib/profileOptions.js";
+import { RELATIONSHIPS, SITUATIONS, phoneOk } from "../lib/profileOptions.js";
 import { languageName } from "../lib/languages.js";
 import { remindersOf, timeLabel, withReminders } from "../lib/reminders.js";
 import Notice from "../components/Notice.jsx";
@@ -18,7 +18,7 @@ const labelOf = (list, id) => (list.find(([k]) => k === id) || [])[1] || "Not se
 
 // What each row edits: the fields it owns and the editor from onboarding.
 const EDITORS = {
-  loved: { title: "Their name", fields: ["parentName"], Body: LovedStep },
+  loved: { title: "Their name and phone", fields: ["parentName", "parentPhone"], Body: LovedStep },
   call: { title: "What Orlo calls them", fields: ["parentCallName"], Body: CallStep },
   relationship: { title: "Who they are to you", fields: ["relationship"], Body: RelationshipStep },
   situations: { title: "What they are going through", fields: ["situations"], Body: SituationsStep },
@@ -95,6 +95,11 @@ export default function FamilySettings() {
     const editor = EDITORS[editing];
     const next = { ...profile };
     for (const f of editor.fields) next[f] = draft[f];
+    if (editing === "loved" && !phoneOk(draft.parentPhone)) {
+      setError("Their phone should be digits, with an optional + at the start.");
+      return;
+    }
+    if (editing === "loved") next.parentPhone = (draft.parentPhone || "").trim() || null;
     if (await save(next)) setEditing(null);
   }
 
@@ -123,6 +128,7 @@ export default function FamilySettings() {
         <>
           <SettingsGroup title="Loved one" note="What they are going through is never said to them.">
             <SettingsRow label="Name" value={profile.parentName} onClick={() => open("loved")} />
+            <SettingsRow label="Phone" value={profile.parentPhone || "Not set"} onClick={() => open("loved")} />
             <SettingsRow label="Called" value={profile.parentCallName} onClick={() => open("call")} />
             <SettingsRow label="Relationship" value={labelOf(RELATIONSHIPS, profile.relationship)} onClick={() => open("relationship")} />
             <SettingsRow

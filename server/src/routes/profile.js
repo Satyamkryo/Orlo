@@ -28,6 +28,14 @@ function nonEmptyString(v) {
   return typeof v === "string" && v.trim().length > 0;
 }
 
+// The loved one's phone is optional. Like childPhone it is a string, but when given it must
+// look like a number, because the family's "Call" button dials it. Returns the compact number or null.
+export function cleanPhone(v) {
+  if (typeof v !== "string") return null;
+  const compact = v.replace(/[\s()-]/g, "");
+  return /^\+?\d{6,15}$/.test(compact) ? compact : null;
+}
+
 export function validateProfile(body) {
   if (!body || typeof body !== "object") return "Profile must be an object.";
   if (!nonEmptyString(body.parentName)) return "parentName must be a non-empty string.";
@@ -52,6 +60,9 @@ export function validateProfile(body) {
       return `medicines[${i}].dose must be a string.`;
     }
   }
+  if (body.parentPhone != null && body.parentPhone !== "" && !cleanPhone(body.parentPhone)) {
+    return "parentPhone must be a phone number (digits, optional +) or empty.";
+  }
   if (body.relationship != null && !RELATIONSHIPS.includes(body.relationship)) {
     return `relationship must be one of: ${RELATIONSHIPS.join(", ")}.`;
   }
@@ -69,6 +80,7 @@ export function normalizeProfile(body) {
     parentCallName: body.parentCallName.trim(),
     childName: body.childName.trim(),
     childPhone: body.childPhone.trim(),
+    parentPhone: cleanPhone(body.parentPhone),
     relationship: body.relationship || null,
     situations: [...new Set(body.situations || [])],
     // Absent means "derive from medicines" (the client does that).

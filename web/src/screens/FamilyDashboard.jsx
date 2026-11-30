@@ -130,7 +130,7 @@ export default function FamilyDashboard({ embedded }) {
         {alerts.length === 0 ? (
           <p className="m-0 text-base text-ink-muted">Nothing unusual this week.</p>
         ) : (
-          alerts.map((a, n) => <AlertCard key={a.id} alert={a} parentName={name} i={n + 2} />)
+          alerts.map((a, n) => <AlertCard key={a.id} alert={a} parentName={name} parentPhone={profile.parentPhone} i={n + 2} />)
         )}
         {moreAlerts.length > 0 && (
           <>
@@ -142,7 +142,7 @@ export default function FamilyDashboard({ embedded }) {
             >
               {showMore ? "Show fewer" : `Show ${moreAlerts.length} more`}
             </button>
-            {showMore && moreAlerts.map((a, n) => <AlertCard key={a.id} alert={a} parentName={name} i={n + 2} />)}
+            {showMore && moreAlerts.map((a, n) => <AlertCard key={a.id} alert={a} parentName={name} parentPhone={profile.parentPhone} i={n + 2} />)}
           </>
         )}
       </section>

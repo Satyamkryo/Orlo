@@ -36,6 +36,7 @@ export function migrateProfile(profile) {
   if (!profile || typeof profile !== "object") return profile;
   const next = { ...profile };
   if (!RELATIONSHIPS.includes(next.relationship)) next.relationship = null;
+  next.parentPhone = typeof next.parentPhone === "string" && next.parentPhone.trim() ? next.parentPhone.trim() : null;
   next.situations = Array.isArray(next.situations) ? next.situations.filter((s) => SITUATIONS.includes(s)) : [];
   return next;
 }

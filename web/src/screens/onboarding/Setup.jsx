@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { getProfile, updateProfile } from "../../api.js";
 import { emit, EVENTS } from "../../lib/events.js";
 import { remindersOf, withReminders } from "../../lib/reminders.js";
+import { phoneOk } from "../../lib/profileOptions.js";
 import OnbScreen from "../../components/onb/OnbScreen.jsx";
 import ReminderList from "../../components/ReminderList.jsx";
 import {
@@ -16,6 +17,7 @@ const BLANK = {
   parentCallName: "",
   childName: "",
   childPhone: "",
+  parentPhone: "",
   relationship: null,
   situations: [],
   language: "hi-IN",
@@ -28,7 +30,7 @@ const filled = (v) => typeof v === "string" && v.trim().length > 0;
 // The setup questions, one per screen (spec 3.12). `valid` gates the button.
 const STEPS = [
   { id: "name", title: () => "What's your name?", Body: NameStep, valid: (f) => filled(f.childName) },
-  { id: "loved", title: () => "Who will Orlo talk to?", Body: LovedStep, valid: (f) => filled(f.parentName) },
+  { id: "loved", title: () => "Who will Orlo talk to?", Body: LovedStep, valid: (f) => filled(f.parentName) && phoneOk(f.parentPhone) },
   {
     id: "call",
     title: () => "What should Orlo call them?",
@@ -114,7 +116,7 @@ export default function Setup({ phone }) {
     setError(null);
     try {
       const profile = withReminders(
-        { ...form, childPhone: phone || form.childPhone || "+910000000000", parentName: form.parentName.trim(), parentCallName: form.parentCallName.trim(), childName: form.childName.trim() },
+        { ...form, childPhone: phone || form.childPhone || "+910000000000", parentName: form.parentName.trim(), parentPhone: (form.parentPhone || "").trim() || null, parentCallName: form.parentCallName.trim(), childName: form.childName.trim() },
         reminders
       );
       await updateProfile(profile);

@@ -77,6 +77,7 @@ describe("family read APIs", () => {
     // No reminders sent: one is built per medicine, tracked from today.
     expect(await res.json()).toEqual({
       ...next,
+      parentPhone: null,
       relationship: null,
       situations: [],
       reminders: [expect.objectContaining({ id: "med_m1", type: "medicine", label: "BP tablet", times: ["07:30"], medicineId: "m1", since: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) })],

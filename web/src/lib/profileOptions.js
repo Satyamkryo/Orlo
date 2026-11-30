@@ -31,3 +31,11 @@ export const SITUATIONS = [
   ["pregnancy", "Pregnancy"],
   ["other", "Something else"],
 ];
+
+// The loved one's phone is optional. Empty is fine; otherwise digits with an optional +
+// (spaces, dashes and brackets allowed). Matches the server (routes/profile.js).
+export function phoneOk(value) {
+  const v = String(value || "").trim();
+  if (!v) return true;
+  return /^\+?\d{6,15}$/.test(v.replace(/[\s()-]/g, ""));
+}

@@ -66,3 +66,31 @@ describe("relationship and situations", () => {
     expect(migrateProfile(null)).toBeNull();
   });
 });
+
+describe("the loved one's phone number", () => {
+  it("is optional, compacted when given, and null when empty", async () => {
+    let r = await put({ ...defaultProfile(), parentPhone: "+91 98765-43210" });
+    expect(r.status).toBe(200);
+    expect(r.body.parentPhone).toBe("+919876543210");
+    r = await put({ ...defaultProfile(), parentPhone: "" });
+    expect(r.body.parentPhone).toBeNull();
+    const { parentPhone, ...without } = defaultProfile();
+    r = await put(without);
+    expect(r.status).toBe(200);
+    expect(r.body.parentPhone).toBeNull();
+  });
+
+  it("rejects something that is not a number", async () => {
+    expect((await put({ ...defaultProfile(), parentPhone: "call me" })).status).toBe(400);
+    expect((await put({ ...defaultProfile(), parentPhone: "123" })).status).toBe(400);
+    expect((await put({ ...defaultProfile(), parentPhone: 9876543210 })).status).toBe(400);
+  });
+
+  it("is null on old profiles", async () => {
+    const { parentPhone, ...old } = defaultProfile();
+    await writeDbAtomic({ ...buildEmptyDb(), profile: old });
+    expect((await (await fetch(`${base}/api/profile`)).json()).parentPhone).toBeNull();
+    expect(migrateProfile({ parentPhone: "  " }).parentPhone).toBeNull();
+    expect(migrateProfile({}).parentPhone).toBeNull();
+  });
+});

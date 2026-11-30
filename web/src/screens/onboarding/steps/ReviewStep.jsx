@@ -15,6 +15,7 @@ export default function ReviewStep({ form, reminders, onEdit }) {
   const rows = [
     ["name", "Your name", form.childName],
     ["loved", "Their name", form.parentName],
+    ["loved", "Their phone", form.parentPhone && form.parentPhone.trim() ? form.parentPhone.trim() : "Not set"],
     ["call", "Called", form.parentCallName],
     ["relationship", "Relationship", labelOf(RELATIONSHIPS, form.relationship) || "Not set"],
     [
@@ -33,7 +34,7 @@ export default function ReviewStep({ form, reminders, onEdit }) {
   return (
     <ul className="m-0 flex list-none flex-col divide-y divide-border rounded-card border border-border bg-surface p-0 shadow-sm">
       {rows.map(([id, label, value]) => (
-        <li key={id} className="flex items-center gap-3 px-4 py-3">
+        <li key={label} className="flex items-center gap-3 px-4 py-3">
           <div className="min-w-0 flex-1">
             <p className="m-0 text-sm text-ink-muted">{label}</p>
             <p className="m-0 truncate text-base font-semibold" lang={id === "language" ? form.language : undefined}>
