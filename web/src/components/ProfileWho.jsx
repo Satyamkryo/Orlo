@@ -1,3 +1,4 @@
+import { phoneInput } from "../lib/phoneInput.js";
 import { CALL_NAMES, RELATIONSHIPS, SITUATIONS } from "../lib/profileOptions.js";
 
 const inputCls =
@@ -65,7 +66,7 @@ export default function ProfileWho({ form, set }) {
       </div>
       <div>
         <label className={labelCls} htmlFor="childPhone">Your phone</label>
-        <input id="childPhone" className={inputCls} value={form.childPhone} onChange={(e) => set("childPhone", e.target.value)} required />
+        <input id="childPhone" className={inputCls} type="tel" inputMode="tel" autoComplete="tel" maxLength={16} value={form.childPhone} onChange={(e) => set("childPhone", phoneInput(e.target.value))} required />
       </div>
     </>
   );

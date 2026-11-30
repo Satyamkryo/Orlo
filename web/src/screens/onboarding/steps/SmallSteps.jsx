@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { CALL_NAMES, RELATIONSHIPS, SITUATIONS, phoneOk } from "../../../lib/profileOptions.js";
 import { Chip, TextField } from "../../../components/onb/fields.jsx";
+import { phoneInput } from "../../../lib/phoneInput.js";
 
 // The small question screens of the setup wizard. Each returns the content
 // and a `valid` flag through the shared `STEPS` table in Setup.jsx.
@@ -23,9 +24,9 @@ export function LovedStep({ form, set }) {
         type="tel"
         inputMode="tel"
         autoComplete="off"
-        maxLength={20}
+        maxLength={16}
         value={form.parentPhone || ""}
-        onChange={(e) => set("parentPhone", e.target.value)}
+        onChange={(e) => set("parentPhone", phoneInput(e.target.value))}
         placeholder="e.g. +91 98765 43210"
         aria-invalid={bad}
         helper={bad ? "Use digits, with an optional + at the start." : "Used for the Call button when something worries Orlo. Stays private."}
