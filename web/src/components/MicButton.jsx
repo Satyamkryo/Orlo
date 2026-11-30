@@ -4,7 +4,7 @@ import Owl from "./Owl.jsx";
 import { useMicLevel } from "../speech/useMicLevel.js";
 import { buzz } from "../lib/haptics.js";
 
-// Orli the owl is the talk button (one tap target, no separate mic button).
+// The owl is the talk button (one tap target, no separate mic button).
 // Mic states (spec 3.6): idle, orlo-speaking, listening, processing, retry,
 // done, disabled. Each maps to a mascot pose and an outer ring:
 //   listening: mustard ring that follows the mic level (transform only)
@@ -48,13 +48,13 @@ export default function MicButton({ micState, onTap, label, micBlocked = false, 
           aria-hidden
           style={listening ? { transform: "scale(calc(1 + var(--level, 0) * 0.15))" } : undefined}
           className={`pointer-events-none absolute -inset-[7%] rounded-full border-[5px] border-accent ${
-            listening ? "bg-accent/10 will-change-transform" : "orli-wave bg-accent/15"
+            listening ? "bg-accent/10 will-change-transform" : "orlo-wave bg-accent/15"
           }`}
         />
       )}
       <Owl
         pose={pose}
-        className={`relative h-full w-full ${micState === "idle" ? "orli-breathe" : ""}`}
+        className={`relative h-full w-full ${micState === "idle" ? "orlo-breathe" : ""}`}
       />
       {showMic && (
         <span

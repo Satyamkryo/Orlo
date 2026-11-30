@@ -24,7 +24,7 @@ export default {
         "danger-soft": "rgba(220, 66, 69, 0.1)",
         info: "#3F6FD5",
         "info-soft": "rgba(63, 111, 213, 0.1)",
-        // Brand palette for the showcase landing page (Orli the owl).
+        // Brand palette for the showcase landing page (the owl).
         peach: "#F4D6B1",
         navy: "#1C1C61",
         cream: "#FBF5E2",

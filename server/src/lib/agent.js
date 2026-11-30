@@ -1,7 +1,7 @@
 // The agent conversation (spec 2.23). Not pure: calls Sarvam chat.
 //
 // Two model calls, both counted against the daily cap (usage.js):
-//   1. planOpening() at check-in start (runs while Orli says hello):
+//   1. planOpening() at check-in start (runs while Orlo says hello):
 //      today's opening line + one phrased question per agenda item.
 //      Budget 2.5 s; on failure returns null and the client uses bank lines.
 //   2. turnReply() after each answer: strict JSON

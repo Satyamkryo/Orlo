@@ -31,7 +31,7 @@ export async function getPlan(timeoutMs = 1500) {
 }
 
 // Reminders that are due right now (GET /api/reminders/due) and the answer to one (spec 2.22).
-// The agent conversation (spec 2.23). getAgentPlan runs while Orli says hello
+// The agent conversation (spec 2.23). getAgentPlan runs while Orlo says hello
 // (the server budgets 2.5 s); getAgentTurn runs after each answer (2 s).
 // Either may return the safe fallback: the check-in then uses bank lines.
 export async function getAgentPlan(timeoutMs = 4000) {

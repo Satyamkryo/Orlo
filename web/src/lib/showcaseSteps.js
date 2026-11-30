@@ -1,7 +1,7 @@
 // What each phone says at each step. The family phone follows the whole story
 // (1 set up, 2 share the code, 3 wait for the first talk, 4 see the update), so it
 // shows step 4 only once today's first check-in is saved. The loved one's phone has
-// two steps: 2 (enter the code, then talk) and 3 (tap Orli and talk); before setup
+// two steps: 2 (enter the code, then talk) and 3 (tap Orlo and talk); before setup
 // it shows step 2 as the next thing to come.
 export const HINTS = {
   left: {

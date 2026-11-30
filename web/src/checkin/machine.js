@@ -80,7 +80,7 @@ export function initialState() {
     medicalAsked: false,
     saveError: null,
     // Agent conversation (spec 2.23). Null = today's fixed flow. When set, the
-    // hook fetches Orli's lines from /api/agent/* and each AGENT_RESULT moves
+    // hook fetches Orlo's lines from /api/agent/* and each AGENT_RESULT moves
     // the check-in; covered tracks the agenda ids already settled.
     agent: null,
     covered: [],

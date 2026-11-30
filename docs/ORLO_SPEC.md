@@ -154,7 +154,7 @@ Round 3 keeps everything in 1.5 and adds the items below. **Build them in this o
 | R2 | P0 | Female voice only, in every language and provider | 1.14 |
 | R3 | P0 | Analysis engine: sentiment, emotion, speaking-style ("tone of words") and behaviour signals per check-in, compared with the person's own baseline | 1.15, 2.18–2.20 |
 | R4 | P0 | Adaptive questions: a reviewed question bank, and a daily plan of 5–7 questions chosen from it | 1.16, 2.21 |
-| R5 | P0 | Reminders for anything (medicine, water, meals, walk, sugar/BP check, appointment, call someone, custom), spoken by Orli when due while the app is open, with Done / Later | 1.17, 2.22 |
+| R5 | P0 | Reminders for anything (medicine, water, meals, walk, sugar/BP check, appointment, call someone, custom), spoken by Orlo when due while the app is open, with Done / Later | 1.17, 2.22 |
 | R6 | P0 | New family alerts and a "How {parent} sounded" card, all with evidence | 1.18 |
 | R7 | P1 | Background web push for reminders when the app is closed (optional VAPID keys; no keys → in-app only) | 1.17 |
 | R8 | P1 | Weekly note for the family, written by `sarvam-105b` from the week's signals | 1.18 |
@@ -277,7 +277,7 @@ The family adds reminders in Settings. Medicines become reminders of type `medic
 | `days` | Days of week (default every day); `appointment` uses one `date` instead |
 | `note` | Optional extra spoken line, e.g. "after food" |
 
-**P0, in the app (no push):** when the loved one's app is open and a reminder comes due, Orlo plays the chime and Orli says it in their language: "{parent}, it's time for your {label}." Big ✅ **Done** and **Later** buttons (Later = 15 min, at most 3 times). Voice works too ("done", "later", "ho gaya", "baad mein"). The app checks every 30 s; a reminder due while the app was closed is asked about in the next check-in (1.16 step 2).
+**P0, in the app (no push):** when the loved one's app is open and a reminder comes due, Orlo plays the chime and says it in their language: "{parent}, it's time for your {label}." Big ✅ **Done** and **Later** buttons (Later = 15 min, at most 3 times). Voice works too ("done", "later", "ho gaya", "baad mein"). The app checks every 30 s; a reminder due while the app was closed is asked about in the next check-in (1.16 step 2).
 
 Each reminder occurrence is logged: `done_on_time` (within 30 min), `done_late`, `missed` (not done within 2 h), `snoozed` count. Missed and late reminders feed the *Reminders* theme ("BP tablet missed 2 days in a row", "Evening walk skipped on 4 of the last 7 days").
 
@@ -890,7 +890,7 @@ Missing fields on old data are `null`. Migration on startup: `reminders` is buil
 
 - `PUT /api/profile` validates `reminders` (types from 1.17, `HH:MM`, unique ids, ≤ 20 reminders).
 - `GET /api/reminders/due?since=<ISO>` → `{ due: [{ reminderId, time, label, type }] }` for the loved one's app; `POST /api/reminders/:id/ack` `{ date, time, status: "done" | "later" }` writes the log. `lib/reminders.js` (pure) computes due occurrences and final statuses (`missed` after 2 h).
-- Loved one's app: `useReminders` hook polls `due` every 30 s while visible, shows `ReminderPrompt` (Orli + spoken line + ✅ Done / Later, ≥ 72 px targets), and pauses while a check-in is running.
+- Loved one's app: `useReminders` hook polls `due` every 30 s while visible, shows `ReminderPrompt` (Orlo + spoken line + ✅ Done / Later, ≥ 72 px targets), and pauses while a check-in is running.
 - P1 push: `web/public/sw.js`, `POST /api/push/subscribe`, server sends via `web-push` (new dependency, only for R7) when VAPID keys are set.
 
 ## 2.23 Agent conversation
@@ -903,7 +903,7 @@ must be covered and handles every safety case.
 
 **Persona** (`server/src/lib/agentPrompt.js`, system prompt):
 
-> "You are Orli, a caring companion the family set up to check in with
+> "You are Orlo, a caring companion the family set up to check in with
 > {callName} every day. You are warm, patient and brief (one or two short
 > sentences, max ~25 words), you speak {language} simply, and you use
 > {callName}. You are NOT a doctor, nurse or health worker and never give
@@ -925,7 +925,7 @@ and `covered: [id]`.
 
 **Two model calls** (`server/src/lib/agent.js`, routes in `server/src/routes/agent.js`):
 
-1. `POST /api/agent/plan` at check-in start (runs while Orli says hello):
+1. `POST /api/agent/plan` at check-in start (runs while Orlo says hello):
    input agenda + last 7 days' topics + notable recent facts; output today's
    opening line + one phrased question per agenda item, in the loved one's
    language. Budget 2.5 s; on failure uses the bank lines.
@@ -948,7 +948,7 @@ asking for money/KYC") flag `scam`. Per kind:
 
 - `medical_question` → never answer; "That's a good question for your doctor,
   {callName}. I'll tell {child} you asked." Saved to `record.askedQuestions`.
-- `small_talk` about Orli → short honest warm answer, back to the agenda.
+- `small_talk` about Orlo → short honest warm answer, back to the agenda.
 - `live_facts` (weather, news, scores) → "I can't check that. {child} can tell
   you." No guessing.
 - `request` (call someone, set a reminder, order something) → Call: shows the
@@ -1128,12 +1128,12 @@ Minimum text size anywhere: 14 px. Parent screens: minimum 24 px.
 ## 3.6 Components
 
 **MicButton** (parent)
-- Orli the owl is the button: one tap target, no separate mic button. Size `min(64cqw, 260px)` (container units, never `vw`). A small round mic badge (`primary`) sits on the owl's lower right so it reads as tappable; when the mic is blocked it shows a muted mic-off badge.
+- The owl is the button: one tap target, no separate mic button. Size `min(64cqw, 260px)` (container units, never `vw`). A small round mic badge (`primary`) sits on the owl's lower right so it reads as tappable; when the mic is blocked it shows a muted mic-off badge.
 - States map to `Owl` poses (`pose` prop):
 
 | State | Look | Caption hint |
 |---|---|---|
-| idle | Idle pose, slow breathing scale 1.00 ↔ 1.035 (off under `prefers-reduced-motion`) | `tap_to_talk` ("Tap Orli to talk") |
+| idle | Idle pose, slow breathing scale 1.00 ↔ 1.035 (off under `prefers-reduced-motion`) | `tap_to_talk` ("Tap Orlo to talk") |
 | orlo-speaking | Speaking pose: marigold glow circle, beak open | Orlo's line |
 | listening | Listening pose: tufts up, pupils up | "Listening…" |
 | processing | Idle pose with a small spinner badge | "One moment…" |
@@ -1147,7 +1147,7 @@ Minimum text size anywhere: 14 px. Parent screens: minimum 24 px.
 
 **YesNoButtons**: two full-width stacked buttons, 88 px tall. ✅ "Yes" on `success`, ❌ "No" on `danger`, icon + word in the parent's language. Space between them: 16 px.
 
-**UrgentBanner** (replaces the owl as soon as an urgent word is heard, while Orlo says the urgent line): a small Orli above, then a full-width **Call {child}** button (`danger` fill, phone icon, 96 px tall, `tel:` link to the family phone, placeholder `+910000000000`), then a smaller secondary "I'm okay, continue" button. Both labels come from `lines.js` (`call_child`, `continue_ok`). There is no emergency button on the idle screen.
+**UrgentBanner** (replaces the owl as soon as an urgent word is heard, while Orlo says the urgent line): a small owl above, then a full-width **Call {child}** button (`danger` fill, phone icon, 96 px tall, `tel:` link to the family phone, placeholder `+910000000000`), then a smaller secondary "I'm okay, continue" button. Both labels come from `lines.js` (`call_child`, `continue_ok`). There is no emergency button on the idle screen.
 
 **AlertCard** (family): `surface` card with a 4 px left bar in the severity colour, an icon (`AlertTriangle` urgent, `AlertCircle` warning, `Info` info), a title (`body` 600), a detail line, and an evidence line (`small`, `ink-muted`): "Based on 5 of the last 7 check-ins".
 

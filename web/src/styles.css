@@ -55,8 +55,8 @@ body,
   container-type: inline-size;
 }
 
-/* Orli on the Talk screen breathes slowly while idle. */
-@keyframes orli-breathe {
+/* Orlo on the Talk screen breathes slowly while idle. */
+@keyframes orlo-breathe {
   0%,
   100% {
     transform: scale(1);
@@ -66,13 +66,13 @@ body,
   }
 }
 
-.orli-breathe {
-  animation: orli-breathe 4.5s ease-in-out infinite;
+.orlo-breathe {
+  animation: orlo-breathe 4.5s ease-in-out infinite;
   transform-origin: 50% 85%;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .orli-breathe {
+  .orlo-breathe {
     animation: none;
   }
 }
@@ -216,14 +216,14 @@ body,
     animation: none;
   }
 }
-/* Orli's ring while Orlo speaks: a gentle synthetic wave (transform only). */
-@keyframes orli-wave {
+/* Orlo's ring while Orlo speaks: a gentle synthetic wave (transform only). */
+@keyframes orlo-wave {
   0%, 100% { transform: scale(1); }
   50% { transform: scale(1.06); }
 }
-.orli-wave { animation: orli-wave 1.6s ease-in-out infinite; }
+.orlo-wave { animation: orlo-wave 1.6s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) {
-  .orli-wave { animation: none; }
+  .orlo-wave { animation: none; }
 }
 /* History: a small waveform on the card that is playing. */
 @keyframes wave-bar {

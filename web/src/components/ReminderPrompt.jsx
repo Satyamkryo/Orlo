@@ -10,7 +10,7 @@ import { buzz } from "../lib/haptics.js";
 import Owl from "./Owl.jsx";
 import { ReminderIcon } from "./ReminderList.jsx";
 
-// Full-screen card over the Talk screen when a reminder is due: Orli speaks
+// Full-screen card over the Talk screen when a reminder is due: Orlo speaks
 // the line (chime first), big Done and Later buttons, and a voice answer works
 // too. Rendered inside the phone screen when there is one.
 export default function ReminderPrompt({ prompt, lines, lang, parent, onDone, onLater }) {

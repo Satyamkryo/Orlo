@@ -8,7 +8,7 @@ Instructions for AI coding agents (and humans) working on this repo.
 
 ## 1. Project in one paragraph
 
-Orlo is a voice-first, mobile-first web app (PWA) for **anyone going through something** (old age, a long illness, recovery, memory changes, living alone) and the family who loves them. The loved one taps Orli the owl and answers a short daily check-in by voice in their own Indian language, in a woman's voice. Orlo asks questions chosen from a reviewed bank, reminds them of anything the family sets (medicine, water, walks, appointments…), and analyses what they say, how they say it in words and timing, and what they do, against their own normal. The family sees a daily summary and evidence-backed alerts ("sounded low on 3 of the last 5 check-ins"). It is a **prototype**: one core flow that works end to end.
+Orlo is a voice-first, mobile-first web app (PWA) for **anyone going through something** (old age, a long illness, recovery, memory changes, living alone) and the family who loves them. The loved one taps the owl, and answers a short daily check-in by voice in their own Indian language, in a woman's voice. Orlo asks questions chosen from a reviewed bank, reminds them of anything the family sets (medicine, water, walks, appointments…), and analyses what they say, how they say it in words and timing, and what they do, against their own normal. The family sees a daily summary and evidence-backed alerts ("sounded low on 3 of the last 5 check-ins"). It is a **prototype**: one core flow that works end to end.
 
 **Naming:** in code, `parent*` / `/parent` / `{parent}` mean the loved one and `child*` / `{child}` mean the family member (spec 1.3). Keep those names in code; new user-facing copy says "loved one" / "family".
 
@@ -185,7 +185,7 @@ Don't start a milestone until the previous one runs in Docker.
 - [x] No alert, line or summary names a disease
 
 **Round 3 follow-ups (other sessions; not verified here)**
-- [ ] Agent conversation (spec 2.23): with a key Orli talks through the day's agenda and reacts; without one it uses the bank lines
+- [ ] Agent conversation (spec 2.23): with a key Orlo talks through the day's agenda and reacts; without one it uses the bank lines
 - [ ] Family notifications (spec 2.24): "Ring my phone for alerts" rings family phones for urgent/safety/scam alerts, the daily update and the weekly note
 - [ ] Reminder questions (spec 2.25): each reminder gets kind generated questions with template fallback; Settings can refresh them
 - [ ] Weekly note (spec 1.18 R8): "This week" card with Refresh; the Sunday push reads the same stored note

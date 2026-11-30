@@ -158,7 +158,7 @@ export function useCheckin(profile) {
       // Config unreachable: stay on browser speech.
     }
     startProviderRef.current = providerRef.current.name;
-    // The agent's phrasing runs while Orli says hello (2.5 s budget on the
+    // The agent's phrasing runs while Orlo says hello (2.5 s budget on the
     // server); any failure falls back to the bank lines below.
     const agentPromise = sarvam ? getAgentPlan().catch(() => null) : Promise.resolve(null);
     const provider = providerRef.current;
@@ -176,7 +176,7 @@ export function useCheckin(profile) {
     startedAtRef.current = new Date().toISOString();
     const [planned, agentPlan] = await Promise.all([planPromise, agentPromise]);
     const fromPlan = planned && Array.isArray(planned.plan) ? questionsFromPlan(planned.plan, profile) : [];
-    // Agent mode: the same questions, in agenda order, with Orli's phrasing.
+    // Agent mode: the same questions, in agenda order, with Orlo's phrasing.
     let agentQs = [];
     if (agentPlan && Array.isArray(agentPlan.agenda) && agentPlan.agenda.length > 0) {
       const sayById = agentPlan.questions && typeof agentPlan.questions === "object" ? agentPlan.questions : {};
@@ -211,7 +211,7 @@ export function useCheckin(profile) {
   // Speak Orlo's line, then move on. Sarvam TTS failures fall back silently.
   useEffect(() => {
     if (state.phase !== "speak" || !state.say) return;
-    // Agent mode speaks Orli's phrasing as-is; otherwise the bank line.
+    // Agent mode speaks Orlo's phrasing as-is; otherwise the bank line.
     const text = state.say.text || lineText(state.say.line);
     setCaption(text);
     setInterim("");
@@ -291,7 +291,7 @@ export function useCheckin(profile) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.phase, typedMode, lang, listenRetry]);
 
-  // Agent mode: after each answer, ask /api/agent/turn what Orli says next.
+  // Agent mode: after each answer, ask /api/agent/turn what Orlo says next.
   // Any failure falls back to the planned question (AGENT_FAIL): no visible
   // delay, no error on screen.
   useEffect(() => {

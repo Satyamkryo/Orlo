@@ -6,7 +6,7 @@ import { buzz } from "../lib/haptics.js";
 // Placeholder used when the family phone number is not set (never a real number).
 const PLACEHOLDER_PHONE = "+910000000000";
 
-// Urgent screen (calm, no flashing): a small Orli, the banner "Telling {child}
+// Urgent screen (calm, no flashing): a small owl, the banner "Telling {child}
 // now", a full-width red Call button (the owl's place is taken by the call),
 // then a smaller "I'm okay, continue". The screen tint is set by the Talk
 // screen. Shown the moment an urgent word is heard.

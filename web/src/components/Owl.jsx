@@ -1,8 +1,8 @@
-// Orli the owl, Orlo's mascot. "navy" is the default on light backgrounds;
+// The owl, Orlo's mascot. "navy" is the default on light backgrounds;
 // "cream" is the inverted version for the dark footer. Colours come from the
 // Tailwind tokens via fill-* classes so there are no raw hex values here.
 //
-// `pose` picks the mascot state (shapes follow the Orli mascot sheet):
+// `pose` picks the mascot state (shapes follow the Orlo mascot sheet):
 //   idle       calm, eyes straight ahead
 //   listening  tufts up, pupils looking up
 //   speaking   marigold glow behind, beak open

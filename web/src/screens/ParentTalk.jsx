@@ -15,7 +15,7 @@ import YesNoButtons from "../components/YesNoButtons.jsx";
 import UrgentBanner from "../components/UrgentBanner.jsx";
 import ReminderPrompt from "../components/ReminderPrompt.jsx";
 
-// Talk screen (spec 3.6): Orli is the button. The state machine decides what
+// Talk screen (spec 3.6): Orlo is the button. The state machine decides what
 // is on screen; this file only maps it to a look.
 const focus = "focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-bg";
 
