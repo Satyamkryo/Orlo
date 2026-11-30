@@ -1,12 +1,19 @@
 import { describe, it, expect } from "vitest";
-import { activeStep, phoneChip } from "../../web/src/lib/showcaseSteps.js";
+import { activeStep, phoneChip, phoneLabel } from "../../web/src/lib/showcaseSteps.js";
 
 const chips = (state, hasToday) => {
   const step = activeStep(state, hasToday);
-  return { step, left: phoneChip("left", step), right: phoneChip("right", step) };
+  return { step, left: phoneChip("family", step), right: phoneChip("loved", step) };
 };
 
 describe("showcase step chips", () => {
+  it("before a phone picks a role it is neutral", () => {
+    expect(phoneLabel(null, 1)).toBe("Phone 1");
+    expect(phoneLabel("family", 1)).toBe("Family app");
+    expect(phoneLabel("loved", 2)).toBe("Loved one's app");
+    expect(phoneChip(null, 1)).toEqual({ hint: "Tap Get started, then choose whose phone this is", active: true });
+  });
+
   it("before setup: the family phone is on step 1", () => {
     const c = chips({ onboarded: false, linked: false }, false);
     expect(c.left).toEqual({ hint: "Step 1 \u00b7 Set up as the family member", active: true });

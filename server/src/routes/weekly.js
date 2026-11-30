@@ -30,6 +30,11 @@ weeklyRouter.get("/weekly", async (req, res) => {
     const checkins = Array.isArray(db.checkins) ? db.checkins : [];
     const reminderLog = db.reminderLog || [];
     const input = buildWeeklyInput({ profile, checkins, reminderLog, now: new Date() });
+    // No talks in the last 7 days: nothing to write about, so no note (the
+    // dashboard hides the card). Never invent a week that did not happen.
+    if (!input.checkinDays) {
+      return res.json({ week: input.week, note: null, by: null, cached: false, at: null });
+    }
     const cached = (db.weeklyNotes || {})[input.week];
     if (cached && req.query.refresh !== "1") {
       return res.json({ week: input.week, note: cached.text, by: cached.by, cached: true, at: cached.at });

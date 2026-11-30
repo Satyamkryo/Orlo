@@ -30,7 +30,8 @@ export default function WeekCard({ name }) {
     }
   }
 
-  if (!weekly) return null;
+  // No talks this week yet: the server sends no note, so there is no card.
+  if (!weekly || !weekly.note) return null;
   return (
     <Card i={2} className="p-4" aria-label="This week">
       <div className="flex items-start justify-between gap-3">

@@ -14,7 +14,7 @@ const {
   validateNote,
 } = await import("../src/lib/weekly.js");
 const { createApp } = await import("../src/index.js");
-const { writeDbAtomic } = await import("../src/lib/store.js");
+const { writeDbAtomic, updateDb } = await import("../src/lib/store.js");
 
 function sentencesOf(t) {
   return String(t).split(/(?<=[.!?।])\s+/).map((s) => s.trim()).filter(Boolean);
@@ -134,7 +134,19 @@ describe("GET /api/weekly", () => {
     return { status: res.status, body: await res.json() };
   };
 
+  it("writes no note when there were no check-ins in the last 7 days", async () => {
+    const empty = await get();
+    expect(empty.status).toBe(200);
+    expect(empty.body.note).toBeNull();
+  });
+
   it("returns a rules note with no key, then serves it from cache", async () => {
+    // The note covers the 7 days before today, so yesterday counts.
+    const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date(Date.now() - 86400000));
+    await updateDb((db) => ({
+      ...db,
+      checkins: [{ id: "c1", date: today, startedAt: `${today}T08:00:00+05:30`, completedAt: `${today}T08:02:00+05:30`, language: "en-IN", signals: { mood: 3 }, answers: [] }],
+    }));
     const first = await get();
     expect(first.status).toBe(200);
     expect(first.body.week).toMatch(/^\d{4}-W\d{2}$/);
