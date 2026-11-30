@@ -191,7 +191,7 @@ Don't start a milestone until the previous one runs in Docker.
 - [ ] Weekly note (spec 1.18 R8): "This week" card with Refresh; the Sunday push reads the same stored note
 
 **Quality**
-- [ ] `npm test` passes in `server/` (not yet: 511 passed, 1 pre-existing failure in `api.test.js` from another session's `familyUpdateTime` change)
+- [x] `npm test` passes in `server/` (512 passed, 1 skipped live-Prism test)
 - [x] Parent screens: text ≥ 24 px, targets ≥ 72 px, works at 360 px wide (verified: `parentTargets.test.js` 8 passed; History replay uses 24 px text and 72 px buttons; 360 px checked in headless Chrome)
 - [x] `prefers-reduced-motion` respected (verified: `styles.css` disables breathing, waves, reveals and transitions; mic level and scroll helpers check it too)
 - [x] No console errors on any screen (verified: 0 errors on showcase, History and day detail in headless Chrome)
