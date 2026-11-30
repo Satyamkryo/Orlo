@@ -26,7 +26,7 @@ const keyCls = `flex min-h-[72px] flex-col items-center justify-center rounded-[
 export default function NumberPad({ onDigit, onBackspace, disabled, deleteLabel = "Delete" }) {
   return (
     <div
-      className="keypad-rise sticky -bottom-8 z-10 -mx-4 -mb-8 mt-auto grid select-none grid-cols-3 gap-x-[6px] gap-y-[10px] rounded-t-[24px] border-t border-white/60 bg-keypad-tray px-[8px] pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-[10px] backdrop-blur-2xl backdrop-saturate-150"
+      className="keypad-rise sticky -bottom-8 z-10 -mx-4 -mb-8 mt-auto grid select-none auto-rows-[72px] grid-cols-3 gap-x-[6px] gap-y-[10px] rounded-t-[24px] border-t border-white/60 bg-keypad-tray px-[8px] pb-[max(2.25rem,env(safe-area-inset-bottom))] pt-[44px] backdrop-blur-2xl backdrop-saturate-150"
       role="group"
       aria-label="Number pad"
     >
