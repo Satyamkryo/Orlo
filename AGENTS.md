@@ -141,35 +141,35 @@ Don't start a milestone until the previous one runs in Docker.
 ## 8. Definition of done (check every box before saying "done")
 
 **Run and repo rules**
-- [ ] Fresh clone → `docker compose up --build` → showcase page on `localhost:3000`
-- [ ] Works with **no** `.env` file; "key not set" notices instead of errors
-- [ ] `.env.example` lists every variable with empty placeholders
-- [ ] No secrets, real phone numbers or personal data in the repo
-- [ ] README explains run steps, keys (optional) and the demo flow
+- [x] Fresh clone → `docker compose up --build` → showcase page on `localhost:3000` (verified: clean clone, no `.env`, health ok, empty state, `key_not_set`)
+- [x] Works with **no** `.env` file; "key not set" notices instead of errors (verified: fresh clone has no `.env`; `/api/config` says `key_not_set`)
+- [x] `.env.example` lists every variable with empty placeholders (verified by reading it)
+- [x] No secrets, real phone numbers or personal data in the repo (verified: grep finds only the `+910000000000` placeholder; `.env` is git-ignored)
+- [x] README explains run steps, keys (optional) and the demo flow (rewritten for today's build)
 
 **Showcase and onboarding**
-- [ ] `localhost:3000` opens the showcase with two working phones
-- [ ] Full onboarding works: signup → OTP 123456 → setup → code → parent enters code → linked
-- [ ] "Skip to demo" shows the 5-alert story (Loneliness, Speaking less, pain, not going out, eating less; 4 shown + "Show 1 more") within a few seconds
+- [x] `localhost:3000` opens the showcase with two working phones (verified in headless Chrome: Family + Loved one's app, step hints)
+- [x] Full onboarding works: signup → OTP 123456 → setup → code → loved one's pad → linked (verified by `onboarding.test.js`, 8 passed)
+- [x] "Skip to demo" shows the 5-alert story (Loneliness, Speaking less, pain, not going out, eating less; 4 shown + "Show 1 more") within a few seconds (verified in headless Chrome, morning and evening)
 - [ ] A check-in on the right phone appears on the left dashboard without a page reload
-- [ ] Mic works inside the showcase in Chrome on localhost
-- [ ] Small screens show Family | Parent tabs
+- [ ] Mic works inside the showcase in Chrome on localhost (needs a live mic)
+- [x] Small screens show Family | Loved one tabs (verified at 360 px: tabs switch, phones stay mounted)
 - [ ] Sarvam cap: after the limit, the app silently uses browser speech and Settings shows the notice
 
-**Voice flow** (test in Chrome on localhost)
-- [ ] Tap mic → Orlo speaks the greeting and the medicine question
-- [ ] Spoken "yes" → confirm step → spoken "yes" → next question
-- [ ] Empty/garbled answer → noise retry line; after 2 failures → ✅/❌ buttons
-- [ ] 8 s of silence → "I am listening" + slower repeat
-- [ ] Saying "I fell" → urgent banner + Call button
-- [ ] Asking "can I take two tablets?" → doctor line, flow continues
-- [ ] Full check-in saves; it appears on the dashboard with a summary
-- [ ] Mic blocked / Firefox → clear notice + typed fallback works
+**Voice flow** (test in Chrome on localhost; all need a live mic)
+- [ ] Tap mic → Orlo speaks the greeting and the medicine question (needs a live mic)
+- [ ] Spoken "yes" → confirm step → spoken "yes" → next question (needs a live mic)
+- [ ] Empty/garbled answer → noise retry line; after 2 failures → ✅/❌ buttons (needs a live mic)
+- [ ] 8 s of silence → "I am listening" + slower repeat (needs a live mic)
+- [ ] Saying "I fell" → urgent banner + Call button (needs a live mic)
+- [ ] Asking "can I take two tablets?" → doctor line, flow continues (needs a live mic)
+- [ ] Full check-in saves; it appears on the dashboard with a summary (needs a live mic)
+- [ ] Mic blocked / Firefox → clear notice + typed fallback works (needs a live mic)
 
 **Family side**
-- [ ] "Skip to demo" shows the 5-alert story (Loneliness, Speaking less, pain repeating, not going out, eating less; 4 shown + "Show 1 more")
-- [ ] Every alert shows its evidence ("5 of the last 7 check-ins")
-- [ ] Day detail shows question/answer pairs with the English line
+- [x] "Skip to demo" shows the 5-alert story (Loneliness, Speaking less, pain repeating, not going out, eating less; 4 shown + "Show 1 more") (verified in headless Chrome; the no-check-in card stays in the top card only)
+- [x] Every alert shows its evidence ("5 of the last 7 check-ins") (verified in headless Chrome)
+- [x] Day detail shows question/answer pairs with the English line (verified in headless Chrome)
 - [ ] Settings saves and changes what Orlo says (names, language, medicines)
 
 **Round 3** (spec 1.12–1.18)
@@ -184,11 +184,17 @@ Don't start a milestone until the previous one runs in Docker.
 - [x] A reminder of a non-medicine type (e.g. walk) is spoken when due with the app open; Done/Later work by tap and voice; a missed one appears in the next check-in and in alerts
 - [x] No alert, line or summary names a disease
 
+**Round 3 follow-ups (other sessions; not verified here)**
+- [ ] Agent conversation (spec 2.23): with a key Orli talks through the day's agenda and reacts; without one it uses the bank lines
+- [ ] Family notifications (spec 2.24): "Ring my phone for alerts" rings family phones for urgent/safety/scam alerts, the daily update and the weekly note
+- [ ] Reminder questions (spec 2.25): each reminder gets kind generated questions with template fallback; Settings can refresh them
+- [ ] Weekly note (spec 1.18 R8): "This week" card with Refresh; the Sunday push reads the same stored note
+
 **Quality**
-- [ ] `npm test` passes in `server/`
-- [ ] Parent screens: text ≥ 24 px, targets ≥ 72 px, works at 360 px wide
-- [ ] `prefers-reduced-motion` respected
-- [ ] No console errors on any screen
+- [ ] `npm test` passes in `server/` (not yet: 511 passed, 1 pre-existing failure in `api.test.js` from another session's `familyUpdateTime` change)
+- [x] Parent screens: text ≥ 24 px, targets ≥ 72 px, works at 360 px wide (verified: `parentTargets.test.js` 8 passed; History replay uses 24 px text and 72 px buttons; 360 px checked in headless Chrome)
+- [x] `prefers-reduced-motion` respected (verified: `styles.css` disables breathing, waves, reveals and transitions; mic level and scroll helpers check it too)
+- [x] No console errors on any screen (verified: 0 errors on showcase, History and day detail in headless Chrome)
 
 ## 9. README must include
 

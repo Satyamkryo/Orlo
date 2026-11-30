@@ -32,24 +32,25 @@ All Sarvam calls run on the server. Keys never reach the browser, and `/api/conf
 
 ## Demo walkthrough
 
-The home page shows two phones: Family on the left and the loved one's app on the right. On small screens they become Family | Parent tabs.
+The home page shows two phones: Family on the left and the loved one's app on the right. On small screens they become Family | Loved one tabs.
 
 1. Choose one start:
-   - **Start from onboarding**: sign up as the family (OTP `123456`), set up the parent's name, language and medicines, get a link code, enter it on the Parent phone, and you are linked.
+   - **Start from onboarding**: sign up as the family (OTP `123456`), set up the loved one's name, language and medicines, get a link code, enter it on the loved one's phone, and you are linked.
    - **Skip to demo**: loads 30 days of sample data. The Family phone shows 5 alerts (Loneliness, Speaking less, pain repeating, not going out, eating less), each with its evidence (for example "4 of the last 5 check-ins"). The dashboard shows 4 at once and the fifth is behind "Show 1 more".
-2. On the Parent phone, tap the big mic button and answer Orlo's questions. Try "Yes, took it after tea", "I fell" (urgent banner and Call button), or "can I take two tablets?" (Orlo points to the doctor). If the mic is blocked or you are not in Chrome, use the small typed box.
-   Say "sometimes I want to die" to see the gentle safety line, the Call button and, on the Family phone, a red alert with the Tele-MANAS helpline (14416). In Settings add a Walk reminder a minute ahead: the loved one's phone speaks it with Done and Later buttons, and a missed one is asked about in the next check-in. On the loved one's app, tap "Ring my phone for reminders" once: from then on the phone rings with a notification (Done / Later) when a reminder is due, even when Orlo is closed. Family Settings shows whether it is on and has a "Ring now" test.
-3. Watch the Family phone: the new check-in appears without a reload. Open it to see each question and answer with the English line, and a play button when audio was saved.
+2. On the loved one's phone, tap the big mic button and answer Orlo's questions. Without a key Orlo asks the fixed bank questions; with a `SARVAM_API_KEY` Orli talks through the day's agenda (reminders due plus 2–3 caring topics), reacts briefly to answers, and falls back to the bank lines if the model fails. Try "Yes, took it after tea", "I fell" (urgent banner and Call button), or "can I take two tablets?" (Orlo points to the doctor). If the mic is blocked or you are not in Chrome, use the small typed box.
+   Say "sometimes I want to die" to see the gentle safety line, the Call button and, on the Family phone, a red alert with the Tele-MANAS helpline (14416). In Settings add a Walk reminder a minute ahead: the loved one's phone speaks it with Done and Later buttons, and a missed one is asked about in the next check-in. On the loved one's app, tap "Ring my phone for reminders" once: from then on the phone rings with a notification (Done / Later) when a reminder is due, even when Orlo is closed.
+3. Watch the Family phone: the new check-in appears without a reload. Open it to see each question and answer with the English line, a play button when audio was saved, a "How they sounded" card, and a "Questions and requests" card when they asked Orlo something. "This week" shows the weekly note with a Refresh button. In Family Settings, "Ring my phone for alerts" rings this phone for urgent, safety and scam alerts, the daily update (sent at the daily update time, default 8 PM), and the weekly note. Open the loved one's History to replay a past day: each turn plays in order with its caption ("(demo, no recording)" when there is no recording).
 
 ## Languages and known limits
 
 - All 11 languages (`en-IN`, `hi-IN`, `bn-IN`, `ta-IN`, `te-IN`, `kn-IN`, `ml-IN`, `mr-IN`, `gu-IN`, `pa-IN`, `od-IN`) have built-in lines, including every question in the bank, and work without a key. Orlo speaks in a woman's voice (Sarvam `ishita`, or a female browser voice when the device has one).
 - **Unreviewed by native speakers:** the lines and the word lists for the nine languages other than English and Hindi (feelings, speaking style, sleep, the reminder "done" / "later" words, and the safety phrases) are a first draft. The safety phrases especially need a native reviewer before real use. Prism's accuracy figures are Sarvam's own.
-- Analysis reads words and timing, not the sound of the voice. It notices change against the person's own normal, never diagnoses, and needs 7 check-ins before any pattern alert (urgent, safety and missed-reminder alerts work from the first).
+- Analysis reads words and timing, not the sound of the voice. It notices change against the person's own normal, never diagnoses, and needs 7 check-ins before any pattern alert (urgent, safety, scam and missed-reminder alerts work from the first).
+- The agent conversation needs a key; without one (or if the model fails) the check-in uses the fixed bank questions. The weekly note is written from the week's signals, alerts and reminder stats only, never raw transcripts.
 - Browser speech quality and language coverage depend on the browser and phone. Chrome or Edge is needed for browser speech recognition. Rare dialects fall back to the confirm step.
 - Mic access needs `localhost` or HTTPS. A phone demo needs an HTTPS link.
 - Answer audio is saved only when Sarvam speech is used, and only in the Docker volume.
-- Orli speaks a reminder only while the loved one's app is open. When it is closed, the phone gets a ringing notification instead (Web Push, after "Ring my phone for reminders" is tapped once). It uses the phone's notification sound, not an alarm that rings until answered. On iPhone, Web Push works only after Orlo is added to the home screen (iOS 16.4 or later). Push needs HTTPS or `localhost`. A reminder nobody answers is asked about in the next check-in.
+- Reminders ring while the loved one's app is open; when it is closed, the phone gets a ringing notification instead (Web Push, after "Ring my phone for reminders" is tapped once). Family alert, daily-update and weekly-note pushes go only to phones that tapped "Ring my phone for alerts" in Family Settings. All pushes use the phone's notification sound, not an alarm that rings until answered. On iPhone, Web Push works only after Orlo is added to the home screen (iOS 16.4 or later). Push needs HTTPS or `localhost`. A reminder nobody answers is asked about in the next check-in.
 - The sign-up OTP and link codes are mocked. There are no real accounts, SMS, WhatsApp or phone calls.
 
 ## Tech stack and folders
@@ -73,8 +74,6 @@ Local development: `cd server && npm install && npm run dev` (port 3000) and `cd
 
 Not built in this prototype:
 
-- Replaying a past day's conversation from Parent History (the list of past days is built).
-- The weekly note for the family (R8, P1).
 - Alarm-style reminders that ring until answered (needs a native app), and an automated voice call for phones without a browser.
 - Offline use. The app can be added to a home screen and has a service worker, but the worker is only for reminders and caches nothing.
-- Real accounts and SMS delivery, WhatsApp and phone-call versions, offline sync, several children per parent and a native app.
+- Real accounts and SMS delivery, WhatsApp and phone-call versions, offline sync, several family members per loved one and a native app.
