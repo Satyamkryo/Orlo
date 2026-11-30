@@ -144,11 +144,6 @@ export default function ParentLink() {
 
   return (
     <main lang={lang} className="flex min-h-full flex-col gap-4">
-      {waiting && (
-        <p role="status" className="m-0 rounded-card bg-primary-soft px-4 py-3 text-center text-2xl leading-8">
-          {lines.ui_link_waiting}
-        </p>
-      )}
       <div className="text-center">
         <h1 className="m-0 text-[28px] font-semibold leading-[36px]">{lines.ui_link_title}</h1>
         {profile && profile.childName && (
@@ -157,8 +152,8 @@ export default function ParentLink() {
       </div>
       <div className="flex flex-col gap-4 p-2">
         <Circles count={code.length} shake={shake} />
-        <p role="alert" className="m-0 min-h-[3.5rem] text-center text-2xl leading-8">
-          {wrong ? fill(lines.ui_link_wrong, vars) : ""}
+        <p role="alert" className={`m-0 min-h-[3.5rem] text-center ${wrong ? "text-2xl leading-8" : "text-base leading-6 text-ink-muted"}`}>
+          {wrong ? fill(lines.ui_link_wrong, vars) : waiting ? lines.ui_link_waiting : ""}
         </p>
       </div>
       <NumberPad onDigit={digit} onBackspace={() => setCode((c) => c.slice(0, -1))} disabled={claiming} deleteLabel="⌫" />
