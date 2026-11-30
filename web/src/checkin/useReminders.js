@@ -1,41 +1,23 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { istClock, markDone, nextPrompt, remindersOf, snoozeOccurrence } from "../lib/reminders.js";
+import { remindersOf } from "../lib/reminders.js";
 import { ackReminder, getDueReminders } from "../api.js";
 
-// In-app reminders for the loved one (spec 1.17, P0 without push): every 30 s
-// while the app is open, find the reminder that is due and not yet answered.
-// The server decides what is due and keeps the log (GET /api/reminders/due, POST
-// /api/reminders/:id/ack), so it survives a reload and shows in the family's alerts.
-// When the server cannot be reached, the same rules run here against a per-day
-// localStorage log, so a reminder is never lost.
-// `paused` holds prompts back while a check-in is running.
-const KEY = (date) => `orlo:reminders:${date}`;
-
-function readLog(date) {
-  try {
-    return JSON.parse(localStorage.getItem(KEY(date)) || "{}") || {};
-  } catch {
-    return {};
-  }
-}
-
-function writeLog(date, log) {
-  try {
-    localStorage.setItem(KEY(date), JSON.stringify(log));
-  } catch {
-    // Private mode: reminders still work for this session.
-  }
-}
+// In-app reminders for the loved one (spec 1.17, 2.22): every 30 s while the app
+// is open and visible, ask the server what is due. The server decides what is due,
+// late or missed and keeps the log (GET /api/reminders/due, POST /api/reminders/:id/ack),
+// so it survives a reload and shows in the family's dashboard and alerts.
+// `paused` holds prompts back while a check-in is running. If the server cannot be
+// reached nothing is prompted; the next poll tries again.
+const POLL_MS = 30000;
 
 export function useReminders(profile, paused) {
   const [prompt, setPrompt] = useState(null);
-  const reminders = remindersOf(profile);
-  const remindersRef = useRef(reminders);
-  remindersRef.current = reminders;
-
+  const remindersRef = useRef([]);
+  remindersRef.current = remindersOf(profile);
   const ackRef = useRef(Promise.resolve());
 
   const check = useCallback(async () => {
+    if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
     await ackRef.current;
     try {
       const { due } = await getDueReminders();
@@ -52,13 +34,9 @@ export function useReminders(profile, paused) {
           }
         : null;
       setPrompt((cur) => (cur && next && cur.key === next.key ? cur : next));
-      return;
     } catch {
-      // Server unreachable: work it out here.
+      // Keep whatever is showing; try again at the next poll.
     }
-    const clock = istClock(new Date());
-    const found = nextPrompt(remindersRef.current, clock, readLog(clock.date), Date.now());
-    setPrompt((cur) => (cur && found && cur.key === found.key ? cur : found));
   }, []);
 
   useEffect(() => {
@@ -67,26 +45,22 @@ export function useReminders(profile, paused) {
       return undefined;
     }
     check();
-    const timer = setInterval(check, 30000);
-    return () => clearInterval(timer);
+    const timer = setInterval(check, POLL_MS);
+    const onVisible = () => document.visibilityState === "visible" && check();
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
   }, [paused, profile, check]);
 
   const promptRef = useRef(null);
   promptRef.current = prompt;
-  const answer = useCallback((kind) => {
+  const answer = useCallback((status, via) => {
     const cur = promptRef.current;
     if (!cur) return;
-    const clock = istClock(new Date());
-    const log = readLog(clock.date);
-    const localKey = `${cur.reminder.id}@${cur.time}`;
-    const occ = { ...cur, key: localKey };
-    writeLog(clock.date, kind === "done" ? markDone(log, occ, clock) : snoozeOccurrence(log, occ, Date.now()));
-    ackRef.current = ackReminder(cur.reminder.id, {
-      date: cur.date || clock.date,
-      time: cur.time,
-      status: kind === "done" ? "done" : "later",
-    }).catch(() => {});
     setPrompt(null);
+    ackRef.current = ackReminder(cur.reminder.id, { date: cur.date, time: cur.time, status, via: via === "voice" ? "voice" : "tap" }).catch(() => {});
   }, []);
-  return { prompt, done: () => answer("done"), later: () => answer("later") };
+  return { prompt, done: (via) => answer("done", via), later: (via) => answer("later", via) };
 }

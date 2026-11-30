@@ -9,6 +9,7 @@ import AlertCard from "../components/AlertCard.jsx";
 import TodayCard from "../components/TodayCard.jsx";
 import DayRow from "../components/DayRow.jsx";
 import Trends from "../components/family/Charts.jsx";
+import ReminderTrend from "../components/family/ReminderTrend.jsx";
 import { SectionTitle } from "../components/family/Card.jsx";
 
 const MAX_ALERTS = 4;
@@ -149,6 +150,7 @@ export default function FamilyDashboard({ embedded }) {
       <section aria-labelledby="trend-title" className="mt-3 flex flex-col gap-3">
         <SectionTitle id="trend-title">Last 30 days</SectionTitle>
         <Trends series={summary.series} checkins={checkins} idByDate={idByDate} />
+        <ReminderTrend items={summary.reminders} />
       </section>
 
       <section aria-labelledby="recent-title" className="mt-3 flex flex-col gap-2">

@@ -1,13 +1,15 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, Check, HelpCircle, X } from "lucide-react";
-import { getCheckin, getCheckins, getProfile } from "../api.js";
+import { getCheckin, getCheckins, getProfile, getReminderDay } from "../api.js";
 import { formatDay } from "../lib/format.js";
 import { clockTime, moodOf } from "../lib/trends.js";
 import Notice from "../components/Notice.jsx";
 import TurnBubble from "../components/TurnBubble.jsx";
 import SoundedCard from "../components/SoundedCard.jsx";
 import Card, { SectionTitle } from "../components/family/Card.jsx";
+import { REMINDER_STATUS } from "../components/family/ReminderTrend.jsx";
+import { timeLabel } from "../lib/reminders.js";
 
 const MED = {
   yes: { Icon: Check, cls: "text-success", word: "Taken" },
@@ -38,6 +40,7 @@ export default function FamilyDay() {
   const [all, setAll] = useState([]);
   const [profile, setProfile] = useState(null);
   const [error, setError] = useState(null);
+  const [dayReminders, setDayReminders] = useState([]);
 
   useEffect(() => {
     let cancelled = false;
@@ -45,6 +48,7 @@ export default function FamilyDay() {
       .then(([c, list, p]) => {
         if (cancelled) return;
         setCheckin(c);
+        getReminderDay(c.date).then((d) => !cancelled && setDayReminders(d.items || [])).catch(() => {});
         setAll(list);
         setProfile(p);
       })
@@ -110,21 +114,35 @@ export default function FamilyDay() {
 
           <SoundedCard checkin={checkin} all={all} name={name} />
 
-          {meds.length > 0 && (
+          {(dayReminders.length > 0 || meds.length > 0) && (
             <Card i={4} className="p-4" aria-label="Reminders today">
               <h2 className="m-0 text-lg font-semibold">Reminders today</h2>
               <ul className="m-0 mt-1 list-none divide-y divide-border p-0">
-                {meds.map((m) => {
-                  const s = MED[m.taken] || MED.unclear;
-                  return (
-                    <li key={m.id} className="flex items-center justify-between gap-3 py-2.5">
-                      <span className="text-base">{m.name}</span>
-                      <span className="inline-flex items-center gap-1.5 text-sm font-semibold">
-                        <s.Icon size={16} aria-hidden className={s.cls} /> {s.word}
-                      </span>
-                    </li>
-                  );
-                })}
+                {dayReminders.length > 0
+                  ? dayReminders.map((r) => {
+                      const s = REMINDER_STATUS[r.status] || REMINDER_STATUS.pending;
+                      return (
+                        <li key={`${r.reminderId}@${r.time}`} className="flex items-center justify-between gap-3 py-2.5">
+                          <span className="text-base">
+                            {r.label} <span className="text-sm text-ink-muted">{timeLabel(r.time)}</span>
+                          </span>
+                          <span className="inline-flex items-center gap-1.5 text-sm font-semibold">
+                            <s.Icon size={16} aria-hidden className={s.cls} /> {s.word}
+                          </span>
+                        </li>
+                      );
+                    })
+                  : meds.map((m) => {
+                      const s = MED[m.taken] || MED.unclear;
+                      return (
+                        <li key={m.id} className="flex items-center justify-between gap-3 py-2.5">
+                          <span className="text-base">{m.name}</span>
+                          <span className="inline-flex items-center gap-1.5 text-sm font-semibold">
+                            <s.Icon size={16} aria-hidden className={s.cls} /> {s.word}
+                          </span>
+                        </li>
+                      );
+                    })}
               </ul>
             </Card>
           )}

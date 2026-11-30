@@ -176,6 +176,33 @@ export function reminderStats(reminders, log, now, days = 7) {
   }));
 }
 
+const SEVERITY = { missed: 3, done_late: 2, done_on_time: 1 };
+
+// The last `days` days per reminder for the family's Reminders trend: one cell per
+// day, the worst thing that happened that day ("missed" > "done_late" > "done_on_time"),
+// or null when nothing was scheduled or it is not over yet. Medicines are included.
+export function reminderTrend(reminders, log, now, days = 7) {
+  const today = istDate(now);
+  const dates = Array.from({ length: days }, (_, i) => addDays(today, -(days - 1 - i)));
+  const occs = occurrencesBetween(reminders, log, dates[0], today, now);
+  return (reminders || []).map((r) => {
+    const mine = occs.filter((o) => o.reminderId === r.id);
+    const cells = dates.map((date) => {
+      let worst = null;
+      for (const o of mine.filter((x) => x.date === date)) {
+        if ((SEVERITY[o.status] || 0) > (SEVERITY[worst] || 0)) worst = o.status;
+      }
+      return { date, status: worst };
+    });
+    return {
+      reminderId: r.id, label: r.label, type: r.type, days: cells,
+      done: cells.filter((c) => c.status === "done_on_time").length,
+      late: cells.filter((c) => c.status === "done_late").length,
+      missed: cells.filter((c) => c.status === "missed").length,
+    };
+  }).filter((t) => t.days.some((c) => c.status));
+}
+
 // A check-in answer "yes" to "Did you manage this today: X?" settles that reminder's
 // missed occurrences of the last 2 days as done late. `answers`: [{ reminderId }].
 export function settleFromCheckin(reminders, log, answers, now) {

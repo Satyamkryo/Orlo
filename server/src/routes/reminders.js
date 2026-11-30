@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { readDb, updateDb } from "../lib/store.js";
-import { remindersOf, dueNow, applyAck, pruneLog, istDate, addDays } from "../lib/reminders.js";
+import { remindersOf, dueNow, applyAck, pruneLog, istDate, addDays, occurrencesBetween } from "../lib/reminders.js";
 
 export const remindersRouter = Router();
 
@@ -21,6 +21,23 @@ remindersRouter.get("/reminders/due", async (req, res) => {
     return res.json({ due });
   } catch (err) {
     console.warn("[reminders] due failed:", err.message);
+    return res.status(500).json({ error: { code: "PROVIDER_ERROR", message: "Could not read reminders." } });
+  }
+});
+
+// GET /api/reminders/day?date=YYYY-MM-DD  (family's Day detail, "Reminders today")
+// Every occurrence of that day with its status.
+remindersRouter.get("/reminders/day", async (req, res) => {
+  const date = String(req.query.date || "");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return bad(res, "date must be YYYY-MM-DD.");
+  try {
+    const db = (await readDb()) || {};
+    const items = occurrencesBetween(remindersOf(db.profile), db.reminderLog || [], date, date, new Date()).map((o) => ({
+      reminderId: o.reminderId, label: o.label, type: o.type, time: o.time, status: o.status, snoozes: o.snoozes,
+    }));
+    return res.json({ date, items });
+  } catch (err) {
+    console.warn("[reminders] day failed:", err.message);
     return res.status(500).json({ error: { code: "PROVIDER_ERROR", message: "Could not read reminders." } });
   }
 });

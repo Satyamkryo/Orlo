@@ -3,27 +3,12 @@ import { createPortal } from "react-dom";
 import { Check } from "lucide-react";
 import { getConfig } from "../api.js";
 import { fill } from "../i18n/lines.js";
-import { classifyYesNo, normalizeAnswer } from "../checkin/understand.js";
+import { classifyReminderReply } from "../checkin/reminderReply.js";
 import { getBrowserProvider, getProvider } from "../speech/index.js";
 import { MAX_SNOOZES } from "../lib/reminders.js";
 import { buzz } from "../lib/haptics.js";
 import Owl from "./Owl.jsx";
 import { ReminderIcon } from "./ReminderList.jsx";
-
-const LATER_WORDS = ["later", "not now", "baad mein", "bad mein", "बाद में", "अभी नहीं"];
-
-// True when a spoken reply means "later" (the line's own word, or a few
-// everyday phrases). "Done" is any yes, or the line's own word.
-export function classifyReminderReply(text, lines) {
-  const said = normalizeAnswer(text);
-  if (!said) return "unclear";
-  const later = [lines.ui_reminder_later, ...LATER_WORDS].map(normalizeAnswer).filter(Boolean);
-  if (later.some((w) => said.includes(w))) return "later";
-  const done = normalizeAnswer(lines.ui_reminder_done);
-  if (done && said.includes(done)) return "done";
-  const yn = classifyYesNo(text);
-  return yn === "yes" ? "done" : yn === "no" ? "later" : "unclear";
-}
 
 // Full-screen card over the Talk screen when a reminder is due: Orli speaks
 // the line (chime first), big Done and Later buttons, and a voice answer works
@@ -62,9 +47,9 @@ export default function ReminderPrompt({ prompt, lines, lang, parent, onDone, on
       try {
         const result = await provider.listenAnswer({ lang });
         if (cancelled || result.status !== "heard") return;
-        const verdict = classifyReminderReply(result.transcript, lines);
-        if (verdict === "done") onDone();
-        else if (verdict === "later" && canSnooze) onLater();
+        const verdict = classifyReminderReply(result.transcript, lines, lang);
+        if (verdict === "done") onDone("voice");
+        else if (verdict === "later" && canSnooze) onLater("voice");
       } catch {
         // Buttons still work.
       }
@@ -95,7 +80,7 @@ export default function ReminderPrompt({ prompt, lines, lang, parent, onDone, on
       <div className="mt-auto flex w-full flex-col gap-4 pt-6">
         <button
           type="button"
-          onClick={() => { buzz(); onDone(); }}
+          onClick={() => { buzz(); onDone("tap"); }}
           className="inline-flex min-h-[88px] w-full items-center justify-center gap-3 rounded-button bg-success px-6 text-[26px] font-bold text-white transition-transform active:scale-[0.97] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
         >
           <Check size={32} aria-hidden /> {lines.ui_reminder_done}
@@ -103,7 +88,7 @@ export default function ReminderPrompt({ prompt, lines, lang, parent, onDone, on
         {canSnooze && (
           <button
             type="button"
-            onClick={() => { buzz(); onLater(); }}
+            onClick={() => { buzz(); onLater("tap"); }}
             className="inline-flex min-h-[88px] w-full items-center justify-center rounded-button border-2 border-primary bg-surface px-6 text-[26px] font-bold text-ink transition-transform active:scale-[0.97] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
           >
             {lines.ui_reminder_later}

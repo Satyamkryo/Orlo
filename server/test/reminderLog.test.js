@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import {
   remindersOf, occurrencesOn, activeOn, dueNow, applyAck, statusOf, pendingForCheckin, reminderStats,
-  settleFromCheckin, stampSince, pruneLog, istDate, istMinutes, addDays, weekdayOf, occurrencesBetween, MAX_SNOOZES,
+  settleFromCheckin, stampSince, reminderTrend, pruneLog, istDate, istMinutes, addDays, weekdayOf, occurrencesBetween, MAX_SNOOZES,
 } from "../src/lib/reminders.js";
 import { buildAlerts } from "../src/lib/patterns.js";
 import { createApp } from "../src/index.js";
@@ -281,5 +281,64 @@ describe("a reminder not done is asked about in the next check-in", () => {
   it("rejects a reminder id that is not a short string", async () => {
     const res = await send([{ questionId: "ask_rem_done", reminderId: 7, transcript: "x" }]);
     expect(res.status).toBe(400);
+  });
+});
+
+describe("the Reminders trend and the day view (test clock)", () => {
+  const now = at("2026-11-30T21:00:00");
+  const w = { ...WALK, since: "2026-11-01" };
+
+  it("is missed exactly after 2 hours, late after 30 minutes, on time before", () => {
+    const occ = { reminderId: "r3", date: "2026-11-30", time: "18:00" };
+    expect(statusOf(occ, null, at("2026-11-30T19:59:00"))).toBe("pending");
+    expect(statusOf(occ, null, at("2026-11-30T20:01:00"))).toBe("missed");
+    const onTime = applyAck([], { ...occ, status: "done" }, at("2026-11-30T18:30:00"));
+    const late = applyAck([], { ...occ, status: "done" }, at("2026-11-30T18:31:00"));
+    expect(onTime[0].status).toBe("done_on_time");
+    expect(late[0].status).toBe("done_late");
+  });
+
+  it("shows the worst thing per day, over 7 days, and skips days that are not over", () => {
+    let log = applyAck([], { reminderId: "r3", date: "2026-11-29", time: "18:00", status: "done" }, at("2026-11-29T19:00:00")); // late
+    log = applyAck(log, { reminderId: "r3", date: "2026-11-28", time: "18:00", status: "done" }, at("2026-11-28T18:05:00")); // on time
+    const [t] = reminderTrend([w], log, now);
+    expect(t.days).toHaveLength(7);
+    const by = Object.fromEntries(t.days.map((c) => [c.date, c.status]));
+    expect(by["2026-11-28"]).toBe("done_on_time");
+    expect(by["2026-11-29"]).toBe("done_late");
+    expect(by["2026-11-30"]).toBe("missed"); // 18:00 + 2 h has passed at 21:00
+    expect(by["2026-11-27"]).toBe("missed");
+    expect(t).toMatchObject({ done: 1, late: 1, missed: 5 });
+    expect(reminderTrend([w], [], at("2026-11-30T17:00:00"))[0].days.at(-1).status).toBeNull(); // not over yet
+    expect(reminderTrend([{ ...w, since: "2026-11-30" }], [], at("2026-11-30T17:00:00"))).toEqual([]); // nothing over
+  });
+});
+
+describe("reminder summary and day API", () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "orlo-rem-day-"));
+  let server;
+  let base;
+  beforeAll(async () => {
+    process.env.DATA_DIR = tmp;
+    const profile = { ...defaultProfile(), reminders: [{ id: "w1", type: "walk", label: "Morning walk", times: ["00:00"], days: [0, 1, 2, 3, 4, 5, 6], since: addDays(istDate(new Date()), -3) }] };
+    await writeDbAtomic({ ...buildEmptyDb(), profile, state: { onboarded: true, linked: true, demo: false } });
+    await new Promise((r) => {
+      server = createApp().listen(0, () => r());
+    });
+    base = `http://127.0.0.1:${server.address().port}`;
+  });
+  afterAll(async () => {
+    await new Promise((r) => server.close(() => r()));
+    fs.rmSync(tmp, { recursive: true, force: true });
+  });
+
+  it("the day view lists the occurrence with its status; the summary carries the trend", async () => {
+    const yesterday = addDays(istDate(new Date()), -1);
+    const day = await (await fetch(`${base}/api/reminders/day?date=${yesterday}`)).json();
+    expect(day.items).toEqual([expect.objectContaining({ reminderId: "w1", time: "00:00", status: "missed" })]);
+    const summary = await (await fetch(`${base}/api/summary`)).json();
+    expect(summary.reminders[0]).toMatchObject({ reminderId: "w1", missed: expect.any(Number) });
+    expect(summary.reminders[0].missed).toBeGreaterThanOrEqual(3);
+    expect((await fetch(`${base}/api/reminders/day?date=nope`)).status).toBe(400);
   });
 });

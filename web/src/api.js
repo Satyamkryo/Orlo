@@ -35,12 +35,16 @@ export async function getDueReminders() {
   return apiFetch("/api/reminders/due");
 }
 
-export async function ackReminder(id, { date, time, status }) {
+export async function ackReminder(id, { date, time, status, via }) {
   return apiFetch(`/api/reminders/${encodeURIComponent(id)}/ack`, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ date, time, status }),
+    body: JSON.stringify({ date, time, status, via }),
   });
+}
+
+export async function getReminderDay(date) {
+  return apiFetch(`/api/reminders/day?date=${encodeURIComponent(date)}`);
 }
 
 export async function getProfile() {
