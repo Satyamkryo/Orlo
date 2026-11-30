@@ -9,14 +9,14 @@ const CHOICES = [
     id: "family",
     Icon: Users,
     title: "Family",
-    text: "I am setting up Orlo for someone I love and want to see how they are.",
+    text: "This is the family device. Set up Orlo and see how your loved one is doing.",
     to: "/family/signup",
   },
   {
     id: "loved",
     Icon: Heart,
     title: "Loved one",
-    text: "This is my phone. Orlo will talk with me every day.",
+    text: "This is the loved one's device. Orlo will talk with them every day.",
     to: "/parent/link",
   },
 ];
@@ -29,7 +29,7 @@ export default function Role() {
       anim={anim}
       onBack={() => navigate("/welcome", { state: { dir: "back" } })}
       title="Whose phone is this?"
-      helper="Pick one. You can still use the other on another phone."
+      helper="Pick one. Use the other on a second phone."
     >
       <div role="group" aria-label="Whose phone is this" className="flex flex-col gap-3">
         {CHOICES.map(({ id, Icon, title, text, to }) => (

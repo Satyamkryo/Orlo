@@ -7,6 +7,7 @@ import { fill, hasBuiltinLines, resolveScript } from "../i18n/lines.js";
 import { getProvider, getBrowserProvider } from "../speech/index.js";
 import { getConfig, getPlan, getScript, getAgentPlan, getAgentTurn, saveCheckin, updateCheckin, uploadTurnAudio } from "../api.js";
 import { emit, EVENTS } from "../lib/events.js";
+import { shouldWrapUp } from "./wrapUp.js";
 
 // Drives the check-in state machine: speaks Orlo's lines, listens for
 // answers, saves the check-in. Sarvam is used when the server reports it
@@ -319,11 +320,11 @@ export function useCheckin(profile) {
     if (state.phase !== "agent" || !state.agent) return undefined;
     let cancelled = false;
     const answers = state.answers;
-    const said = answers.filter((a) => String(a.transcript || "").trim());
-    const words = (t) => String(t || "").trim().split(/\s+/).filter(Boolean).length;
-    // Wrap up early when the last two replies were very short (spec 2.23):
-    // thank them and save what was answered.
-    if (said.length >= 2 && said.slice(-2).every((a) => words(a.transcript) <= 2)) {
+    // Wrap up early when the last two open answers were very short (spec 2.23):
+    // thank them and save what was answered. Yes/no answers to medicines and
+    // reminders never count, and food and going out are always asked first.
+    const planned = (agentAgendaRef.current || []).map((a) => a && a.id);
+    if (shouldWrapUp(answers, planned)) {
       dispatch({
         type: "AGENT_RESULT",
         result: { kind: "wants_stop", sayText: lineText("closing"), covers: [], nextId: null, done: true },
