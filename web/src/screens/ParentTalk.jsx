@@ -51,7 +51,8 @@ export default function ParentTalk() {
   const parent = (profile && profile.parentCallName) || "";
   const child = (profile && profile.childName) || "your family";
   const vars = { parent, child };
-  const reminders = useReminders(profile, phase !== "idle");
+  // Reminders wait while a check-in is running, and come back once it is finished.
+  const reminders = useReminders(profile, phase !== "idle" && phase !== "done");
 
   useEffect(() => {
     let cancelled = false;
