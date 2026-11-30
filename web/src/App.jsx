@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Showcase from "./screens/Showcase.jsx";
 import { useFamilyRoutes } from "./screens/FamilyRoutes.jsx";
 import { useParentRoutes } from "./screens/ParentRoutes.jsx";
+import { useStartRoutes } from "./screens/StartRoutes.jsx";
 
 // The showcase page renders outside any BrowserRouter: React Router forbids a
 // Router inside another Router, and each phone needs its own top-level
@@ -12,9 +13,11 @@ import { useParentRoutes } from "./screens/ParentRoutes.jsx";
 function StandaloneApp() {
   const family = useFamilyRoutes(false);
   const parent = useParentRoutes();
+  const start = useStartRoutes();
   return (
     <BrowserRouter>
       <Routes>
+        {start}
         {family}
         {parent}
         <Route
@@ -37,7 +40,7 @@ function StandaloneApp() {
 
 export default function App() {
   const path = window.location.pathname;
-  if (path.startsWith("/family") || path.startsWith("/parent")) {
+  if (path.startsWith("/family") || path.startsWith("/parent") || path === "/welcome" || path === "/role") {
     return <StandaloneApp />;
   }
   return <Showcase />;

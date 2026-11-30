@@ -5,13 +5,13 @@
 // it shows step 2 as the next thing to come.
 export const HINTS = {
   left: {
-    1: "Set up as the family member",
+    1: "Choose Family and set up",
     2: "Share the code with them",
     3: "Waiting for their first talk",
     4: "See the update and alerts",
   },
   right: {
-    2: "Enter the code, then talk",
+    2: "Choose Loved one, enter the code",
     3: "Tap Orlo and talk",
   },
 };

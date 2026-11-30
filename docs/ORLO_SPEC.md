@@ -448,7 +448,8 @@ orlo/
 |---|---|
 | `/` | Showcase: Family phone + Parent phone, both live |
 | `/family` | Family Dashboard (includes "Simulate check-in" → `/parent`) |
-| `/family/welcome` | Onboarding intro |
+| `/welcome` | Onboarding intro, the same on every new phone |
+| `/role` | "Whose phone is this?": Family goes to `/family/signup`, Loved one goes to `/parent/link` |
 | `/family/signup` | Phone number entry |
 | `/family/verify` | Mock OTP entry (`123456`) |
 | `/family/setup` | Names, language, check-in time, medicines |
@@ -459,7 +460,7 @@ orlo/
 | `/parent/link` | Link-code pad + waiting + consent line |
 | `/parent/history` | Parent History (P1) |
 
-Family app routes (except welcome/signup/verify/setup) redirect to `/family/welcome` until onboarding is done. Parent routes redirect to `/parent/link` until linked. On small screens (< 1024 px) the showcase shows Family | Parent tabs with one phone at a time (both stay mounted).
+Family app routes (except welcome/signup/verify/setup) redirect to `/welcome` until onboarding is done. Parent routes redirect to `/parent/link` until linked. On small screens (< 1024 px) the showcase shows Family | Parent tabs with one phone at a time (both stay mounted).
 
 The server serves `index.html` for any non-`/api` path (SPA fallback).
 

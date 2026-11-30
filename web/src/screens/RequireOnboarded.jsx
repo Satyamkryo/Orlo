@@ -14,6 +14,6 @@ export default function RequireOnboarded({ children }) {
     };
   }, []);
   if (!state) return <p className="p-4 text-base text-ink-muted">Loading…</p>;
-  if (!state.onboarded) return <Navigate to="/family/welcome" replace />;
+  if (!state.onboarded) return <Navigate to="/welcome" replace />;
   return children;
 }

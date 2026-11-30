@@ -38,7 +38,7 @@ export default function ResetDemo() {
     try {
       await demoReset();
       emit(EVENTS.RESET);
-      navigate("/family/welcome", { replace: true });
+      navigate("/welcome", { replace: true });
     } catch (err) {
       setError(err.message || "Could not reset.");
       setBusy(false);

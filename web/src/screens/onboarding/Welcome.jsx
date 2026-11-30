@@ -6,7 +6,7 @@ export default function Welcome() {
   const navigate = useNavigate();
   const anim = useSlide();
   return (
-    <OnbScreen anim={anim} cta={{ label: "Get started", onClick: () => navigate("/family/signup") }}>
+    <OnbScreen anim={anim} cta={{ label: "Get started", onClick: () => navigate("/role") }}>
       <div className="-mt-2 flex flex-col items-start gap-8">
         <div className="flex items-center gap-2">
           <Owl wide={false} label="Orlo" className="h-12 w-9" />

@@ -8,6 +8,7 @@ import { WhatIsOrlo, HowItWorks } from "../components/landing/LandingStory.jsx";
 import { Features, TryIt, LandingFooter } from "../components/landing/LandingFeatures.jsx";
 import { useFamilyRoutes } from "./FamilyRoutes.jsx";
 import { useParentRoutes } from "./ParentRoutes.jsx";
+import { useStartRoutes } from "./StartRoutes.jsx";
 import useScrollReveal from "../lib/useScrollReveal.js";
 import useIntroScroll from "../lib/useIntroScroll.js";
 import { activeStep, phoneChip } from "../lib/showcaseSteps.js";
@@ -18,12 +19,13 @@ const tabRing =
 export default function Showcase() {
   const familyRoutes = useFamilyRoutes(true);
   const parentRoutes = useParentRoutes();
+  const startRoutes = useStartRoutes();
   const [appState, setAppState] = useState(null);
   const [hasToday, setHasToday] = useState(false);
   const [session, setSession] = useState(0);
   const [tab, setTab] = useState("family");
-  const [leftInit, setLeftInit] = useState(["/family/welcome"]);
-  const [rightInit, setRightInit] = useState(["/parent/link"]);
+  const [leftInit, setLeftInit] = useState(["/welcome"]);
+  const [rightInit, setRightInit] = useState(["/welcome"]);
   const [busy, setBusy] = useState(false);
   const pageRef = useRef(null);
   useScrollReveal(pageRef);
@@ -42,8 +44,8 @@ export default function Showcase() {
 
   // After a reset (here or from Family Settings) both phones start over.
   const restartPhones = useCallback(() => {
-    setLeftInit(["/family/welcome"]);
-    setRightInit(["/parent/link"]);
+    setLeftInit(["/welcome"]);
+    setRightInit(["/welcome"]);
     setSession((s) => s + 1);
     setHasToday(false);
     refresh();
@@ -58,8 +60,8 @@ export default function Showcase() {
         if (cancelled) return;
         setAppState(s);
         setHasToday(Boolean(summary.today && summary.today.checkin));
-        setLeftInit([s.onboarded ? "/family" : "/family/welcome"]);
-        setRightInit([s.linked ? "/parent" : "/parent/link"]);
+        setLeftInit([s.onboarded ? "/family" : "/welcome"]);
+        setRightInit([s.linked ? "/parent" : s.onboarded ? "/parent/link" : "/welcome"]);
         // MemoryRouter reads initialEntries once, so remount on the real start page.
         setSession((n) => n + 1);
       } catch {
@@ -139,14 +141,14 @@ export default function Showcase() {
             <div style={{ "--intro-i": 3 }} className={`intro-rise ${tab === "family" ? "flex" : "hidden"} min-w-0 max-w-[460px] flex-1 lg:flex`}>
               <PhoneFrame label="Family app" {...phone("left")}>
                 <MemoryRouter key={`left-${session}`} initialEntries={leftInit}>
-                  <Routes>{familyRoutes}</Routes>
+                  <Routes>{startRoutes}{familyRoutes}{parentRoutes}</Routes>
                 </MemoryRouter>
               </PhoneFrame>
             </div>
             <div style={{ "--intro-i": 5 }} className={`intro-rise ${tab === "parent" ? "flex" : "hidden"} min-w-0 max-w-[460px] flex-1 lg:flex`}>
               <PhoneFrame label="Loved one's app" {...phone("right")}>
                 <MemoryRouter key={`right-${session}`} initialEntries={rightInit}>
-                  <Routes>{parentRoutes}</Routes>
+                  <Routes>{startRoutes}{familyRoutes}{parentRoutes}</Routes>
                 </MemoryRouter>
               </PhoneFrame>
             </div>

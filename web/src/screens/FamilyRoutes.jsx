@@ -3,7 +3,7 @@ import { Route } from "react-router-dom";
 import FamilyDashboard from "./FamilyDashboard.jsx";
 import FamilyDay from "./FamilyDay.jsx";
 import FamilySettings from "./FamilySettings.jsx";
-import Welcome from "./onboarding/Welcome.jsx";
+
 import Signup from "./onboarding/Signup.jsx";
 import Verify from "./onboarding/Verify.jsx";
 import Setup from "./onboarding/Setup.jsx";
@@ -16,7 +16,6 @@ export function useFamilyRoutes(embedded) {
   const [phone, setPhone] = useState("");
   return (
     <>
-      <Route path="/family/welcome" element={<Welcome />} />
       <Route path="/family/signup" element={<Signup phone={phone} setPhone={setPhone} />} />
       <Route path="/family/verify" element={<Verify phone={phone} />} />
       <Route path="/family/setup" element={<Setup phone={phone} />} />

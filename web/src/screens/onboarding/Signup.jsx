@@ -31,7 +31,7 @@ export default function Signup({ phone, setPhone }) {
   return (
     <OnbScreen
       anim={anim}
-      onBack={() => navigate("/family/welcome", { state: { dir: "back" } })}
+      onBack={() => navigate("/role", { state: { dir: "back" } })}
       title="What's your phone number?"
       helper="We'll send you a code. (Demo code: 123456)"
       cta={{ label: "Send code", disabled: !valid, loading: saving, onClick: submit }}
