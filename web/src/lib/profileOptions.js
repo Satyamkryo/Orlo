@@ -32,6 +32,29 @@ export const SITUATIONS = [
   ["other", "Something else"],
 ];
 
+// Limits for the family's own words after "Someone else" / "Something else".
+export const RELATIONSHIP_OTHER_MAX = 40;
+export const SITUATION_OTHER_MAX = 80;
+
+// What to show for the relationship / situations, using the family's own words for "other".
+export function relationshipLabel(form) {
+  if (!form || !form.relationship) return "";
+  if (form.relationship === "other" && form.relationshipOther && form.relationshipOther.trim()) return form.relationshipOther.trim();
+  const found = RELATIONSHIPS.find(([id]) => id === form.relationship);
+  return found ? found[1] : "";
+}
+
+export function situationsLabel(form) {
+  return ((form && form.situations) || [])
+    .map((id) => {
+      if (id === "other" && form.situationOther && form.situationOther.trim()) return form.situationOther.trim();
+      const found = SITUATIONS.find(([key]) => key === id);
+      return found ? found[1] : "";
+    })
+    .filter(Boolean)
+    .join(", ");
+}
+
 // The loved one's phone is optional. Empty is fine; otherwise digits with an optional +
 // (spaces, dashes and brackets allowed). Matches the server (routes/profile.js).
 export function phoneOk(value) {
