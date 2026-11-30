@@ -69,9 +69,9 @@ describe("relationship and situations", () => {
 
 describe("the loved one's phone number", () => {
   it("is optional, compacted when given, and null when empty", async () => {
-    let r = await put({ ...defaultProfile(), parentPhone: "+91 98765-43210" });
+    let r = await put({ ...defaultProfile(), parentPhone: "+91 00000-00000" });
     expect(r.status).toBe(200);
-    expect(r.body.parentPhone).toBe("+919876543210");
+    expect(r.body.parentPhone).toBe("+910000000000");
     r = await put({ ...defaultProfile(), parentPhone: "" });
     expect(r.body.parentPhone).toBeNull();
     const { parentPhone, ...without } = defaultProfile();
