@@ -8,7 +8,7 @@ import { phoneInput } from "../../../lib/phoneInput.js";
 
 export function NameStep({ form, set }) {
   return (
-    <TextField id="childName" label="Your name" value={form.childName} onChange={(e) => set("childName", e.target.value)} placeholder="e.g. Rahul" suggestions={["Rahul", "Priya"]} autoFocus />
+    <TextField id="childName" label="Your name" value={form.childName} onChange={(e) => set("childName", e.target.value)} placeholder="e.g. Rahul" autoFocus />
   );
 }
 
@@ -16,7 +16,7 @@ export function LovedStep({ form, set }) {
   const bad = !phoneOk(form.parentPhone);
   return (
     <>
-      <TextField id="parentName" label="Their name" value={form.parentName} onChange={(e) => set("parentName", e.target.value)} placeholder="e.g. Sarojini" suggestions={["Sarojini", "Lakshmi"]} autoFocus />
+      <TextField id="parentName" label="Their name" value={form.parentName} onChange={(e) => set("parentName", e.target.value)} placeholder="e.g. Sarojini" autoFocus />
       <TextField
         id="parentPhone"
         className="mt-4"
@@ -28,7 +28,6 @@ export function LovedStep({ form, set }) {
         value={form.parentPhone || ""}
         onChange={(e) => set("parentPhone", phoneInput(e.target.value))}
         placeholder="e.g. +91 98765 43210"
-        suggestions={["+910000000000"]}
         aria-invalid={bad}
         helper={bad ? "Use digits, with an optional + at the start." : "Used for the Call button when something worries Orlo. Stays private."}
       />
@@ -72,7 +71,6 @@ export function CallStep({ form, set }) {
           maxLength={30}
           onChange={(e) => set("parentCallName", e.target.value)}
           placeholder="e.g. Bua"
-          suggestions={["Bua", "Dadi"]}
           autoFocus
         />
       )}
@@ -99,7 +97,6 @@ export function RelationshipStep({ form, set }) {
           maxLength={RELATIONSHIP_OTHER_MAX}
           onChange={(e) => set("relationshipOther", e.target.value)}
           placeholder="e.g. Aunt, neighbour, mother-in-law"
-          suggestions={["Aunt", "Neighbour"]}
           autoFocus
         />
       )}
@@ -131,7 +128,6 @@ export function SituationsStep({ form, set }) {
           maxLength={SITUATION_OTHER_MAX}
           onChange={(e) => set("situationOther", e.target.value)}
           placeholder="e.g. Recovering from a fall"
-          suggestions={["Recovering from a fall"]}
           helper="In your own words. Never said to them."
           autoFocus
         />
