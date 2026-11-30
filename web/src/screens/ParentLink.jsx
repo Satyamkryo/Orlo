@@ -83,7 +83,6 @@ export default function ParentLink() {
   const child = (profile && profile.childName) || "your family";
   const vars = { parent, child };
   const waiting = state ? !state.onboarded : false;
-  const codeShowing = Boolean(state && state.onboarded && state.link && state.link.code);
 
   async function claim(full) {
     setClaiming(true);
@@ -155,7 +154,7 @@ export default function ParentLink() {
           <p className="m-0 mt-1 text-2xl leading-8 text-ink-muted">{fill(lines.ui_link_hint, vars)}</p>
         )}
       </div>
-      <div className={`flex flex-col gap-4 rounded-card p-2 transition-shadow duration-500 ${codeShowing ? "ring-8 ring-accent/40" : ""}`}>
+      <div className="flex flex-col gap-4 p-2">
         <Circles count={code.length} shake={shake} />
         <p role="alert" className="m-0 min-h-[3.5rem] text-center text-2xl leading-8">
           {wrong ? fill(lines.ui_link_wrong, vars) : ""}
