@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { remindersOf } from "../lib/reminders.js";
 import { ackReminder, getDueReminders } from "../api.js";
+import { closeReminderNotification } from "../lib/push.js";
 
 // In-app reminders for the loved one (spec 1.17, 2.22): every 30 s while the app
 // is open and visible, ask the server what is due. The server decides what is due,
@@ -60,6 +61,7 @@ export function useReminders(profile, paused) {
     const cur = promptRef.current;
     if (!cur) return;
     setPrompt(null);
+    closeReminderNotification(cur.key);
     ackRef.current = ackReminder(cur.reminder.id, { date: cur.date, time: cur.time, status, via: via === "voice" ? "voice" : "tap" }).catch(() => {});
   }, []);
   return { prompt, done: (via) => answer("done", via), later: (via) => answer("later", via) };

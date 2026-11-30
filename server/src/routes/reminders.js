@@ -48,7 +48,7 @@ remindersRouter.post("/reminders/:id/ack", async (req, res) => {
   if (status !== "done" && status !== "later") return bad(res, "status must be done or later.");
   if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return bad(res, "date must be YYYY-MM-DD.");
   if (typeof time !== "string" || !/^\d{2}:\d{2}$/.test(time)) return bad(res, "time must be HH:MM.");
-  const via = req.body.via === "voice" ? "voice" : "tap";
+  const via = ["voice", "notification"].includes(req.body.via) ? req.body.via : "tap";
   try {
     const now = new Date();
     const today = istDate(now);

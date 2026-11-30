@@ -47,6 +47,27 @@ export async function getReminderDay(date) {
   return apiFetch(`/api/reminders/day?date=${encodeURIComponent(date)}`);
 }
 
+// Background reminders (Web Push, spec 1.17 R7).
+export async function getPushKey() {
+  return apiFetch("/api/push/key");
+}
+
+export async function getPushStatus() {
+  return apiFetch("/api/push/status");
+}
+
+export async function savePushSubscription(body) {
+  return apiFetch("/api/push/subscribe", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
+export async function testPush() {
+  return apiFetch("/api/push/test", { method: "POST" });
+}
+
 export async function getProfile() {
   return apiFetch("/api/profile");
 }

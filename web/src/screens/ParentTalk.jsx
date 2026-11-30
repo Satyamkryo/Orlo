@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { History } from "lucide-react";
+import { BellRing, History } from "lucide-react";
 import { getProfile } from "../api.js";
 import { useCheckin } from "../checkin/useCheckin.js";
 import { useReminders } from "../checkin/useReminders.js";
 import { fill, getLines } from "../i18n/lines.js";
 import { languageName } from "../lib/languages.js";
+import { remindersOf } from "../lib/reminders.js";
+import { enablePush, pushPermission, refreshPush } from "../lib/push.js";
 import Notice from "../components/Notice.jsx";
 import Caption from "../components/Caption.jsx";
 import MicButton from "../components/MicButton.jsx";
@@ -53,6 +55,17 @@ export default function ParentTalk() {
   const vars = { parent, child };
   // Reminders wait while a check-in is running, and come back once it is finished.
   const reminders = useReminders(profile, phase !== "idle" && phase !== "done");
+  // Background reminders: once allowed, the phone rings even when Orlo is closed.
+  const [pushState, setPushState] = useState(pushPermission);
+  const hasReminders = remindersOf(profile).length > 0;
+  useEffect(() => {
+    if (profile) refreshPush(lang, lines);
+    // Refresh when the language changes, not on every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [profile, lang]);
+  async function turnOnPush() {
+    setPushState(await enablePush(lang, lines));
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -189,7 +202,15 @@ export default function ParentTalk() {
               </button>
             </form>
           )}
-          {phase === "done" && (
+          {phase === "idle" && hasReminders && pushState === "default" && (
+            <button
+              type="button"
+              onClick={turnOnPush}
+              className={`inline-flex min-h-[72px] w-full items-center justify-center gap-3 rounded-button border-2 border-primary bg-surface px-5 text-2xl font-semibold text-ink active:scale-[0.98] ${focus}`}
+            >
+              <BellRing size={28} aria-hidden /> {lines.ui_push_on}
+            </button>
+          )}          {phase === "done" && (
             <button
               type="button"
               onClick={checkin.retry}

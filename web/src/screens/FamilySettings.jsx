@@ -8,6 +8,7 @@ import { languageName } from "../lib/languages.js";
 import { remindersOf, timeLabel, withReminders } from "../lib/reminders.js";
 import Notice from "../components/Notice.jsx";
 import ResetDemo from "../components/ResetDemo.jsx";
+import BackgroundReminders from "../components/family/BackgroundReminders.jsx";
 import ReminderList from "../components/ReminderList.jsx";
 import BottomSheet from "../components/onb/BottomSheet.jsx";
 import { SettingsGroup, SettingsRow } from "../components/family/SettingsList.jsx";
@@ -159,9 +160,8 @@ export default function FamilySettings() {
             <SettingsRow label="Reads the talk with" value={analysisStatus(config)} />
           </SettingsGroup>
 
-          <SettingsGroup title="Background reminders" note="Reminders play while the loved one's app is open. Background push needs push keys.">
-            <SettingsRow label="Push" value="Needs push keys" />
-          </SettingsGroup>
+          <BackgroundReminders parent={profile.parentCallName} />
+
 
           <ResetDemo />
         </>

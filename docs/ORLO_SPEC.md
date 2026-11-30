@@ -281,7 +281,7 @@ The family adds reminders in Settings. Medicines become reminders of type `medic
 
 Each reminder occurrence is logged: `done_on_time` (within 30 min), `done_late`, `missed` (not done within 2 h), `snoozed` count. Missed and late reminders feed the *Reminders* theme ("BP tablet missed 2 days in a row", "Evening walk skipped on 4 of the last 7 days").
 
-**P1, background push (R7):** a service worker + Web Push with VAPID keys from env (`VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, both optional). No keys → in-app reminders only, Settings says "Background reminders need push keys". iPhone only receives push when the app is installed to the home screen; say so in Known limits.
+**P1, background push (R7), built:** a service worker (`web/public/sw.js`, no caching) + Web Push via `web-push` in `server/src/lib/push.js`. Keys: `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` (and `VAPID_SUBJECT`) from env when set; otherwise the server makes a key pair once and keeps it in `$DATA_DIR/vapid.json` (never committed, never returned by the API), so it works from a fresh `docker compose up`. The loved one's app shows one big "Ring my phone for reminders" button (idle only, while permission has not been asked); after that it re-subscribes on every open with its words in the loved one's language. `POST /api/push/subscribe` accepts only https endpoints of known push services (FCM, Mozilla, Windows, Apple). Every 30 s the server rings each due occurrence once, and again after each Later; the notification has Done / Later actions that post to `/api/reminders/:id/ack` with `via: "notification"`. Gone subscriptions (404/410) are dropped. Family Settings shows how many phones ring and a "Ring now" test (`POST /api/push/test`). iPhone only receives push when the app is installed to the home screen; it is the phone's notification sound, not an alarm.
 
 ## 1.18 What the family sees, Round 3 (R6, R8)
 
@@ -787,7 +787,7 @@ Do **not** use `env_file:` (a missing `.env` would break startup). Compose reads
 
 - Browser speech quality and language coverage depend on the browser and phone. Sarvam covers 11 languages for voice; rare dialects fall back to the confirm step.
 - Mic access needs `localhost` or HTTPS. A phone demo needs the HTTPS live link.
-- No background reminders unless push keys are set (R7); on iPhone, push works only when the app is installed to the home screen.
+- Background reminders use the phone's notification sound, not an alarm that rings until answered; on iPhone, push works only when the app is installed to the home screen (iOS 16.4+); push needs HTTPS or localhost.
 - Analysis reads words and timing, not the sound of the voice. It notices change against the person's own normal; it does not diagnose anything, and it needs 7 check-ins before non-urgent alerts.
 - Emotion and style word lists in languages other than English and Hindi are unreviewed by native speakers; Prism's accuracy figures are Sarvam's own.
 

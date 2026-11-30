@@ -13,12 +13,14 @@ import { checkinsRouter } from "./routes/checkins.js";
 import { summaryRouter } from "./routes/summary.js";
 import { planRouter } from "./routes/plan.js";
 import { remindersRouter } from "./routes/reminders.js";
+import { pushRouter } from "./routes/push.js";
 import { demoRouter } from "./routes/demo.js";
 import { speechRouter } from "./routes/speech.js";
 import { scriptRouter } from "./routes/script.js";
 import { audioRouter, serveAudio } from "./routes/audio.js";
 import { initDb } from "./lib/store.js";
 import { buildEmptyDb } from "./lib/seed.js";
+import { startPushLoop } from "./lib/push.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -39,6 +41,7 @@ export function createApp() {
   app.use("/api", summaryRouter);
   app.use("/api", planRouter);
   app.use("/api", remindersRouter);
+  app.use("/api", pushRouter);
   app.use("/api", demoRouter);
   app.use("/api", speechRouter);
   app.use("/api", scriptRouter);
@@ -75,6 +78,7 @@ if (isMain) {
     .finally(() => {
       app.listen(config.port, () => {
         console.log(`[orlo] listening on :${config.port}`);
+        startPushLoop();
       });
     });
 }

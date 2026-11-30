@@ -8,6 +8,9 @@ services:
       TZ: "Asia/Kolkata"
       SARVAM_API_KEY: ${SARVAM_API_KEY:-}
       SARVAM_DAILY_CALL_LIMIT: ${SARVAM_DAILY_CALL_LIMIT:-}
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-}
     volumes:
       - orlo-data:/app/data
     healthcheck:

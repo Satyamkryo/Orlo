@@ -136,7 +136,7 @@ Don't start a milestone until the previous one runs in Docker.
 24. R4 `questionBank.js` + `planner.js` + `GET /api/plan`; `machine.js` takes the plan; lines for every bank question in 11 languages.
 25. R5 reminders: profile + log + `reminders.js` + APIs + `useReminders` / `ReminderPrompt`; medicines mapped to reminders.
 26. R6 family UI: new alert cards, "How {parent} sounded" card, mood line, "Still learning" note.
-27. P1 only after 19–26 pass in Docker: R7 web push, R8 weekly note.
+27. P1 only after 19–26 pass in Docker: R7 web push (built), R8 weekly note.
 
 ## 8. Definition of done (check every box before saying "done")
 

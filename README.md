@@ -24,8 +24,7 @@ To add Sarvam, copy `.env.example` to `.env`, fill in the values, then restart w
 |---|---|
 | `SARVAM_API_KEY` | Better Indian-language speech (11 languages), and Sarvam Prism, which labels each check-in (mood, feelings, sleep) and helps pick the day's follow-up questions. |
 | `SARVAM_DAILY_CALL_LIMIT` | Caps real Sarvam calls per day (Asia/Kolkata). Empty or 0 means no limit. For example, 150 is about 10 check-ins. |
-
-`VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` are reserved for background reminders (not built yet, see Next steps).
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Web Push keys for reminders that ring the loved one's phone when Orlo is closed. Optional: when empty, Orlo makes a key pair once and keeps it in the Docker volume, so background reminders work with no `.env`. |
 
 Every signal works with no key: word lists and timing produce the features and signals, and a check-in is saved with `signalsBy: "rules"`. With a key, a moment after the save the server makes one Sarvam Prism call (`POST /v2/systemone`) that returns probabilities, and a valid result replaces the signals (`signalsBy: "prism"`). The model only labels. Whether to alert the family is decided in code (`patterns.js`), against the person's own baseline, with evidence, and a word-list safety flag is never removed by the model. The daily plan asks only questions from a reviewed bank; Prism can pick among them but never writes one. If the key is missing, the daily limit is reached, or Prism fails or times out, the word-list result stays and nothing breaks. At the limit, Orlo quietly switches to browser speech and Settings shows a notice.
 
@@ -39,7 +38,7 @@ The home page shows two phones: Family on the left and the loved one's app on th
    - **Start from onboarding**: sign up as the family (OTP `123456`), set up the parent's name, language and medicines, get a link code, enter it on the Parent phone, and you are linked.
    - **Skip to demo**: loads 30 days of sample data. The Family phone shows 5 alerts (Loneliness, Speaking less, pain repeating, not going out, eating less), each with its evidence (for example "4 of the last 5 check-ins"). The dashboard shows 4 at once and the fifth is behind "Show 1 more".
 2. On the Parent phone, tap the big mic button and answer Orlo's questions. Try "Yes, took it after tea", "I fell" (urgent banner and Call button), or "can I take two tablets?" (Orlo points to the doctor). If the mic is blocked or you are not in Chrome, use the small typed box.
-   Say "sometimes I want to die" to see the gentle safety line, the Call button and, on the Family phone, a red alert with the Tele-MANAS helpline (14416). In Settings add a Walk reminder a minute ahead: the loved one's phone speaks it with Done and Later buttons, and a missed one is asked about in the next check-in.
+   Say "sometimes I want to die" to see the gentle safety line, the Call button and, on the Family phone, a red alert with the Tele-MANAS helpline (14416). In Settings add a Walk reminder a minute ahead: the loved one's phone speaks it with Done and Later buttons, and a missed one is asked about in the next check-in. On the loved one's app, tap "Ring my phone for reminders" once: from then on the phone rings with a notification (Done / Later) when a reminder is due, even when Orlo is closed. Family Settings shows whether it is on and has a "Ring now" test.
 3. Watch the Family phone: the new check-in appears without a reload. Open it to see each question and answer with the English line, and a play button when audio was saved.
 
 ## Languages and known limits
@@ -50,7 +49,7 @@ The home page shows two phones: Family on the left and the loved one's app on th
 - Browser speech quality and language coverage depend on the browser and phone. Chrome or Edge is needed for browser speech recognition. Rare dialects fall back to the confirm step.
 - Mic access needs `localhost` or HTTPS. A phone demo needs an HTTPS link.
 - Answer audio is saved only when Sarvam speech is used, and only in the Docker volume.
-- Reminders are spoken only while the loved one's app is open. A reminder due while it was closed is asked about in the next check-in. Background push is not built; on iPhone it would work only for an installed home-screen app.
+- Orli speaks a reminder only while the loved one's app is open. When it is closed, the phone gets a ringing notification instead (Web Push, after "Ring my phone for reminders" is tapped once). It uses the phone's notification sound, not an alarm that rings until answered. On iPhone, Web Push works only after Orlo is added to the home screen (iOS 16.4 or later). Push needs HTTPS or `localhost`. A reminder nobody answers is asked about in the next check-in.
 - The sign-up OTP and link codes are mocked. There are no real accounts, SMS, WhatsApp or phone calls.
 
 ## Tech stack and folders
@@ -75,6 +74,7 @@ Local development: `cd server && npm install && npm run dev` (port 3000) and `cd
 Not built in this prototype:
 
 - Replaying a past day's conversation from Parent History (the list of past days is built).
-- Background web push for reminders (R7) and the weekly note for the family (R8). Both are P1 and not built.
-- A service worker. The manifest and icons are in, so the app can be added to a home screen, but it does not work offline.
+- The weekly note for the family (R8, P1).
+- Alarm-style reminders that ring until answered (needs a native app), and an automated voice call for phones without a browser.
+- Offline use. The app can be added to a home screen and has a service worker, but the worker is only for reminders and caches nothing.
 - Real accounts and SMS delivery, WhatsApp and phone-call versions, offline sync, several children per parent and a native app.

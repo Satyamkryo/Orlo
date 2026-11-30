@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { writeDbAtomic } from "../lib/store.js";
+import { readDb, writeDbAtomic } from "../lib/store.js";
 import { clearAudio } from "./audio.js";
 import { buildSeedDb, buildEmptyDb, defaultProfile } from "../lib/seed.js";
 
@@ -13,6 +13,8 @@ demoRouter.post("/demo/load", async (_req, res) => {
     db.family = { phone: defaultProfile().childPhone, verified: true };
     db.link = { code: null, expiresAt: null, linkedAt: now };
     db.state = { onboarded: true, linked: true, demo: true };
+    // The same phones stay subscribed for background reminders.
+    db.pushSubscriptions = ((await readDb()) || {}).pushSubscriptions || [];
     await writeDbAtomic(db);
     clearAudio();
     console.log("[demo] loaded seed data");
