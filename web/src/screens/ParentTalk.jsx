@@ -147,6 +147,7 @@ export default function ParentTalk() {
             />
             <Caption
               text={saying}
+              reveal={phase === "speak" ? checkin.captionReveal : null}
               said={phase === "listenConfirm" || confirmSpeaking ? checkin.said : ""}
               interim={listening ? checkin.interim : ""}
               youSaid={lines.ui_you_said}

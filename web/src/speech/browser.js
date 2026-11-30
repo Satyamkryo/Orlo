@@ -77,7 +77,7 @@ export function lacksVoiceFor(lang) {
 // fails into the normal noise path where Chrome does not support it.
 const RECOGNITION_LANG = { "pa-IN": "pa-Guru-IN", "od-IN": "or-IN" };
 
-export function speak(text, { rate = 0.85, lang = "en-IN" } = {}) {
+export function speak(text, { rate = 0.85, lang = "en-IN", onStart } = {}) {
   return new Promise((resolve) => {
     if (!isSynthesisSupported() || !text) {
       resolve();
@@ -95,7 +95,9 @@ export function speak(text, { rate = 0.85, lang = "en-IN" } = {}) {
     if (lacksVoiceFor(lang) && !(picked.level === 3 && isLatinText(text))) {
       // No voice on this device: leave the caption up long enough to read.
       console.warn("[speech] no browser voice for", lang, "- showing text only");
-      setTimeout(done, Math.min(7000, 1500 + text.length * 60));
+      const showFor = Math.min(7000, 1500 + text.length * 60);
+      if (onStart) onStart({ durationMs: showFor });
+      setTimeout(done, showFor);
       return;
     }
     try {
@@ -104,6 +106,9 @@ export function speak(text, { rate = 0.85, lang = "en-IN" } = {}) {
       utter.rate = rate;
       utter.lang = lang;
       if (picked.voice) utter.voice = picked.voice;
+      utter.onstart = () => {
+        if (onStart) onStart({});
+      };
       utter.onend = done;
       utter.onerror = done;
       window.speechSynthesis.speak(utter);

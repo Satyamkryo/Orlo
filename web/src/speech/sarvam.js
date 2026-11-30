@@ -51,7 +51,7 @@ export function stopSpeaking() {
   if (stopCurrent) stopCurrent();
 }
 
-export function speak(text, { lang = "en-IN" } = {}) {
+export function speak(text, { lang = "en-IN", onStart } = {}) {
   stopSpeaking();
   return new Promise((resolve, reject) => {
     if (!text) {
@@ -107,7 +107,13 @@ export function speak(text, { lang = "en-IN" } = {}) {
           URL.revokeObjectURL(url);
           cleanup(resolve);
         };
-        return audio.play().catch(() => cleanup(resolve));
+        return audio
+          .play()
+          .then(() => {
+            const sec = audio && audio.duration;
+            if (onStart) onStart({ durationMs: Number.isFinite(sec) && sec > 0 ? sec * 1000 : undefined });
+          })
+          .catch(() => cleanup(resolve));
       })
       .catch((err) => {
         cleanup(() => reject(err));

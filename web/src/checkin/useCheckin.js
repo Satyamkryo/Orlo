@@ -50,6 +50,9 @@ async function uploadClips(checkinId, turns, clips) {
 export function useCheckin(profile) {
   const [state, dispatch] = useReducer(reducer, undefined, initialState);
   const [caption, setCaption] = useState("");
+  // How Orlo's line is shown while it is spoken: null = whole line, "pending" =
+  // waiting for the voice to start, { durationMs } = typing it word by word.
+  const [captionReveal, setCaptionReveal] = useState(null);
   const [interim, setInterim] = useState("");
   const [typedMode, setTypedMode] = useState(false);
   const [micError, setMicError] = useState(null);
@@ -218,6 +221,7 @@ export function useCheckin(profile) {
     // Agent mode speaks Orlo's phrasing as-is; otherwise the bank line.
     const text = state.say.text || lineText(state.say.line);
     setCaption(text);
+    setCaptionReveal("pending");
     setInterim("");
     if (question && state.say.line === question.id) {
       lastPromptRef.current = text;
@@ -226,26 +230,35 @@ export function useCheckin(profile) {
     const provider = providerRef.current;
     const rate = state.say.slow ? 0.6 : 0.85;
     provider
-      .speak(text, { rate, lang: speakLang })
+      .speak(text, { rate, lang: speakLang, onStart: (info) => !cancelled && setCaptionReveal(info || {}) })
       .then(
         () => {
-          if (!cancelled) dispatch({ type: "SPOKEN" });
+          if (!cancelled) {
+            setCaptionReveal(null);
+            dispatch({ type: "SPOKEN" });
+          }
         },
         () => {
           if (cancelled) return;
+          setCaptionReveal("pending");
           if (swapToBrowser(providerRef)) {
             providerRef.current
-              .speak(text, { rate, lang: speakLang })
+              .speak(text, { rate, lang: speakLang, onStart: (info) => !cancelled && setCaptionReveal(info || {}) })
               .then(() => {
-                if (!cancelled) dispatch({ type: "SPOKEN" });
+                if (!cancelled) {
+                  setCaptionReveal(null);
+                  dispatch({ type: "SPOKEN" });
+                }
               });
           } else if (!cancelled) {
+            setCaptionReveal(null);
             dispatch({ type: "SPOKEN" });
           }
         }
       );
     return () => {
       cancelled = true;
+      setCaptionReveal(null);
     };
   }, [state.phase, state.say, lineText, speakLang]);
 
@@ -466,6 +479,7 @@ export function useCheckin(profile) {
   return {
     state,
     caption,
+    captionReveal,
     interim,
     said,
     stopListening: () => stopRef.current && stopRef.current(),
