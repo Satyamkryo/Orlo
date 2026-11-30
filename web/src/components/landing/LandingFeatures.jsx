@@ -1,28 +1,45 @@
-import { Mic, CircleCheck, TrendingUp, Phone, ShieldCheck } from "lucide-react";
+import { Languages, MessageCircleHeart, BellRing, TrendingUp, Siren, ShieldAlert, CalendarDays, Stethoscope } from "lucide-react";
 import Owl from "../Owl.jsx";
 
 // Features grid, the "try it" panel and the footer of the landing page.
 
+const icon = (Icon, tone = "text-navy") => <Icon size={36} strokeWidth={1.8} aria-hidden className={tone} />;
+
 const FEATURES = [
   {
-    icon: <Mic size={36} strokeWidth={1.8} aria-hidden className="text-navy" />,
+    icon: icon(Languages),
     title: "Talks in their language",
-    body: "11 languages: English, Hindi, Bengali, Tamil, Telugu, Kannada, Malayalam, Marathi, Gujarati, Punjabi and Odia. English words mixed in are understood too. Orlo replies in the language you pick.",
+    body: "11 languages: English, Hindi, Bengali, Tamil, Telugu, Kannada, Malayalam, Marathi, Gujarati, Punjabi and Odia, in a woman\u2019s voice. English words mixed in are understood too.",
   },
   {
-    icon: <CircleCheck size={36} strokeWidth={1.8} aria-hidden className="text-navy" />,
-    title: "Confirms what matters",
-    body: "Medicine answers are read back: \u201cYou took it, right?\u201d Say yes, or tap a big tick. Orlo never guesses.",
+    icon: icon(MessageCircleHeart),
+    title: "Talks back like a caring companion",
+    body: "Orli reacts to what they say, remembers yesterday (\u201cIs the knee better today?\u201d) and asks something different each day, never the same list.",
   },
   {
-    icon: <TrendingUp size={36} strokeWidth={1.8} aria-hidden className="text-navy" />,
+    icon: icon(BellRing),
+    title: "Reminders for anything",
+    body: "Tablets, a walk, water, a call. Orli says it when it is due and their phone rings even when Orlo is closed. \u201cDone\u201d or \u201clater\u201d, by voice or a tap.",
+  },
+  {
+    icon: icon(TrendingUp),
     title: "Notices what isn't said",
-    body: "Pain mentioned more often, shorter replies, skipped meals, a quiet week. Patterns one phone call can't see.",
+    body: "Pain mentioned more often, shorter and slower replies, skipped meals, feeling lonely. Each compared with their own normal, so one bad day isn\u2019t an alarm.",
   },
   {
-    icon: <Phone size={36} strokeWidth={1.8} aria-hidden className="text-coral" />,
-    title: "Raises the alarm fast",
-    body: "If they say \u201cI fell\u201d or \u201cchest pain\u201d, an urgent alert appears on the family\u2019s dashboard within seconds, and they see a big button to call their family.",
+    icon: icon(Siren, "text-coral"),
+    title: "Rings the family when it matters",
+    body: "\u201cI fell\u201d, chest pain, or words of not wanting to live: the family\u2019s phone rings at once, with a big Call button and, when needed, the Tele-MANAS helpline 14416.",
+  },
+  {
+    icon: icon(ShieldAlert, "text-coral"),
+    title: "Spots scam calls",
+    body: "If they mention a call asking for an OTP or bank details, Orli tells them not to share it and alerts the family straight away.",
+  },
+  {
+    icon: icon(CalendarDays),
+    title: "A daily update and a weekly note",
+    body: "Each evening, a short update on the family\u2019s phone: how they sounded, reminders done or missed, anything they asked for. Every Sunday, a plain note on the week.",
   },
   {
     icon: <Owl className="h-[50px] w-14" />,
@@ -30,12 +47,11 @@ const FEATURES = [
     body: "One big owl to tap. No reading, no typing, no menus. If they can talk, they can use Orlo.",
   },
   {
-    icon: <ShieldCheck size={36} strokeWidth={1.8} aria-hidden className="text-navy" />,
-    title: "Honest and safe",
-    body: "They know their family gets a daily update. Orlo never gives medical advice: it points to a doctor.",
+    icon: icon(Stethoscope),
+    title: "Never plays doctor",
+    body: "Orlo never gives medical advice or names an illness. Health questions go to their doctor, and their family hears they asked. They know their family gets the update.",
   },
 ];
-
 export function Features() {
   return (
     <section id="features" aria-labelledby="features-title" className="flex scroll-mt-6 flex-col gap-7">
@@ -72,9 +88,10 @@ export function TryIt() {
         <li>
           Press <strong>Skip to demo</strong> to load 30 days of history.
         </li>
-        <li>See the alerts on the family app.</li>
-        <li>Tap the owl on their phone and answer out loud.</li>
-        <li>Say &ldquo;I fell&rdquo; to see the urgent call.</li>
+        <li>See the alerts and the weekly note on the family app.</li>
+        <li>Tap Orli on their phone and answer out loud.</li>
+        <li>Say &ldquo;I fell&rdquo; or &ldquo;someone asked for my OTP&rdquo; to see the family alerted.</li>
+        <li>Add a reminder in Settings for a minute from now and hear Orli say it.</li>
       </ol>
     </section>
   );
