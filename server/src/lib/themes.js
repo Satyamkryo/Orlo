@@ -160,7 +160,7 @@ function speakingLessAlert(sorted, parent) {
 // Reminders theme: a reminder missed on 3 of the last 7 days, or often done late.
 // Medicines are left out: "medicine missed 2 days in a row" already comes from the
 // check-in answers, and counting both would alert twice.
-function reminderAlerts(stats, parent) {
+export function reminderAlerts(stats, parent) {
   const out = [];
   const worst = [...stats].filter((s) => s.type !== "medicine").sort((a, b) => b.missedDays - a.missedDays || b.lateDays - a.lateDays);
   for (const s of worst) {

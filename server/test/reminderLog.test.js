@@ -146,6 +146,15 @@ describe("the Reminders theme", () => {
     expect(buildAlerts({ profile, checkins, now, reminderLog: [] }).map((a) => a.type)).not.toContain("reminders");
   });
 
+  it("fires from day 1: 2 check-ins and a skipped walk give the Reminders alert and nothing else", () => {
+    const two = checkins.slice(-2);
+    const alerts = buildAlerts({ profile: { ...profile, reminders: [{ ...WALK, since: "2026-11-24" }] }, checkins: two, now, reminderLog: [] });
+    expect(alerts.map((a) => a.type)).toEqual(["reminders"]);
+    expect(alerts[0].evidence).toEqual({ count: 6, window: 7 });
+    // pattern alerts still wait: the same history with no reminder gives nothing
+    expect(buildAlerts({ profile, checkins: two, now, reminderLog: [] })).toEqual([]);
+  });
+
   it("often late is only a gentle note", () => {
     const late = Array.from({ length: 5 }, (_, i) => ({ reminderId: "r3", date: addDays("2026-11-29", -i), time: "18:00", status: "done_late", snoozes: 0 }));
     const log = [...late, ...doneOn(["2026-11-24", "2026-11-25"])];

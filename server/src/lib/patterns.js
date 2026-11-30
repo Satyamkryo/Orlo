@@ -34,7 +34,7 @@ function parseHhMm(s) {
 }
 
 import { englishBodyPart } from "./summary.js";
-import { themeAlerts, safetyOnly } from "./themes.js";
+import { themeAlerts, safetyOnly, reminderAlerts } from "./themes.js";
 import { reminderStats } from "./reminders.js";
 
 export const MIN_HISTORY = 7;
@@ -216,13 +216,18 @@ export function buildAlerts({ profile = {}, checkins = [], now = new Date(), min
   }
 
   // Round 3 theme rules (and the older reply-length rule, now part of "Speaking less").
+  // Reminders theme: only the profile's own reminders, from the day each was first saved.
+  // These are not patterns in the answers, so they fire from day 1.
+  const stats = Array.isArray(profile.reminders) ? reminderStats(profile.reminders, reminderLog, now) : [];
   const learning = sorted.length < minHistory;
   if (learning) {
     const safety = safetyOnly({ parent, today: todayCheckin });
-    return [...alerts.filter((x) => ALWAYS_ALERT.has(x.type)), ...(safety ? [safety] : [])];
+    return [
+      ...alerts.filter((x) => ALWAYS_ALERT.has(x.type)),
+      ...(safety ? [safety] : []),
+      ...reminderAlerts(stats, parent),
+    ];
   }
-  // Reminders theme: only the profile's own reminders, from the day each was first saved.
-  const stats = Array.isArray(profile.reminders) ? reminderStats(profile.reminders, reminderLog, now) : [];
   alerts.push(...themeAlerts({ sorted, parent, today: todayCheckin, reminderStats: stats }));
 
   alerts.sort((a, b) => {

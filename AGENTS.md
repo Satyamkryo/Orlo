@@ -150,7 +150,7 @@ Don't start a milestone until the previous one runs in Docker.
 **Showcase and onboarding**
 - [ ] `localhost:3000` opens the showcase with two working phones
 - [ ] Full onboarding works: signup → OTP 123456 → setup → code → parent enters code → linked
-- [ ] "Skip to demo" shows the 4 seeded alerts within a few seconds
+- [ ] "Skip to demo" shows the 5-alert story (Loneliness, Speaking less, pain, not going out, eating less; 4 shown + "Show 1 more") within a few seconds
 - [ ] A check-in on the right phone appears on the left dashboard without a page reload
 - [ ] Mic works inside the showcase in Chrome on localhost
 - [ ] Small screens show Family | Parent tabs
@@ -167,7 +167,7 @@ Don't start a milestone until the previous one runs in Docker.
 - [ ] Mic blocked / Firefox → clear notice + typed fallback works
 
 **Family side**
-- [ ] "Skip to demo" shows 4 seeded alerts (pain repeating, not going out, shorter replies, eating less)
+- [ ] "Skip to demo" shows the 5-alert story (Loneliness, Speaking less, pain repeating, not going out, eating less; 4 shown + "Show 1 more")
 - [ ] Every alert shows its evidence ("5 of the last 7 check-ins")
 - [ ] Day detail shows question/answer pairs with the English line
 - [ ] Settings saves and changes what Orlo says (names, language, medicines)
@@ -175,9 +175,9 @@ Don't start a milestone until the previous one runs in Docker.
 **Round 3** (spec 1.12–1.18)
 - [x] Onboarding and Settings ask what Orlo calls them, relationship and situations; Orlo uses the call name in every line
 - [x] No "parent" / "child" wording in new user-facing copy
-- [x] Every voice Orlo uses is female, in English, Hindi and one other language
-- [x] A check-in saves `features` and `signals` with no key (`signalsBy: "rules"`) and with a key (`"prism"`); Prism failure keeps the rules signals
-- [x] Fewer than 7 check-ins → only urgent/safety alerts, plus "Still learning"
+- [ ] Every voice Orlo uses is female, in English, Hindi and one other language (unit-tested only)
+- [ ] (unit-tested only for the key path) A check-in saves `features` and `signals` with no key (`signalsBy: "rules"`) and with a key (`"prism"`); Prism failure keeps the rules signals
+- [x] Fewer than 7 check-ins (reminder alerts excepted) → only urgent/safety alerts, plus "Still learning"
 - [x] "Skip to demo" shows the seeded alerts including Loneliness and Speaking less, each with evidence
 - [x] A safety phrase → gentle line, immediate save, red family alert with the helpline
 - [x] The daily plan changes with history (e.g. 3 poor-sleep days → sleep follow-up) and never repeats a question inside its cooldown
