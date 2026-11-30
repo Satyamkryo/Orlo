@@ -94,10 +94,11 @@ export function LandingFooter() {
       </div>
       <div className="flex max-w-[340px] flex-col gap-2">
         <span className="text-[13px] font-semibold uppercase tracking-[.12em] text-marigold">
-          Built for India Runs on Voice
+          A voice-first prototype
         </span>
         <span className="text-[15px] leading-normal opacity-90">
-          Scaler × Wispr Flow hackathon, 2026. A voice-first prototype for everyday access.
+          For anyone looking after someone they love from afar. A few minutes of talk each day, one clear update for
+          the family.
         </span>
       </div>
     </footer>
