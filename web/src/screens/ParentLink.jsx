@@ -152,9 +152,9 @@ export default function ParentLink() {
       </div>
       <div className="flex flex-col gap-4 p-2">
         <Circles count={code.length} shake={shake} />
-        <p role="alert" className={`m-0 min-h-[3.5rem] text-center ${wrong ? "text-2xl leading-8" : "text-base leading-6 text-ink-muted"}`}>
-          {wrong ? fill(lines.ui_link_wrong, vars) : waiting ? lines.ui_link_waiting : ""}
-        </p>
+        <div role="alert" className="flex min-h-[3.5rem] items-start justify-center text-center">
+          {wrong ? (<p className="m-0 text-2xl leading-8">{fill(lines.ui_link_wrong, vars)}</p>) : waiting ? (<span className="rounded-pill bg-butter px-3 py-1.5 text-sm font-semibold text-ink">{lines.ui_link_waiting}</span>) : null}
+        </div>
       </div>
       <NumberPad onDigit={digit} onBackspace={() => setCode((c) => c.slice(0, -1))} disabled={claiming} deleteLabel="⌫" />
     </main>
