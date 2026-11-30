@@ -141,12 +141,11 @@ describe("GET /api/weekly", () => {
   });
 
   it("returns a rules note with no key, then serves it from cache", async () => {
-    // The note covers the 7 days before today, so yesterday counts.
-    const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date(Date.now() - 86400000));
-    await updateDb((db) => ({
-      ...db,
-      checkins: [{ id: "c1", date: today, startedAt: `${today}T08:00:00+05:30`, completedAt: `${today}T08:02:00+05:30`, language: "en-IN", signals: { mood: 3 }, answers: [] }],
-    }));
+    // Seed today and yesterday so the check-in falls inside the note's window
+    // whichever day the test runs on.
+    const ist = (ms) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date(ms));
+    const visit = (date) => ({ id: `c_${date}`, date, startedAt: `${date}T08:00:00+05:30`, completedAt: `${date}T08:02:00+05:30`, language: "en-IN", signals: { mood: 3 }, answers: [] });
+    await updateDb((db) => ({ ...db, checkins: [visit(ist(Date.now() - 86400000)), visit(ist(Date.now()))] }));
     const first = await get();
     expect(first.status).toBe(200);
     expect(first.body.week).toMatch(/^\d{4}-W\d{2}$/);
