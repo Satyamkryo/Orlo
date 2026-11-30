@@ -166,7 +166,85 @@ export async function translateText(text, targetLang, sourceLang = "en-IN") {
   return translated;
 }
 
-const PRISM_TIMEOUT_MS = 8000;
+export const PRISM_TIMEOUT_MS = 8000;
+
+// Chat completions (POST /v1/chat/completions, spec 2.25).
+//
+// Verified against docs.sarvam.ai 30 Nov 2026: V1 serves `sarvam-105b`
+// (flagship, 128K context, reasoning on by default at `low`) and
+// `sarvam-105b-conversations` (conversational variant post-trained for
+// real-time dialogue/voice workloads, reasoning off). Default to the
+// conversations variant for short turns: faster, and short `max_tokens`
+// budgets are never eaten by reasoning tokens. The weekly note (spec 1.18)
+// explicitly uses `sarvam-105b` with `reasoning_effort: "low"`.
+// Counts as 1 call against the daily cap. Never logs message text.
+export const CHAT_DEFAULT_MODEL = "sarvam-105b-conversations";
+export const WEEKLY_MODEL = "sarvam-105b";
+
+function stripCodeFences(text) {
+  return String(text || "")
+    .trim()
+    .replace(/^```(?:json)?\s*/i, "")
+    .replace(/\s*```\s*$/, "")
+    .trim();
+}
+
+export async function chat(
+  messages,
+  {
+    model = CHAT_DEFAULT_MODEL,
+    temperature = 0.3,
+    maxTokens = 300,
+    timeoutMs = 8000,
+    json = false,
+    reasoningEffort = null,
+  } = {}
+) {
+  await requireAllowed();
+  if (!Array.isArray(messages) || messages.length === 0) {
+    throw new SarvamError("PROVIDER_ERROR", "Sarvam chat failed.");
+  }
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), timeoutMs);
+  let text;
+  try {
+    const res = await fetchImpl("https://api.sarvam.ai/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "api-subscription-key": config.sarvamApiKey,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({
+        model,
+        messages,
+        temperature,
+        max_tokens: maxTokens,
+        ...(reasoningEffort === null
+          ? { reasoning_effort: null }
+          : reasoningEffort
+            ? { reasoning_effort: reasoningEffort }
+            : {}),
+        ...(json ? { response_format: { type: "json_object" } } : {}),
+      }),
+      signal: ctl.signal,
+    });
+    if (!res.ok) throw new Error(`status ${res.status}`);
+    const data = await res.json();
+    const content = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
+    if (typeof content !== "string" || !content.trim()) throw new Error("empty response");
+    text = json ? stripCodeFences(content) : content.trim();
+    if (json && !text) throw new Error("empty response");
+  } catch (err) {
+    const why = err instanceof SarvamError ? err.message : err?.name === "AbortError" ? "timeout" : err.message;
+    console.warn("[sarvam] chat failed:", why);
+    if (err instanceof SarvamError) throw err;
+    throw new SarvamError("PROVIDER_ERROR", "Sarvam chat failed.");
+  } finally {
+    clearTimeout(timer);
+  }
+  await recordCall();
+  return { text };
+}
 
 // Sarvam Prism (Decisions API, POST /v2/systemone, spec 2.19). One request
 // answers every question about one input; each answer is a probability, never
@@ -200,4 +278,47 @@ export async function decide(state, questions, { timeoutMs = PRISM_TIMEOUT_MS } 
   }
   await recordCall();
   return answers;
+}
+
+// Sarvam chat (POST /v1/chat/completions). Used by the agent conversation
+// (spec 2.23): the plan call and the per-turn call. Counts as 1 call against
+// the daily cap. Never logs what the loved one said.
+//
+//   chat(messages, { model, temperature, maxTokens, timeoutMs, json }) -> { text }
+// messages: [{ role: "system"|"user"|"assistant", content }].
+// With json: true the model must reply with a JSON object (response_format).
+export async function chat(
+  messages,
+  { model = "sarvam-105b", temperature = 0.7, maxTokens = null, timeoutMs = 8000, json = false } = {}
+) {
+  await requireAllowed();
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), timeoutMs);
+  let text;
+  try {
+    const body = { model, messages, temperature };
+    if (Number.isFinite(maxTokens) && maxTokens > 0) body.max_tokens = maxTokens;
+    if (json) body.response_format = { type: "json_object" };
+    const res = await fetchImpl("https://api.sarvam.ai/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "api-subscription-key": config.sarvamApiKey,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify(body),
+      signal: ctl.signal,
+    });
+    if (!res.ok) throw new Error(`status ${res.status}`);
+    const data = await res.json();
+    text = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
+    if (typeof text !== "string" || !text.trim()) throw new Error("empty response");
+  } catch (err) {
+    const why = err?.name === "AbortError" ? "timeout" : err.message;
+    console.warn("[sarvam] chat failed:", why);
+    throw new SarvamError("PROVIDER_ERROR", "Sarvam chat failed.");
+  } finally {
+    clearTimeout(timer);
+  }
+  await recordCall();
+  return { text };
 }
