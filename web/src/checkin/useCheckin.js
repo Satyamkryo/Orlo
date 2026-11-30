@@ -325,7 +325,9 @@ export function useCheckin(profile) {
       (result) => {
         if (cancelled) return;
         if (!result || result.fallback) dispatch({ type: "AGENT_FAIL" });
-        else dispatch({ type: "AGENT_RESULT", result });
+        // The server sends Orlo's reaction as `say`; fixed lines (safety, urgent,
+        // scam, medical) come as a line id in `line` and are spoken from the bank.
+        else dispatch({ type: "AGENT_RESULT", result: { ...result, sayText: result.line ? undefined : result.say || undefined } });
       },
       () => {
         if (!cancelled) dispatch({ type: "AGENT_FAIL" });

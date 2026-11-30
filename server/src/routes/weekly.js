@@ -42,7 +42,10 @@ weeklyRouter.get("/weekly", async (req, res) => {
           model: WEEKLY_MODEL,
           reasoningEffort: "low",
           temperature: 0.3,
-          maxTokens: 800,
+          // sarvam-105b thinks before it writes; 800 tokens ran out mid-thought
+          // and returned no text, so give the note room.
+          maxTokens: 4000,
+          timeoutMs: 30000,
         });
         const clean = validateNote(out.text, input);
         if (clean) {

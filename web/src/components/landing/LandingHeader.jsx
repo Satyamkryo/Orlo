@@ -17,7 +17,7 @@ export default function LandingHeader({ busy, onStartFresh, onSkipDemo }) {
         style={{ "--intro-i": 0 }}
         className={`intro-down -ml-2 flex items-center justify-self-start gap-1.5 rounded-button text-navy no-underline ${focusRing}`}
       >
-        <Owl wide={false} label="Orli the owl" className="h-[66px] w-[52px] sm:h-[90px] sm:w-[70px]" />
+        <Owl wide={false} label="Orlo" className="h-[66px] w-[52px] sm:h-[90px] sm:w-[70px]" />
         <span className="font-display text-5xl font-semibold leading-none tracking-[-0.02em] sm:text-[68px]">
           orlo
         </span>

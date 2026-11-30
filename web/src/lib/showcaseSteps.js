@@ -12,7 +12,7 @@ export const HINTS = {
   },
   right: {
     2: "Enter the code, then talk",
-    3: "Tap Orli and talk",
+    3: "Tap Orlo and talk",
   },
 };
 

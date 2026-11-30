@@ -61,6 +61,13 @@ function fixedLine(id, profile = {}, language = "en-IN") {
   });
 }
 
+// Keeps only the sentences that are not questions ("Good to hear. Are you
+// resting?" -> "Good to hear."). Empty when the whole reply was a question.
+export function withoutQuestions(text) {
+  const parts = String(text || "").match(/[^.!?।]+[.!?।]*/g) || [];
+  return parts.filter((s) => !/\?\s*$/.test(s.trim())).join("").trim();
+}
+
 // Strip code fences; parse strict JSON. Returns null on any failure.
 function parseJson(text) {
   const raw = String(text || "")
@@ -141,7 +148,8 @@ export async function planOpening({ profile = {}, agenda = [], history = [] } = 
   }
   // Guard every line the loved one would hear.
   const fallbackOf = (id) => bankLine(agenda.find((a) => a.id === id), profile, who.language);
-  const opening = guardSay(parsed.opening, { lang: who.language, fallback: fixedLine("greeting", profile, who.language) });
+  // The greeting never asks a question: the first agenda question follows it.
+  const opening = guardSay(withoutQuestions(parsed.opening), { lang: who.language, fallback: fixedLine("greeting", profile, who.language) });
   const guarded = {};
   for (const id of ids) {
     const g = guardSay(questions[id], { lang: who.language, fallback: fallbackOf(id) });
@@ -193,7 +201,17 @@ export async function turnReply(
     { role: "system", content: buildSystemPrompt(who) },
     {
       role: "user",
-      content: turnUserPrompt({ agendaItem, transcript, englishTranscript, history, language: who.language }),
+      content: turnUserPrompt({
+        agendaItem,
+        nextItem: agenda.find((a) => a.id === nextUncovered(agenda, [...(covered || []), ...(current ? [current] : [])], current)) || null,
+        // What was asked, in plain English, so the reaction fits the question.
+        askedText: agendaItem ? bankLine(agendaItem, profile, "en-IN") : "",
+        callName: who.callName,
+        transcript,
+        englishTranscript,
+        history,
+        language: who.language,
+      }),
     },
   ];
   let data;
@@ -216,13 +234,13 @@ export async function turnReply(
   const done = parsed.done === true || next === null;
   if (done) next = null;
 
-  // Guard what the loved one would hear; fall back to the safe written line.
-  const fallback = bankLine(
-    agenda.find((a) => a.id === (done ? current : next)) || agendaItem,
-    profile,
-    who.language
-  );
-  const guarded = guardSay(parsed.say, { lang: who.language, fallback });
+  // Guard what the loved one would hear. A rejected reaction is simply left
+  // out (the app then asks the next question itself), never replaced by a
+  // question, so nothing is asked twice. At the end, the closing line.
+  const fallback = done ? fixedLine("closing", profile, who.language) : "";
+  // The app asks the next question itself: drop any question the model added.
+  const reaction = done ? parsed.say : withoutQuestions(parsed.say);
+  const guarded = guardSay(reaction, { lang: who.language, fallback });
   const showCall = parsed.kind === "request" && parsed.showCall === true;
   return {
     kind: parsed.kind,

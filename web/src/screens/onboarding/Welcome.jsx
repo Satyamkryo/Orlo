@@ -9,7 +9,7 @@ export default function Welcome() {
     <OnbScreen anim={anim} cta={{ label: "Get started", onClick: () => navigate("/family/signup") }}>
       <div className="-mt-2 flex flex-col items-start gap-8">
         <div className="flex items-center gap-2">
-          <Owl wide={false} label="Orli the owl" className="h-12 w-9" />
+          <Owl wide={false} label="Orlo" className="h-12 w-9" />
           <span className="font-display text-[44px] font-semibold leading-none tracking-[-0.02em]">orlo</span>
         </div>
         <h1 className="m-0 font-body text-[34px] font-semibold leading-[1.15]">It hears what loved ones don&apos;t say.</h1>

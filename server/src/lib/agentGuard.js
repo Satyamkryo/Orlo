@@ -61,6 +61,24 @@ const SCRIPT_RE = {
 
 const wordCount = (s) => String(s || "").trim().split(/\s+/).filter(Boolean).length;
 
+// Common words only Marathi uses (Hindi has its own: है, क्या, आप, ...).
+const MARATHI_WORDS = ["आहे", "आहेत", "आज", "तुम्ही", "का?", "काय", "झाली", "झाला", "घेतली", "घेतले", "आजचा", "कसा", "कशी", "गेला", "नाही", "मला", "तुम्हाला", "आणि", "होते", "केले"];
+const HINDI_WORDS = ["है", "हैं", "क्या", "आप", "आपने", "आपकी", "आपका", "नहीं", "मुझे", "और", "था", "थी", "हुआ", "हुई", "रहे", "रही", "गया", "लिया"];
+const tokens = (s) => String(s || "").replace(/[।,.!?]/g, " ").split(/\s+/).filter(Boolean);
+// "आज" (today) is the same in both, so it never counts.
+export function isMarathi(text) {
+  const t = tokens(text);
+  const mr = t.filter((w) => MARATHI_WORDS.includes(w) && w !== "आज").length;
+  const hi = t.filter((w) => HINDI_WORDS.includes(w)).length;
+  return mr > 0 && mr > hi;
+}
+export function isHindi(text) {
+  const t = tokens(text);
+  const hi = t.filter((w) => HINDI_WORDS.includes(w)).length;
+  const mr = t.filter((w) => MARATHI_WORDS.includes(w) && w !== "आज").length;
+  return hi > 0 && hi > mr;
+}
+
 // Returns { ok: true, say } or { ok: false, reason, say: fallback }.
 // `fallback` is the safe written line (the planned bank question).
 export function guardSay(say, { lang = "en-IN", fallback = "" } = {}) {
@@ -69,6 +87,9 @@ export function guardSay(say, { lang = "en-IN", fallback = "" } = {}) {
   if (wordCount(text) > MAX_SAY_WORDS) return { ok: false, reason: "too_long", say: fallback };
   const script = SCRIPT_RE[lang];
   if (script && !script.test(text)) return { ok: false, reason: "wrong_script", say: fallback };
+  // Hindi and Marathi share a script, so check the words too.
+  if (lang === "hi-IN" && isMarathi(text)) return { ok: false, reason: "wrong_language", say: fallback };
+  if (lang === "mr-IN" && isHindi(text)) return { ok: false, reason: "wrong_language", say: fallback };
   if (lang === "en-IN" && /[^\u0000-\u024F\s\p{P}]/u.test(text)) {
     return { ok: false, reason: "wrong_script", say: fallback };
   }

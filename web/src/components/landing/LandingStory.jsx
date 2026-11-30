@@ -10,8 +10,8 @@ const STEPS = [
     body: "A 6-digit code, typed once on a big keypad. No login, ever again.",
   },
   {
-    title: "They tap Orli and talk",
-    body: "Orli asks about today\u2019s reminders and how they are, listens, and replies like a caring companion. A different chat every day.",
+    title: "They tap the owl and talk",
+    body: "Orlo asks about today\u2019s reminders and how they are, listens, and replies like a caring companion. A different chat every day.",
   },
   {
     title: "The family hears what changed",
@@ -32,7 +32,7 @@ export function WhatIsOrlo() {
           A two-minute daily talk that keeps families close.
         </h2>
         <p className="m-0 text-lg leading-relaxed">
-          For someone going through old age, an illness or a long recovery. Every day, Orli the owl talks with
+          For someone going through old age, an illness or a long recovery. Every day, Orlo talks with
           them in their own language: did they take their tablet, how did they sleep, how is the knee since
           yesterday. They just talk. Orlo remembers every answer and tells their family what changed, before a
           small problem becomes a big one.

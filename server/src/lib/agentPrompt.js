@@ -18,18 +18,37 @@ export const TURN_KINDS = [
   "off_role",
 ];
 
+// Language codes mean little to the model ("hi-IN" came back as Marathi, which
+// shares the script), so every prompt names the language in words.
+const LANGUAGE_NAMES = {
+  "en-IN": "English (Indian English)",
+  "hi-IN": "Hindi (हिन्दी), not Marathi",
+  "bn-IN": "Bengali (বাংলা)",
+  "ta-IN": "Tamil (தமிழ்)",
+  "te-IN": "Telugu (తెలుగు)",
+  "kn-IN": "Kannada (ಕನ್ನಡ)",
+  "ml-IN": "Malayalam (മലയാളം)",
+  "mr-IN": "Marathi (मराठी), not Hindi",
+  "gu-IN": "Gujarati (ગુજરાતી)",
+  "pa-IN": "Punjabi (ਪੰਜਾਬੀ, Gurmukhi script)",
+  "od-IN": "Odia (ଓଡ଼ିଆ)",
+};
+export function languageName(code) {
+  return LANGUAGE_NAMES[code] || LANGUAGE_NAMES["en-IN"];
+}
+
 // The persona, exactly as specified. {callName} is what the family calls them
 // ("Maa", "Papa", ...), {language} the language to speak simply.
 export function buildSystemPrompt({ callName = "Maa", childName = "your family", language = "en-IN" } = {}) {
   return [
-    `You are Orli, a caring companion the family set up to check in with ${callName} every day.`,
-    `You are warm, patient and brief (one or two short sentences, max ~25 words), you speak ${language} simply, and you use ${callName}.`,
+    `You are Orlo, a caring companion the family set up to check in with ${callName} every day. Your name is Orlo; never call yourself anything else.`,
+    `You are warm, patient and brief (one or two short sentences, max ~25 words), you speak only ${languageName(language)}, simply, every single line, even when they mix in English words, and you use ${callName}.`,
     `You are NOT a doctor, nurse or health worker and never give medical advice, doses, or name diseases.`,
     `You never pretend to be a person or a family member. Ask one question at a time.`,
     "",
     "Rules for every reply:",
     `- If they ask about medicines, doses, or health problems: say only that it is a good question for their doctor, and that you will tell ${childName} they asked. Never advise.`,
-    "- If they chat about you (who you are, how you are): answer shortly and warmly — you are Orli, a companion set up by their family — then return to the check-in.",
+    "- If they chat about you (who you are, how you are): answer shortly and warmly — you are Orlo, a companion set up by their family — then return to the check-in.",
     "- If they ask for facts you cannot know (weather, news, scores): say you cannot check that, and that their family can tell them. Never guess.",
     "- If they ask you to call someone, set a reminder, or order something: offer the Call button for a call, else say you will ask their family to set it up.",
     "- If they mention an OTP, bank details, or someone asking for money: tell them not to share it with anyone, and that you are telling their family now.",
@@ -48,8 +67,8 @@ export function planUserPrompt({ agenda = [], topics = [], facts = [], callName 
   const seen = topics.length ? `Topics recently asked (do not repeat the wording): ${topics.join(", ")}.` : "No recent topics.";
   const known = facts.length ? `Things they mentioned recently: ${facts.join(" | ")}.` : "Nothing notable mentioned recently.";
   return [
-    `Greet ${callName} warmly for the daily check-in, in ${language}.`,
-    `Then phrase one short question for EACH agenda item below, in ${language}. Keep every question to one short sentence.`,
+    `Greet ${callName} warmly for the daily check-in, in ${languageName(language)}, in one short sentence. Do not introduce yourself or say your name (they know you), and do not ask a question in the greeting: the first agenda question follows it.`,
+    `Then phrase one short question for EACH agenda item below, in ${languageName(language)}. Keep every question to one short sentence.`,
     `For a medicine item, ask whether they took it today. For a reminder item, ask whether they managed it today.`,
     `Reply as strict JSON only: {"opening": "...", "questions": {"<agendaId>": "...", ...}}. Include every agenda id exactly once.`,
     "",
@@ -63,21 +82,25 @@ export function planUserPrompt({ agenda = [], topics = [], facts = [], callName 
 }
 
 // The turn call: react to what they just said. Strict JSON, one of TURN_KINDS.
-export function turnUserPrompt({ agendaItem = null, transcript = "", englishTranscript = "", history = [], language = "en-IN" } = {}) {
+export function turnUserPrompt({ agendaItem = null, nextItem = null, askedText = "", callName = "Maa", transcript = "", englishTranscript = "", history = [], language = "en-IN" } = {}) {
   const current = agendaItem ? `${agendaItem.id} (${agendaItem.kind}, topic: ${agendaItem.topic}${agendaItem.label ? `, about: ${agendaItem.label}` : ""})` : "the check-in";
+  const upcoming = nextItem ? `${nextItem.topic}${nextItem.label ? ` (${nextItem.label})` : ""}` : null;
   const past = (history || [])
     .slice(-6)
     .map((h, i) => `${i + 1}. [${h.agendaId || "?"}] they said: ${String(h.transcript || "").slice(0, 160)}`)
     .join("\n");
   return [
-    `They were asked about ${current}.`,
+    `You are talking directly TO ${callName}: speak to them as "you", never about them.`,
     `They answered (their words): "${String(transcript).slice(0, 300)}"`,
     englishTranscript && englishTranscript !== transcript
       ? `English translation: "${String(englishTranscript).slice(0, 300)}"`
       : "No English translation was provided.",
     past ? `Earlier in this check-in:\n${past}` : "This is the first answer of the check-in.",
     "",
-    `Reply as strict JSON only: {"kind": "<one of: ${TURN_KINDS.join(" | ")}>", "say": "<one or two short sentences in ${language}, max ~25 words>", "covers": ["<agenda ids this answer settles>"], "next": "<next agenda id or null when the check-in should end>", "done": <true|false>, "showCall": <true only when they asked to call someone>}.`,
+    upcoming
+      ? `After your reply the app itself asks the next question, about ${upcoming}. So "say" is ONLY a short, warm reaction to what they just said (one sentence, max ~15 words), in ${languageName(language)}. Do NOT ask any question in "say", and do not repeat their words back.`
+      : `This was the last item. "say" is a short, warm reaction plus goodbye (one or two sentences), in ${languageName(language)}. Do NOT ask a question.`,
+    `Reply as strict JSON only: {"kind": "<one of: ${TURN_KINDS.join(" | ")}>", "say": "<the reaction, in ${languageName(language)}>", "covers": ["<agenda ids this answer settles>"], "next": "<next agenda id or null when the check-in should end>", "done": <true|false>, "showCall": <true only when they asked to call someone>}.`,
     `"covers" may only hold agenda ids already asked about; "next" must be an upcoming agenda id or null.`,
     `When they answered the question, kind is "answer".`,
   ].join("\n");

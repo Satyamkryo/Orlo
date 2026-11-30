@@ -14,12 +14,12 @@ const FEATURES = [
   {
     icon: icon(MessageCircleHeart),
     title: "Talks back like a caring companion",
-    body: "Orli reacts to what they say, remembers yesterday (\u201cIs the knee better today?\u201d) and asks something different each day, never the same list.",
+    body: "Orlo reacts to what they say, remembers yesterday (\u201cIs the knee better today?\u201d) and asks something different each day, never the same list.",
   },
   {
     icon: icon(BellRing),
     title: "Reminders for anything",
-    body: "Tablets, a walk, water, a call. Orli says it when it is due and their phone rings even when Orlo is closed. \u201cDone\u201d or \u201clater\u201d, by voice or a tap.",
+    body: "Tablets, a walk, water, a call. Orlo says it when it is due and their phone rings even when Orlo is closed. \u201cDone\u201d or \u201clater\u201d, by voice or a tap.",
   },
   {
     icon: icon(TrendingUp),
@@ -34,7 +34,7 @@ const FEATURES = [
   {
     icon: icon(ShieldAlert, "text-coral"),
     title: "Spots scam calls",
-    body: "If they mention a call asking for an OTP or bank details, Orli tells them not to share it and alerts the family straight away.",
+    body: "If they mention a call asking for an OTP or bank details, Orlo tells them not to share it and alerts the family straight away.",
   },
   {
     icon: icon(CalendarDays),
@@ -89,9 +89,9 @@ export function TryIt() {
           Press <strong>Skip to demo</strong> to load 30 days of history.
         </li>
         <li>See the alerts and the weekly note on the family app.</li>
-        <li>Tap Orli on their phone and answer out loud.</li>
+        <li>Tap the owl on their phone and answer out loud.</li>
         <li>Say &ldquo;I fell&rdquo; or &ldquo;someone asked for my OTP&rdquo; to see the family alerted.</li>
-        <li>Add a reminder in Settings for a minute from now and hear Orli say it.</li>
+        <li>Add a reminder in Settings for a minute from now and hear Orlo say it.</li>
       </ol>
     </section>
   );
@@ -101,7 +101,7 @@ export function LandingFooter() {
   return (
     <footer data-reveal className="mb-10 flex flex-wrap items-center justify-between gap-8 rounded-[28px] bg-navy px-8 py-14 text-cream sm:px-11 sm:py-20 xl:-mx-10 xl:px-16 2xl:-mx-24 2xl:px-20">
       <div className="flex items-center gap-3 sm:gap-4">
-        <Owl tone="cream" wide={false} label="Orli the owl" className="h-[110px] w-[85px] sm:h-[170px] sm:w-[131px]" />
+        <Owl tone="cream" wide={false} label="Orlo" className="h-[110px] w-[85px] sm:h-[170px] sm:w-[131px]" />
         <div className="flex flex-col gap-2">
           <span className="font-display text-[88px] font-semibold leading-[.9] tracking-[-0.02em] sm:text-[136px]">
             orlo

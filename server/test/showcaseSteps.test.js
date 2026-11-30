@@ -25,7 +25,7 @@ describe("showcase step chips", () => {
   it("linked but no check-in yet: step 3, not step 4", () => {
     const c = chips({ onboarded: true, linked: true }, false);
     expect(c.left.hint).toMatch(/^Step 3 /);
-    expect(c.right.hint).toMatch(/^Step 3 \u00b7 Tap Orli/);
+    expect(c.right.hint).toMatch(/^Step 3 \u00b7 Tap Orlo/);
   });
 
   it("step 4 only after today's first saved check-in", () => {
