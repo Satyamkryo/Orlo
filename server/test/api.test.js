@@ -78,6 +78,7 @@ describe("family read APIs", () => {
     expect(await res.json()).toEqual({
       ...next,
       parentPhone: null,
+      familyUpdateTime: "20:00",
       relationship: null,
       situations: [],
       reminders: [expect.objectContaining({ id: "med_m1", type: "medicine", label: "BP tablet", times: ["07:30"], medicineId: "m1", since: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) })],
