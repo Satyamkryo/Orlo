@@ -143,7 +143,8 @@ export default function ParentLink() {
   }
 
   return (
-    <main lang={lang} className="flex min-h-full flex-col gap-4">
+    <main lang={lang} className="flex min-h-full flex-col">
+      <div className="flex flex-1 flex-col justify-center gap-4 pb-6">
       <div className="text-center">
         <h1 className="m-0 text-[28px] font-semibold leading-[36px]">{lines.ui_link_title}</h1>
         {profile && profile.childName && (
@@ -155,6 +156,7 @@ export default function ParentLink() {
         <div role="alert" className="flex min-h-[3.5rem] items-start justify-center text-center">
           {wrong ? (<p className="m-0 text-2xl leading-8">{fill(lines.ui_link_wrong, vars)}</p>) : waiting ? (<span className="rounded-pill bg-butter px-3 py-1.5 text-sm font-semibold text-ink">{lines.ui_link_waiting}</span>) : null}
         </div>
+      </div>
       </div>
       <NumberPad onDigit={digit} onBackspace={() => setCode((c) => c.slice(0, -1))} disabled={claiming} deleteLabel="⌫" />
     </main>
