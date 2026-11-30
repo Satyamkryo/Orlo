@@ -18,8 +18,8 @@ export class SarvamError extends Error {
 // Orlo speaks as a warm woman, matching the feminine lines in i18n/lines.js.
 // Bulbul v4-flash has conversational "companion" voices, which sound far less
 // read-out than v3; each one belongs to a language, so every language gets a
-// female v4 voice where Sarvam has one and v3 "ishita" (all 11) otherwise.
-// Hindi uses shalini_hi_companion, picked by ear from samples.
+// female v4 voice; v3 "ishita" (all 11) stays as the fallback.
+// Hindi, Odia, Tamil, Malayalam and Punjabi use shalini_hi_companion.
 const V3_VOICE = { model: "bulbul:v3", speaker: "ishita" };
 const V4_VOICES = {
   "hi-IN": "shalini_hi_companion",
@@ -29,6 +29,12 @@ const V4_VOICES = {
   "kn-IN": "chaitra_kn_conversation",
   "mr-IN": "ishita_mr_conversational",
   "te-IN": "kavitha_te_conversation",
+  // No female v4 voice of their own; Shalini (Hindi companion) speaks them
+  // well, picked by ear from samples.
+  "od-IN": "shalini_hi_companion",
+  "ta-IN": "shalini_hi_companion",
+  "ml-IN": "shalini_hi_companion",
+  "pa-IN": "shalini_hi_companion",
 };
 export const TTS_PACE = 1.0;
 export const TTS_SAMPLE_RATE = 24000;

@@ -27,8 +27,8 @@ beforeEach(async () => {
       return { ok: true, json: async () => ({ translated_text: `T:${field("input")}` }) };
     }
     if (url.endsWith("/text-to-speech")) {
-      // Orlo always asks for the female speaker.
-      expect(field("speaker")).toBe("ishita");
+      // Orlo always asks for the female voice chosen for that language.
+      expect(field("speaker")).toBe(voiceFor(field("language_code")).speaker);
       return {
         ok: true,
         json: async () => ({ audios: [Buffer.from("RIFFwav").toString("base64")] }),
@@ -107,10 +107,11 @@ describe("sarvam client with cap", () => {
 });
 
 describe("Orlo's voice per language", () => {
-  it("uses the female v4 companion voices where Sarvam has one, v3 ishita elsewhere", () => {
+  it("uses a female v4 voice for every language, v3 ishita only as the fallback", () => {
     expect(voiceFor("hi-IN")).toEqual({ model: "bulbul:v4-flash", speaker: "shalini_hi_companion" });
     expect(voiceFor("en-IN")).toEqual({ model: "bulbul:v4-flash", speaker: "shalini_en_companion" });
     expect(voiceFor("te-IN").model).toBe("bulbul:v4-flash");
-    for (const lang of ["ta-IN", "ml-IN", "od-IN", "pa-IN", "xx-IN"]) expect(voiceFor(lang)).toEqual({ model: "bulbul:v3", speaker: "ishita" });
+    for (const lang of ["od-IN", "ta-IN", "ml-IN", "pa-IN"]) expect(voiceFor(lang)).toEqual({ model: "bulbul:v4-flash", speaker: "shalini_hi_companion" });
+    expect(voiceFor("xx-IN")).toEqual({ model: "bulbul:v3", speaker: "ishita" });
   });
 });
