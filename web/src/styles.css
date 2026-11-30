@@ -121,18 +121,15 @@ body,
    ready. Headings travel less so they settle before their cards. */
 .reveal-ready [data-reveal] {
   opacity: 0;
-  transform: translateY(64px) scale(0.96);
-  filter: blur(8px);
+  transform: translateY(48px);
   transition:
     opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 1.2s cubic-bezier(0.16, 1, 0.3, 1),
-    filter 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+    transform 1.2s cubic-bezier(0.16, 1, 0.3, 1);
   transition-delay: calc(var(--reveal-i, 0) * 110ms);
 }
 
 .reveal-ready [data-reveal="heading"] {
   transform: translateY(28px);
-  filter: blur(4px);
 }
 
 .reveal-ready [data-reveal].is-visible {
@@ -233,4 +230,24 @@ body,
 .wave-bar { height: 100%; transform-origin: bottom; animation: wave-bar 0.9s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) {
   .wave-bar { animation: none; transform: scaleY(0.6); }
+}
+/* Phones have overlay scrollbars that only appear while scrolling. Hide the
+   desktop bar on touch devices, narrow screens and inside the phone frames. */
+.phone-screen,
+.phone-screen * {
+  scrollbar-width: none;
+}
+.phone-screen::-webkit-scrollbar,
+.phone-screen *::-webkit-scrollbar {
+  display: none;
+}
+@media (hover: none), (pointer: coarse), (max-width: 640px) {
+  html,
+  body,
+  * {
+    scrollbar-width: none;
+  }
+  *::-webkit-scrollbar {
+    display: none;
+  }
 }
