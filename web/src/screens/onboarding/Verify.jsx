@@ -115,14 +115,7 @@ export default function Verify({ phone }) {
         </p>
       )}
       <div className="flex items-center justify-between">
-        <button
-          type="button"
-          onClick={() => fill(0, "123456")}
-          disabled={checking}
-          className="rounded-pill bg-butter px-3 py-1.5 text-sm font-semibold text-ink transition-transform duration-150 active:scale-[0.96] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-        >
-          Demo code: 123456
-        </button>
+        <span className="rounded-pill bg-butter px-3 py-1.5 text-sm font-semibold">Demo code: 123456</span>
         {wait > 0 ? (
           <span className="text-sm text-ink-muted">Resend in {wait}s</span>
         ) : (
