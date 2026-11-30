@@ -925,6 +925,8 @@ and `covered: [id]`.
 
 **Two model calls** (`server/src/lib/agent.js`, routes in `server/src/routes/agent.js`):
 
+**Greeting and speech style:** the model writes the greeting each time for the time of day in India (morning 05:00-11:59, afternoon 12:00-16:59, evening otherwise; `server/src/lib/timeOfDay.js`), naturally and a little differently each day, and every line in everyday spoken language (Hinglish is fine: English words such as BP or tablet stay English, Indic words in their own script), feminine first person, the name used only now and then. The greeting never asks a question. Backup lines (no key, cap, failure) are `greeting` / `greeting_afternoon` / `greeting_evening` in all 11 languages, picked by the same time rule.
+
 1. `POST /api/agent/plan` at check-in start (runs while Orlo says hello):
    input agenda + last 7 days' topics + notable recent facts; output today's
    opening line + one phrased question per agenda item, in the loved one's

@@ -6,12 +6,16 @@ import { fill, getLines } from "../../../i18n/lines.js";
 import { getProvider, getBrowserProvider } from "../../../speech/index.js";
 import { lacksVoiceFor, isSynthesisSupported } from "../../../speech/browser.js";
 import { focusRing } from "../../../components/onb/OnbScreen.jsx";
+import { greetingLineId } from "../../../lib/timeOfDay.js";
 
 // Plays a short greeting in Orlo's voice: Sarvam when the server has a key,
 // the browser's voice otherwise. Never throws; returns "no-voice" when the
 // device has no voice for the language and there is no Sarvam key.
+// The greeting for this time of day (morning line if a language lacks the others).
+const sampleGreeting = (lines) => lines[greetingLineId()] || lines.greeting;
+
 export async function playSample(lang, callName) {
-  const text = fill(getLines(lang).greeting, { parent: callName || "" });
+  const text = fill(sampleGreeting(getLines(lang)), { parent: callName || "" });
   let sarvamEnabled = false;
   try {
     const cfg = await getConfig();
@@ -47,7 +51,7 @@ async function warmSamples(callName) {
     return;
   }
   for (const l of LANGUAGES) {
-    const text = fill(getLines(l.code).greeting, { parent: callName || "" });
+    const text = fill(sampleGreeting(getLines(l.code)), { parent: callName || "" });
     await fetch("/api/tts", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text, lang: l.code }) }).catch(() => {});
   }
 }

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
+import { greetingLineId } from "../lib/timeOfDay.js";
 import {
   reducer, initialState, buildQuestions, questionsFromPlan, toTurns, currentQuestion,
 } from "./machine.js";
@@ -97,7 +98,9 @@ export function useCheckin(profile) {
 
   const lineText = useCallback(
     (lineId) => {
-      const template = lines[lineId] || lineId;
+      // The backup greeting follows the time of day in India.
+      const id = lineId === "greeting" ? greetingLineId() : lineId;
+      const template = lines[id] || lines[lineId] || lineId;
       return fill(template, { parent, child, medicine: medicineName, label: reminderLabel });
     },
     [lines, parent, child, medicineName, reminderLabel]

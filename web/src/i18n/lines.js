@@ -14,6 +14,8 @@ import { BANK_LINES } from "./linesBank.js";
 const BASE_LINES = {
   "en-IN": {
     greeting: "Good morning, {parent}.",
+    greeting_afternoon: "Good afternoon, {parent}.",
+    greeting_evening: "Good evening, {parent}.",
     ask_med: "Did you take your {medicine} today?",
     confirm_med_yes: "You took your {medicine}. Is that right?",
     confirm_med_no: "You have not taken your {medicine} yet. Is that right?",
@@ -43,6 +45,8 @@ const BASE_LINES = {
   },
   "hi-IN": {
     greeting: "नमस्ते {parent}, सुप्रभात।",
+    greeting_afternoon: "नमस्ते {parent}, शुभ दोपहर।",
+    greeting_evening: "नमस्ते {parent}, शुभ संध्या।",
     ask_med: "क्या आपने आज अपनी {medicine} ली?",
     confirm_med_yes: "आपने अपनी {medicine} ले ली है। क्या यह सही है?",
     confirm_med_no: "आपने अभी तक अपनी {medicine} नहीं ली है। क्या यह सही है?",

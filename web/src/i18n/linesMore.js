@@ -7,6 +7,8 @@
 export const LINES_MORE = {
   "bn-IN": {
     greeting: "নমস্কার {parent}, সুপ্রভাত।",
+    greeting_afternoon: "নমস্কার {parent}, শুভ দুপুর।",
+    greeting_evening: "নমস্কার {parent}, শুভ সন্ধ্যা।",
     ask_med: "আপনি কি আজ {medicine} খেয়েছেন?",
     confirm_med_yes: "আপনি {medicine} খেয়েছেন। ঠিক বলছি তো?",
     confirm_med_no: "আপনি এখনও {medicine} খাননি। ঠিক বলছি তো?",
@@ -35,6 +37,8 @@ export const LINES_MORE = {
   },
   "ta-IN": {
     greeting: "வணக்கம் {parent}, காலை வணக்கம்.",
+    greeting_afternoon: "வணக்கம் {parent}, மதிய வணக்கம்.",
+    greeting_evening: "வணக்கம் {parent}, மாலை வணக்கம்.",
     ask_med: "இன்று உங்கள் {medicine} சாப்பிட்டீர்களா?",
     confirm_med_yes: "நீங்கள் {medicine} சாப்பிட்டீர்கள். சரியா?",
     confirm_med_no: "நீங்கள் இன்னும் {medicine} சாப்பிடவில்லை. சரியா?",
@@ -63,6 +67,8 @@ export const LINES_MORE = {
   },
   "te-IN": {
     greeting: "నమస్తే {parent}, శుభోదయం.",
+    greeting_afternoon: "నమస్తే {parent}, శుభ మధ్యాహ్నం.",
+    greeting_evening: "నమస్తే {parent}, శుభ సాయంత్రం.",
     ask_med: "ఈ రోజు మీరు మీ {medicine} వేసుకున్నారా?",
     confirm_med_yes: "మీరు {medicine} వేసుకున్నారు. ఇది సరైనదేనా?",
     confirm_med_no: "మీరు ఇంకా {medicine} వేసుకోలేదు. ఇది సరైనదేనా?",
@@ -90,6 +96,8 @@ export const LINES_MORE = {
   },
   "kn-IN": {
     greeting: "ನಮಸ್ಕಾರ {parent}, ಶುಭೋದಯ.",
+    greeting_afternoon: "ನಮಸ್ಕಾರ {parent}, ಶುಭ ಮಧ್ಯಾಹ್ನ.",
+    greeting_evening: "ನಮಸ್ಕಾರ {parent}, ಶುಭ ಸಂಜೆ.",
     ask_med: "ಇಂದು ನೀವು ನಿಮ್ಮ {medicine} ತೆಗೆದುಕೊಂಡಿರಾ?",
     confirm_med_yes: "ನೀವು {medicine} ತೆಗೆದುಕೊಂಡಿದ್ದೀರಿ. ಇದು ಸರಿಯೇ?",
     confirm_med_no: "ನೀವು ಇನ್ನೂ {medicine} ತೆಗೆದುಕೊಂಡಿಲ್ಲ. ಇದು ಸರಿಯೇ?",
@@ -117,6 +125,8 @@ export const LINES_MORE = {
   },
   "ml-IN": {
     greeting: "നമസ്കാരം {parent}, സുപ്രഭാതം.",
+    greeting_afternoon: "നമസ്കാരം {parent}, ശുഭ മദ്ധ്യാഹ്നം.",
+    greeting_evening: "നമസ്കാരം {parent}, ശുഭ സായാഹ്നം.",
     ask_med: "ഇന്ന് നിങ്ങൾ {medicine} കഴിച്ചോ?",
     confirm_med_yes: "നിങ്ങൾ {medicine} കഴിച്ചു. ശരിയാണോ?",
     confirm_med_no: "നിങ്ങൾ ഇതുവരെ {medicine} കഴിച്ചിട്ടില്ല. ശരിയാണോ?",
@@ -144,6 +154,8 @@ export const LINES_MORE = {
   },
   "mr-IN": {
     greeting: "नमस्कार {parent}, सुप्रभात.",
+    greeting_afternoon: "नमस्कार {parent}, शुभ दुपार.",
+    greeting_evening: "नमस्कार {parent}, शुभ संध्याकाळ.",
     ask_med: "तुम्ही आज {medicine} घेतलं का?",
     confirm_med_yes: "तुम्ही {medicine} घेतलं आहे. बरोबर आहे ना?",
     confirm_med_no: "तुम्ही अजून {medicine} घेतलेलं नाही. बरोबर आहे ना?",
@@ -171,6 +183,8 @@ export const LINES_MORE = {
   },
   "gu-IN": {
     greeting: "નમસ્તે {parent}, સુપ્રભાત.",
+    greeting_afternoon: "નમસ્તે {parent}, શુભ બપોર.",
+    greeting_evening: "નમસ્તે {parent}, શુભ સાંજ.",
     ask_med: "શું તમે આજે {medicine} લીધું?",
     confirm_med_yes: "તમે {medicine} લીધું છે. શું એ સાચું છે?",
     confirm_med_no: "તમે હજી {medicine} લીધું નથી. શું એ સાચું છે?",
@@ -198,6 +212,8 @@ export const LINES_MORE = {
   },
   "pa-IN": {
     greeting: "ਸਤ ਸ੍ਰੀ ਅਕਾਲ {parent}, ਸ਼ੁਭ ਸਵੇਰ।",
+    greeting_afternoon: "ਸਤ ਸ੍ਰੀ ਅਕਾਲ {parent}, ਸ਼ੁਭ ਦੁਪਹਿਰ।",
+    greeting_evening: "ਸਤ ਸ੍ਰੀ ਅਕਾਲ {parent}, ਸ਼ੁਭ ਸ਼ਾਮ।",
     ask_med: "ਕੀ ਤੁਸੀਂ ਅੱਜ ਆਪਣੀ {medicine} ਲਈ?",
     confirm_med_yes: "ਤੁਸੀਂ ਆਪਣੀ {medicine} ਲੈ ਲਈ ਹੈ। ਕੀ ਇਹ ਠੀਕ ਹੈ?",
     confirm_med_no: "ਤੁਸੀਂ ਅਜੇ ਤੱਕ ਆਪਣੀ {medicine} ਨਹੀਂ ਲਈ। ਕੀ ਇਹ ਠੀਕ ਹੈ?",
@@ -225,6 +241,8 @@ export const LINES_MORE = {
   },
   "od-IN": {
     greeting: "ନମସ୍କାର {parent}, ସୁପ୍ରଭାତ।",
+    greeting_afternoon: "ନମସ୍କାର {parent}, ଶୁଭ ଅପରାହ୍ନ।",
+    greeting_evening: "ନମସ୍କାର {parent}, ଶୁଭ ସନ୍ଧ୍ୟା।",
     ask_med: "ଆପଣ ଆଜି ନିଜର {medicine} ଖାଇଲେ କି?",
     confirm_med_yes: "ଆପଣ {medicine} ଖାଇଛନ୍ତି। ଏହା ଠିକ୍ କି?",
     confirm_med_no: "ଆପଣ ଏପର୍ଯ୍ୟନ୍ତ {medicine} ଖାଇ ନାହାନ୍ତି। ଏହା ଠିକ୍ କି?",

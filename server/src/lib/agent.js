@@ -22,6 +22,7 @@ import { buildSystemPrompt, planUserPrompt, turnUserPrompt, TURN_KINDS } from ".
 import { nextUncovered } from "./agenda.js";
 import { BUILTIN } from "./script.js";
 import { bankEntry } from "./questionBank.js";
+import { greetingLineId, partOfDay, istClock } from "./timeOfDay.js";
 
 export const PLAN_BUDGET_MS = 2500;
 export const TURN_BUDGET_MS = 2000;
@@ -114,7 +115,7 @@ function recentContext(history = []) {
 
 // --- Call 1: the opening + one phrased question per agenda item. ---
 // Returns { opening, questions } or null (use the bank lines).
-export async function planOpening({ profile = {}, agenda = [], history = [] } = {}, { timeoutMs = PLAN_BUDGET_MS } = {}) {
+export async function planOpening({ profile = {}, agenda = [], history = [], now = new Date() } = {}, { timeoutMs = PLAN_BUDGET_MS } = {}) {
   const who = profileOf(profile);
   if (!Array.isArray(agenda) || agenda.length === 0) return null;
   const { topics, facts } = recentContext(history);
@@ -122,7 +123,7 @@ export async function planOpening({ profile = {}, agenda = [], history = [] } = 
     { role: "system", content: buildSystemPrompt(who) },
     {
       role: "user",
-      content: planUserPrompt({ agenda, topics, facts, callName: who.callName, childName: who.childName, language: who.language }),
+      content: planUserPrompt({ agenda, topics, facts, callName: who.callName, childName: who.childName, language: who.language, timeOfDay: partOfDay(now), clock: istClock(now) }),
     },
   ];
   let data;
@@ -149,7 +150,7 @@ export async function planOpening({ profile = {}, agenda = [], history = [] } = 
   // Guard every line the loved one would hear.
   const fallbackOf = (id) => bankLine(agenda.find((a) => a.id === id), profile, who.language);
   // The greeting never asks a question: the first agenda question follows it.
-  const opening = guardSay(withoutQuestions(parsed.opening), { lang: who.language, fallback: fixedLine("greeting", profile, who.language) });
+  const opening = guardSay(withoutQuestions(parsed.opening), { lang: who.language, fallback: fixedLine(greetingLineId(now), profile, who.language) });
   const guarded = {};
   for (const id of ids) {
     const g = guardSay(questions[id], { lang: who.language, fallback: fallbackOf(id) });

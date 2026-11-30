@@ -1,6 +1,7 @@
 // The agent conversation endpoints (spec 2.23): /api/agent/plan,
 // /api/agent/turn, and the check-in data contract. chat() is mocked at the
 // HTTP layer, like the other Sarvam tests.
+import { greetingLineId } from "../src/lib/timeOfDay.js";
 import { describe, it, expect, beforeAll, afterAll, afterEach } from "vitest";
 import fs from "node:fs";
 import os from "node:os";
@@ -130,7 +131,7 @@ describe("POST /api/agent/plan", () => {
     const body = await (await post("/api/agent/plan", {})).json();
     expect(body.agentBy).toBe("sarvam");
     // The greeting fallback is the reviewed bank line, not the model's ramble.
-    expect(body.opening).toBe("Good morning, Maa.");
+    expect(body.opening).toBe({ greeting: "Good morning, Maa.", greeting_afternoon: "Good afternoon, Maa.", greeting_evening: "Good evening, Maa." }[greetingLineId()]);
     expect(body.questions.ask_meal).toBe("What did you eat last night?");
   });
 
