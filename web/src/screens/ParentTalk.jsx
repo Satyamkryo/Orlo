@@ -88,7 +88,6 @@ export default function ParentTalk() {
   const urgentActive = phase === "urgent" || (phase === "speak" && (line === "urgent" || line === "safety"));
   const confirmSpeaking = phase === "speak" && (line === "confirm_med_yes" || line === "confirm_med_no");
   const showButtons = phase === "buttons" || phase === "listenConfirm";
-  const smallOwl = showButtons || confirmSpeaking || phase === "speak" && line === "use_buttons";
   const micBlocked = Boolean(checkin.micError);
   const micState = micBlocked && phase === "idle" ? "idle" : micStateFor(phase, line);
   const listening = phase === "listen" || phase === "listenConfirm";
@@ -125,7 +124,7 @@ export default function ParentTalk() {
         </div>
       )}
 
-      <section className="relative z-10 flex flex-1 flex-col items-center justify-center gap-5 py-3 text-center">
+      <section className="relative z-10 flex flex-1 flex-col items-center justify-start gap-2 pt-2 text-center">
         {urgentActive ? (
           <UrgentBanner
             childName={profile && profile.childName}
@@ -139,12 +138,12 @@ export default function ParentTalk() {
           <>
             <MicButton
               micState={micState}
-              small={smallOwl}
               dim={micBlocked || (line === "retry_noise" && phase === "speak")}
               micBlocked={micBlocked}
               onTap={tapOwl}
               label={ownerLabel}
             />
+            <div className="flex min-h-[150px] w-full flex-col items-center">
             <Caption
               text={saying}
               reveal={phase === "speak" ? checkin.captionReveal : null}
@@ -153,6 +152,7 @@ export default function ParentTalk() {
               youSaid={lines.ui_you_said}
               lang={lang}
             />
+            </div>
             {listening && !checkin.typedMode && (
               <button
                 type="button"
