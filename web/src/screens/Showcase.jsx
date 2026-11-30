@@ -10,27 +10,7 @@ import { useFamilyRoutes } from "./FamilyRoutes.jsx";
 import { useParentRoutes } from "./ParentRoutes.jsx";
 import useScrollReveal from "../lib/useScrollReveal.js";
 import useIntroScroll from "../lib/useIntroScroll.js";
-
-const STEPS = [
-  { id: 1, side: "left", text: "Set up as the family member" },
-  { id: 2, side: "right", text: "Enter the code, then talk" },
-  { id: 3, side: "right", text: "Tap Orli and talk" },
-  { id: 4, side: "left", text: "See the update and alerts" },
-];
-
-function activeStep(appState, hasToday) {
-  if (!appState || !appState.onboarded) return 1;
-  if (!appState.linked) return 2;
-  if (!hasToday) return 3;
-  return 4;
-}
-
-// Each phone shows the step that belongs to it: the family phone shows
-// step 1 until set up, then step 4; the parent phone shows 2, then 3.
-function sideStep(side, step) {
-  const own = STEPS.filter((s) => s.side === side);
-  return own.find((s) => s.id >= step) || own[own.length - 1];
-}
+import { activeStep, phoneChip } from "../lib/showcaseSteps.js";
 
 const tabRing =
   "focus:outline-none focus-visible:ring-2 focus-visible:ring-navy focus-visible:ring-offset-2 focus-visible:ring-offset-peach";
@@ -130,8 +110,7 @@ export default function Showcase() {
 
   const step = activeStep(appState, hasToday);
   const phone = (side) => {
-    const s = sideStep(side, step);
-    return { hint: `Step ${s.id} \u00b7 ${s.text}`, active: s.id === step };
+    return phoneChip(side, step);
   };
 
   return (
