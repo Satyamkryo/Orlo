@@ -47,7 +47,7 @@ export default function ParentHistory() {
         <Link
           to="/parent"
           aria-label={lines.history_back}
-          className="inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-border bg-surface text-ink shadow-sm active:scale-[0.97] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
+          className="inline-flex h-[72px] w-[72px] shrink-0 items-center justify-center rounded-full border border-border bg-surface text-ink shadow-sm active:scale-[0.97] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
         >
           <ArrowLeft size={28} aria-hidden />
         </Link>

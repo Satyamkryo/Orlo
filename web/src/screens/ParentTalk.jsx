@@ -91,14 +91,14 @@ export default function ParentTalk() {
     <main className="relative flex min-h-full flex-col" lang={lang}>
       {urgentActive && <div aria-hidden className="pointer-events-none absolute -inset-x-4 -bottom-8 -top-[66px] bg-danger-soft" />}
 
-      <header className="relative z-10 flex h-14 items-center justify-between">
+      <header className="relative z-10 flex min-h-[72px] items-center justify-between">
         <span className="font-display text-2xl font-semibold leading-none tracking-[-0.01em]">orlo</span>
         <div className="flex items-center gap-2">
           <span className="rounded-pill bg-butter px-3 py-1 text-2xl font-semibold leading-8">{languageName(lang).native}</span>
           <Link
             to="/parent/history"
             aria-label={lines.history_link}
-            className={`inline-flex h-14 w-14 items-center justify-center rounded-full border border-border bg-surface text-ink shadow-sm active:scale-[0.97] ${focus}`}
+            className={`inline-flex h-[72px] w-[72px] items-center justify-center rounded-full border border-border bg-surface text-ink shadow-sm active:scale-[0.97] ${focus}`}
           >
             <History size={28} aria-hidden />
           </Link>
@@ -176,13 +176,13 @@ export default function ParentTalk() {
             >
               <input
                 aria-label={lines.ui_type_instead}
-                className="h-14 min-w-0 flex-1 rounded-button border border-border bg-surface px-4 text-2xl text-ink focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary-soft"
+                className="h-[72px] min-w-0 flex-1 rounded-button border border-border bg-surface px-4 text-2xl text-ink focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary-soft"
                 value={typedText}
                 onChange={(e) => setTypedText(e.target.value)}
               />
               <button
                 type="submit"
-                className={`inline-flex h-14 items-center rounded-button bg-primary px-5 text-2xl font-bold text-white ${focus}`}
+                className={`inline-flex h-[72px] items-center rounded-button bg-primary px-5 text-2xl font-bold text-white ${focus}`}
               >
                 {lines.ui_ok}
               </button>

@@ -63,7 +63,7 @@ export default function HistoryCard({ checkin, dayLabel, lines, lang, playing, o
         }}
         disabled={demo}
         aria-label={`${lines.ui_play_day}: ${dayLabel}`}
-        className="inline-flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-primary text-white transition-transform active:scale-[0.95] disabled:opacity-30 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
+        className="inline-flex h-[72px] w-[72px] shrink-0 items-center justify-center rounded-full bg-primary text-white transition-transform active:scale-[0.95] disabled:opacity-30 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
       >
         {playing ? <Square size={26} aria-hidden /> : <Play size={28} aria-hidden />}
       </button>
