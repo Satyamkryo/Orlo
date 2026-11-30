@@ -1,13 +1,8 @@
 import { Pencil } from "lucide-react";
-import { RELATIONSHIPS, SITUATIONS } from "../../../lib/profileOptions.js";
+import { relationshipLabel, situationsLabel } from "../../../lib/profileOptions.js";
 import { languageName } from "../../../lib/languages.js";
 import { timeLabel } from "../../../lib/reminders.js";
 import { focusRing } from "../../../components/onb/OnbScreen.jsx";
-
-function labelOf(list, id) {
-  const found = list.find(([key]) => key === id);
-  return found ? found[1] : "";
-}
 
 // Review card: what Orlo knows, with Edit on every row.
 export default function ReviewStep({ form, reminders, onEdit }) {
@@ -17,11 +12,11 @@ export default function ReviewStep({ form, reminders, onEdit }) {
     ["loved", "Their name", form.parentName],
     ["loved", "Their phone", form.parentPhone && form.parentPhone.trim() ? form.parentPhone.trim() : "Not set"],
     ["call", "Called", form.parentCallName],
-    ["relationship", "Relationship", labelOf(RELATIONSHIPS, form.relationship) || "Not set"],
+    ["relationship", "Relationship", relationshipLabel(form) || "Not set"],
     [
       "situations",
       "Going through",
-      (form.situations || []).map((s) => labelOf(SITUATIONS, s)).join(", ") || "Nothing selected",
+      situationsLabel(form) || "Nothing selected",
     ],
     ["language", "Language", `${lang.native} (${lang.english})`],
     ["time", "Check-in time", timeLabel(form.checkinTime)],

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { CALL_NAMES, RELATIONSHIPS, SITUATIONS, phoneOk } from "../../../lib/profileOptions.js";
+import { CALL_NAMES, RELATIONSHIPS, SITUATIONS, RELATIONSHIP_OTHER_MAX, SITUATION_OTHER_MAX, phoneOk } from "../../../lib/profileOptions.js";
 import { Chip, TextField } from "../../../components/onb/fields.jsx";
 import { phoneInput } from "../../../lib/phoneInput.js";
 
@@ -8,7 +8,7 @@ import { phoneInput } from "../../../lib/phoneInput.js";
 
 export function NameStep({ form, set }) {
   return (
-    <TextField id="childName" label="Your name" value={form.childName} onChange={(e) => set("childName", e.target.value)} placeholder="e.g. Rahul" autoComplete="given-name" autoFocus />
+    <TextField id="childName" label="Your name" value={form.childName} onChange={(e) => set("childName", e.target.value)} placeholder="e.g. Rahul" suggestions={["Rahul", "Priya"]} autoFocus />
   );
 }
 
@@ -16,7 +16,7 @@ export function LovedStep({ form, set }) {
   const bad = !phoneOk(form.parentPhone);
   return (
     <>
-      <TextField id="parentName" label="Their name" value={form.parentName} onChange={(e) => set("parentName", e.target.value)} placeholder="e.g. Sarojini" autoFocus />
+      <TextField id="parentName" label="Their name" value={form.parentName} onChange={(e) => set("parentName", e.target.value)} placeholder="e.g. Sarojini" suggestions={["Sarojini", "Lakshmi"]} autoFocus />
       <TextField
         id="parentPhone"
         className="mt-4"
@@ -28,6 +28,7 @@ export function LovedStep({ form, set }) {
         value={form.parentPhone || ""}
         onChange={(e) => set("parentPhone", phoneInput(e.target.value))}
         placeholder="e.g. +91 98765 43210"
+        suggestions={["+910000000000"]}
         aria-invalid={bad}
         helper={bad ? "Use digits, with an optional + at the start." : "Used for the Call button when something worries Orlo. Stays private."}
       />
@@ -71,6 +72,7 @@ export function CallStep({ form, set }) {
           maxLength={30}
           onChange={(e) => set("parentCallName", e.target.value)}
           placeholder="e.g. Bua"
+          suggestions={["Bua", "Dadi"]}
           autoFocus
         />
       )}
@@ -80,30 +82,61 @@ export function CallStep({ form, set }) {
 
 export function RelationshipStep({ form, set }) {
   return (
-    <div className="flex flex-wrap gap-2" role="group" aria-label="Relationship">
-      {RELATIONSHIPS.map(([id, label]) => (
-        <Chip key={id} selected={form.relationship === id} onClick={() => set("relationship", id)}>
-          {label}
-        </Chip>
-      ))}
-    </div>
+    <>
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Relationship">
+        {RELATIONSHIPS.map(([id, label]) => (
+          <Chip key={id} selected={form.relationship === id} onClick={() => set("relationship", id)}>
+            {label}
+          </Chip>
+        ))}
+      </div>
+      {form.relationship === "other" && (
+        <TextField
+          id="relationshipOther"
+          className="mt-4"
+          label="Who are they to you?"
+          value={form.relationshipOther || ""}
+          maxLength={RELATIONSHIP_OTHER_MAX}
+          onChange={(e) => set("relationshipOther", e.target.value)}
+          placeholder="e.g. Aunt, neighbour, mother-in-law"
+          suggestions={["Aunt", "Neighbour"]}
+          autoFocus
+        />
+      )}
+    </>
   );
 }
 
 export function SituationsStep({ form, set }) {
   const list = form.situations || [];
   return (
-    <div className="flex flex-wrap gap-2" role="group" aria-label="What they are going through">
-      {SITUATIONS.map(([id, label]) => (
-        <Chip
-          key={id}
-          selected={list.includes(id)}
-          onClick={() => set("situations", list.includes(id) ? list.filter((s) => s !== id) : [...list, id])}
-        >
-          {label}
-        </Chip>
-      ))}
-    </div>
+    <>
+      <div className="flex flex-wrap gap-2" role="group" aria-label="What they are going through">
+        {SITUATIONS.map(([id, label]) => (
+          <Chip
+            key={id}
+            selected={list.includes(id)}
+            onClick={() => set("situations", list.includes(id) ? list.filter((s) => s !== id) : [...list, id])}
+          >
+            {label}
+          </Chip>
+        ))}
+      </div>
+      {list.includes("other") && (
+        <TextField
+          id="situationOther"
+          className="mt-4"
+          label="What are they going through?"
+          value={form.situationOther || ""}
+          maxLength={SITUATION_OTHER_MAX}
+          onChange={(e) => set("situationOther", e.target.value)}
+          placeholder="e.g. Recovering from a fall"
+          suggestions={["Recovering from a fall"]}
+          helper="In your own words. Never said to them."
+          autoFocus
+        />
+      )}
+    </>
   );
 }
 

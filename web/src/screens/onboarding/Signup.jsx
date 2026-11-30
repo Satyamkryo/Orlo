@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { familySignup } from "../../api.js";
 import OnbScreen, { useSlide } from "../../components/onb/OnbScreen.jsx";
-import { inputCls } from "../../components/onb/fields.jsx";
+import { inputCls, Suggestions } from "../../components/onb/fields.jsx";
 
 export default function Signup({ phone, setPhone }) {
   const navigate = useNavigate();
@@ -53,12 +53,13 @@ export default function Signup({ phone, setPhone }) {
             value={digits}
             onChange={(e) => setDigits(e.target.value.replace(/\D/g, "").slice(0, 10))}
             inputMode="numeric"
-            autoComplete="tel-national"
+            autoComplete="off"
             placeholder="10-digit number"
             aria-describedby="phone-help"
             autoFocus
           />
         </div>
+        {!digits && <Suggestions items={["0000000000"]} onPick={setDigits} />}
         <span id="phone-help" className="sr-only">Enter your 10-digit mobile number</span>
         {error && <p role="alert" className="mt-3 text-sm font-semibold text-ink">{error}</p>}
       </form>
