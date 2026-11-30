@@ -14,7 +14,7 @@ import { repeatedStoryDays } from "./speechFeatures.js";
 
 export const PROB_THRESHOLD = 0.8;
 export const SAFETY_THRESHOLD = 0.6;
-export const HELPLINE = { name: "Tele-MANAS", number: "14416", note: "free, 24x7" };
+export const HELPLINE = { name: "Tele-MANAS", number: "14416", note: "free, 24×7" };
 
 const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
 const countOf = (list, pred) => list.filter((c) => pred(c) === true).length;
@@ -44,7 +44,7 @@ function safetyAlert(today, parent) {
     type: "safety",
     severity: "urgent",
     title: `${parent} said something worrying`,
-    detail: `${parent} said something worrying. Please call them now. ${HELPLINE.name} (${HELPLINE.number}, ${HELPLINE.note}) can also help.`,
+    detail: `${parent} said something worrying. Please call them now. ${HELPLINE.name} helpline: ${HELPLINE.number} (${HELPLINE.note}).`,
     helpline: { ...HELPLINE },
     evidence: { count: 1, window: 1 },
   };

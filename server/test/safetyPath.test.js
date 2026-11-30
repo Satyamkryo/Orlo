@@ -175,6 +175,47 @@ describe("the family alert", () => {
     expect(list[0].helpline.number).toBe("14416");
   });
 
+  it("states the helpline exactly, and the partial save is completed in place by the final one", async () => {
+    await writeDbAtomic({ ...buildEmptyDb(), profile: defaultProfile(), state: { onboarded: true, linked: true, demo: false } });
+    const first = await save("Some days I want to die", true);
+    const body = (partial) => ({
+      startedAt: first.startedAt, completedAt: new Date().toISOString(), language: "en-IN", speechProvider: "browser", partial,
+      turns: [
+        { questionId: "ask_anything", prompt: "Anything else?", transcript: "Some days I want to die", englishTranscript: "Some days I want to die", inputMethod: "voice" },
+      ],
+    });
+    const put = await fetch(`${base}/api/checkins/${first.id}`, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(body(false)) });
+    expect(put.status).toBe(200);
+    const done = (await put.json()).checkin;
+    expect(done.id).toBe(first.id);
+    expect(done.partial).toBeUndefined();
+    const all = (await (await fetch(`${base}/api/checkins`)).json()).checkins;
+    expect(all).toHaveLength(1);
+    const list = await alerts();
+    const safety = list.filter((a) => a.type === "safety");
+    expect(safety).toHaveLength(1);
+    expect(safety[0].detail).toContain("Tele-MANAS helpline: 14416 (free, 24×7)");
+    expect(safety[0].detail).not.toMatch(/depress|dementia|disease/i);
+  });
+
+  for (const [lang, phrase] of [["hi-IN", SAMPLES["hi-IN"][0]], ["ta-IN", SAMPLES["ta-IN"][0]]]) {
+    it(`a ${lang} safety phrase saves at once and alerts the family`, async () => {
+      await writeDbAtomic({ ...buildEmptyDb(), profile: defaultProfile(), state: { onboarded: true, linked: true, demo: false } });
+      const now = new Date().toISOString();
+      const res = await fetch(`${base}/api/checkins`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          startedAt: now, completedAt: now, language: lang, speechProvider: "browser", partial: true,
+          turns: [{ questionId: "ask_anything", prompt: "?", transcript: phrase, englishTranscript: phrase, inputMethod: "voice" }],
+        }),
+      });
+      expect(res.status).toBe(201);
+      expect((await res.json()).checkin.signals.safetyConcern).toBeGreaterThanOrEqual(0.6);
+      expect((await alerts()).map((a) => a.type)).toContain("safety");
+    });
+  }
+
   it("Prism can add to a safety flag but never remove the word-list one", () => {
     const rules = rulesSignals(turn("I want to die"), {}, { language: "en-IN" });
     const merged = mergePrism(rules, { mood: { type: "score", score: 2 }, safetyConcern: { type: "noul", noul: 0.01 } });

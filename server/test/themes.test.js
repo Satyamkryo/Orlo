@@ -229,7 +229,7 @@ describe("safety", () => {
     expect(a.title).toBe("Maa said something worrying");
     expect(a.detail).toMatch(/Please call them now/);
     expect(a.detail).toMatch(/14416/);
-    expect(a.helpline).toEqual({ name: "Tele-MANAS", number: "14416", note: "free, 24x7" });
+    expect(a.helpline).toEqual({ name: "Tele-MANAS", number: "14416", note: "free, 24×7" });
     expect(buildAlerts({ profile, checkins: c, now: NOW })[0].type).toBe("safety");
   });
 
