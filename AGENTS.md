@@ -160,7 +160,7 @@ Don't start a milestone until the previous one runs in Docker.
 - [ ] Tap mic → Orlo speaks the greeting and the medicine question (needs a live mic)
 - [ ] Spoken "yes" → confirm step → spoken "yes" → next question (needs a live mic)
 - [ ] Empty/garbled answer → noise retry line; after 2 failures → ✅/❌ buttons (needs a live mic)
-- [ ] 8 s of silence → "I am listening" + slower repeat (needs a live mic)
+- [ ] 8 s of silence → "I am listening" + slower repeat, up to 3 asks, then the typing box; after an answer Orlo replies within about a second (needs a live mic)
 - [ ] Saying "I fell" → urgent banner + Call button (needs a live mic)
 - [ ] Asking "can I take two tablets?" → doctor line, flow continues (needs a live mic)
 - [ ] Full check-in saves; it appears on the dashboard with a summary (needs a live mic)

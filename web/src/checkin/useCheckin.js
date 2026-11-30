@@ -248,6 +248,24 @@ export function useCheckin(profile) {
     };
   }, [state.phase, state.say, lineText, speakLang]);
 
+  // Asked three times and heard nothing: show the typing box for this question.
+  // The next question goes back to listening (unless the mic itself is blocked).
+  const typingForSilenceRef = useRef(false);
+  useEffect(() => {
+    if (state.offerTyping && !typedMode) {
+      typingForSilenceRef.current = true;
+      setTypedMode(true);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.offerTyping]);
+  useEffect(() => {
+    if (typingForSilenceRef.current && !state.offerTyping) {
+      typingForSilenceRef.current = false;
+      if (!micError) setTypedMode(false);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.qIndex, state.offerTyping]);
+
   // Listen for the answer (skipped in typed mode).
   useEffect(() => {
     if ((state.phase !== "listen" && state.phase !== "listenConfirm") || typedMode) return;

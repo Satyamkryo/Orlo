@@ -114,7 +114,7 @@ function speakQuestion(base, question, after) {
 
 // Move to one question, or to the closing line when done.
 function goTo(state, qIndex) {
-  const base = { ...state, qIndex, confirm: null, retries: 0, silences: 0, showCall: false };
+  const base = { ...state, qIndex, confirm: null, retries: 0, silences: 0, showCall: false, offerTyping: false };
   if (qIndex >= state.questions.length) {
     return speak(base, "closing", { to: "save" });
   }
@@ -464,14 +464,12 @@ export function reducer(state, action) {
     case "SILENCE": {
       if (state.phase !== "listen" && state.phase !== "listenConfirm") return state;
       const backTo = state.phase === "listenConfirm" ? "listenConfirm" : "listen";
-      if (state.silences >= 1) {
-        // Second silence: no answer, move on (never guess).
-        if (backTo === "listenConfirm") {
-          const next = pushAnswer(state, { taken: "unclear", transcript: "" });
-          return advance({ ...next, confirm: null });
-        }
-        return advance(pushAnswer(state, {}));
+      if (state.silences >= 2) {
+        // Asked three times and heard nothing: offer the typing box and keep
+        // waiting (a typed answer, or the yes/no buttons on a confirm).
+        return { ...state, phase: backTo, silences: state.silences + 1, offerTyping: true, say: null };
       }
+      // Nothing heard: "I am listening", then the question again, slower.
       return speakSlow({ ...state, silences: state.silences + 1 }, "retry_silence", { to: backTo });
     }
 

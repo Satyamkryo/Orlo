@@ -14,6 +14,19 @@ const FRAME_MS = 100;
 const PAUSE_MS = 1200;
 const CALIBRATE_FRAMES = 5;
 
+// How long to wait after they stop talking. Waiting to START is never cut
+// (noSpeechMs stays long for people who take time to answer); once they have
+// said something, a short answer ("haan", "na") ends after a short pause and a
+// longer one gets a little more room for a pause mid-sentence.
+export const SHORT_ANSWER_MS = 1500;
+export const SHORT_PAUSE_MS = 800;
+export const LONG_PAUSE_MS = 1500;
+
+// Pure: the pause that ends a turn, for how long they have been speaking.
+export function endPauseFor(speechMs) {
+  return speechMs <= SHORT_ANSWER_MS ? SHORT_PAUSE_MS : LONG_PAUSE_MS;
+}
+
 // Pure: the speech threshold for a measured noise floor.
 export function thresholdFor(noiseFloor) {
   if (!Number.isFinite(noiseFloor) || noiseFloor <= 0) return MIN_THRESHOLD;
@@ -105,7 +118,7 @@ export function monitorVad(
     if (!heardSpeech && elapsed >= noSpeechMs) {
       stop();
       onNoSpeech && onNoSpeech();
-    } else if (heardSpeech && quietFor >= quietMs) {
+    } else if (heardSpeech && quietFor >= Math.min(quietMs, endPauseFor(lastSpeechMs - firstSpeechMs))) {
       stop();
       onQuiet && onQuiet();
     } else if (elapsed >= maxMs) {

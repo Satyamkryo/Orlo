@@ -96,7 +96,7 @@ If the parent has **no medicines** in settings, skip steps 2–3.
 | Situation | How it is detected | What Orlo does |
 |---|---|---|
 | **Noise / unintelligible** | Empty transcript, transcript under 2 characters, or recognition error | Says: "Sorry {parent}, there was some noise. Please say it again, a little closer to the phone." Retry up to 2 times. On a yes/no question, then shows ✅/❌ buttons only. On an open question, records "no clear answer" and moves on. |
-| **Silence** | No speech within 8 seconds of listening starting | Says "{parent}, I am listening. Take your time." and repeats the question once at a slower pace. Second silence → mark "no answer" and move on. |
+| **Silence** | No speech within 8 seconds of listening starting (this wait is never shortened: some people take time to answer) | Says "{parent}, I am listening. Take your time." and repeats the question at a slower pace, up to three asks in all. Third silence → the typing box appears for that question (the yes/no buttons too on a confirm); the next question listens again. Once they have said anything, the turn ends after a short pause: 0.8 s after a short answer ("haan", "na", up to 1.5 s of speech), 1.5 s after a longer one (`web/src/speech/vad.js`). |
 | **End of speech** | 3 seconds of silence after speech started, or 60 seconds max | Stops listening and processes |
 | **Accent / dialect** | — | Never forces one language. Uses the parent's chosen language, accepts mixed words, and relies on the confirm step for anything important. |
 | **Mixed languages** | — | Accepts several languages in one answer. Orlo always replies only in the parent's chosen language. |
@@ -656,7 +656,7 @@ GREETING → ASK (next question)
 ASK      → LISTEN (after Orlo finishes speaking)
 LISTEN   → PROCESS      (got speech)
          → RETRY_NOISE  (empty / error)          [retries < 2]
-         → RETRY_SILENCE (no speech in 8 s)      [silences < 1]
+         → RETRY_SILENCE (no speech in 8 s)      [silences < 2]; 3rd → typing box
          → BUTTONS      (yes/no question after 2 failed tries)
          → NEXT         (open question after 2 failed tries, answer = none)
 PROCESS  → URGENT       (urgent words)
