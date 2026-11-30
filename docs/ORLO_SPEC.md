@@ -177,7 +177,7 @@ Round 3 keeps everything in 1.5 and adds the items below. **Build them in this o
 
 Orlo has **one voice: a warm, unhurried woman's voice**, in every language.
 
-- Sarvam: `bulbul:v3`, speaker `ishita`, pace `0.85` (already in place; never expose a voice picker).
+- Sarvam: `bulbul:v4-flash` female companion/conversational voices per language (Hindi `shalini_hi_companion`, English `shalini_en_companion`, Bengali `roopa_bn_conversational`, Gujarati `pooja_gu_conversational`, Kannada `chaitra_kn_conversation`, Marathi `ishita_mr_conversational`, Telugu `kavitha_te_conversation`); `bulbul:v3` `ishita` for Tamil, Malayalam, Odia and Punjabi, and as the fallback if a v4 voice fails; pace 1.0, 24 kHz (never expose a voice picker). Code: `voiceFor(lang)` in `server/src/lib/sarvam.js`.
 - Browser speech: choose a female voice for the language. Order: (1) a voice whose name matches a known female voice list (e.g. "Google हिन्दी", "Lekha", "Veena", "Heera", "Kalpana", "Swara", "Neerja", "Microsoft Swara", "Microsoft Heera", "female" in the name); (2) any voice for the language not on a known male list ("Hemant", "Ravi", "Prabhat", "Madhur", "male"); (3) a female `en-IN` voice with the caption kept in the loved one's language. Keep the lists in `web/src/speech/voices.js` (pure, unit tested).
 - Lines that mark gender (Hindi, Marathi, Punjabi, Gujarati, Urdu-style Hindi) use the feminine first person for Orlo ("मैं सुन रही हूँ"). Keep this rule for every new line.
 
@@ -638,7 +638,7 @@ All Sarvam calls go through the server. The key never reaches the browser.
   - Call 1: `mode=transcribe` → native `transcript`.
   - Call 2 (in parallel): `mode=translate` → `englishTranscript`.
   - Response field: `transcript` (also `language_code`).
-- **TTS**: `POST https://api.sarvam.ai/text-to-speech`, JSON `{ text, language_code, model: "bulbul:v3", speaker: "ishita", pace: 0.85 }`. `ishita` is the top-rated Bulbul v3 female voice and works in all 11 languages — Orlo speaks as a warm female neighbour, matching the feminine Hindi lines in 2.11. Response `audios[0]` is base64 WAV. Decode, cache to `cache/tts/<sha1>.wav`, and return `audio/wav`.
+- **TTS**: `POST https://api.sarvam.ai/text-to-speech`, JSON `{ text, language_code, model, speaker, pace: 1.0, speech_sample_rate: 24000 }` with the voice from `voiceFor(lang)`.11. Response `audios[0]` is base64 WAV. Decode, cache to `cache/tts/<sha1>.wav`, and return `audio/wav`.
 - **Translate** (for Orlo's lines in languages not built in): `POST https://api.sarvam.ai/translate`, JSON `{ input, source_language_code: "en-IN", target_language_code, model: "sarvam-translate:v1" }`. Response `translated_text`. Cache per language in `cache/script/<lang>.json`.
 - On any Sarvam error, fall back to the browser provider for that turn and log a warning. Never crash the check-in.
 - **Daily cap.** Every real Sarvam call (STT, TTS, translate) is counted per `Asia/Kolkata` day in `$DATA_DIR/usage.json` (`{ date, calls }`; reset on date change). TTS/translation cache hits don't count. When `SARVAM_DAILY_CALL_LIMIT` (> 0) is reached, Sarvam functions throw `LIMIT_REACHED`: `/api/stt`, `/api/tts` and translate return 503, `GET /api/config` reports `sarvamEnabled: false` with `sarvamReason: "limit_reached"`, and the client silently uses browser speech. See 2.13.
@@ -824,7 +824,7 @@ check-in saved (rules record, as today)
 | Job | Model | Endpoint | Why |
 |---|---|---|---|
 | Speech to text (+ English) | `saaras:v4` | `POST /speech-to-text` | Unchanged |
-| Orlo's voice | `bulbul:v3`, speaker `ishita` | `POST /text-to-speech` | Unchanged; female only (1.14) |
+| Orlo's voice | `bulbul:v4-flash` companion voices (v3 `ishita` where none) | `POST /text-to-speech` | Female only (1.14) |
 | Translating new lines | `sarvam-translate:v1` | `POST /translate` | Unchanged; built-in lines preferred |
 | **All decisions and labels**: per-check-in signals and record fields, daily question pick, unsure yes/no and "later" replies | **`sarvam-prism`** | `POST /v2/systemone` | A decision model: returns a calibrated probability for every allowed answer, never free text, so nothing to parse. Built on Sarvam-105B (Indian languages). ₹4 per 1M input tokens, output free, 32,768 tokens per question, 60 s per request |
 | Weekly note (P1) | `sarvam-105b`, `reasoning_effort: "low"` | `POST /v1/chat/completions` | Only job that needs written prose; 128K context |

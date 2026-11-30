@@ -8,7 +8,7 @@ process.env.DATA_DIR = tmp;
 process.env.SARVAM_API_KEY = "test-key";
 process.env.SARVAM_DAILY_CALL_LIMIT = "2";
 
-const { translateText, speakText, setSarvamFetch, SarvamError } = await import(
+const { translateText, speakText, setSarvamFetch, SarvamError, voiceFor } = await import(
   "../src/lib/sarvam.js"
 );
 
@@ -103,5 +103,14 @@ describe("sarvam client with cap", () => {
     });
     expect(fresh.SarvamError).toBeDefined();
     expect(SarvamError).toBeDefined();
+  });
+});
+
+describe("Orlo's voice per language", () => {
+  it("uses the female v4 companion voices where Sarvam has one, v3 ishita elsewhere", () => {
+    expect(voiceFor("hi-IN")).toEqual({ model: "bulbul:v4-flash", speaker: "shalini_hi_companion" });
+    expect(voiceFor("en-IN")).toEqual({ model: "bulbul:v4-flash", speaker: "shalini_en_companion" });
+    expect(voiceFor("te-IN").model).toBe("bulbul:v4-flash");
+    for (const lang of ["ta-IN", "ml-IN", "od-IN", "pa-IN", "xx-IN"]) expect(voiceFor(lang)).toEqual({ model: "bulbul:v3", speaker: "ishita" });
   });
 });

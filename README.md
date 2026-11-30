@@ -43,7 +43,7 @@ The home page shows two phones: Family on the left and the loved one's app on th
 
 ## Languages and known limits
 
-- All 11 languages (`en-IN`, `hi-IN`, `bn-IN`, `ta-IN`, `te-IN`, `kn-IN`, `ml-IN`, `mr-IN`, `gu-IN`, `pa-IN`, `od-IN`) have built-in lines, including every question in the bank, and work without a key. Orlo speaks in a woman's voice (Sarvam `ishita`, or a female browser voice when the device has one).
+- All 11 languages (`en-IN`, `hi-IN`, `bn-IN`, `ta-IN`, `te-IN`, `kn-IN`, `ml-IN`, `mr-IN`, `gu-IN`, `pa-IN`, `od-IN`) have built-in lines, including every question in the bank, and work without a key. Orlo speaks in a woman's voice (Sarvam's `bulbul:v4-flash` companion voices, `ishita` for Tamil, Malayalam, Odia and Punjabi, or a female browser voice when the device has one).
 - **Unreviewed by native speakers:** the lines and the word lists for the nine languages other than English and Hindi (feelings, speaking style, sleep, the reminder "done" / "later" words, and the safety phrases) are a first draft. The safety phrases especially need a native reviewer before real use. Prism's accuracy figures are Sarvam's own.
 - Analysis reads words and timing, not the sound of the voice. It notices change against the person's own normal, never diagnoses, and needs 7 check-ins before any pattern alert (urgent, safety, scam and missed-reminder alerts work from the first).
 - The agent conversation needs a key; without one (or if the model fails) the check-in uses the fixed bank questions. The weekly note is written from the week's signals, alerts and reminder stats only, never raw transcripts.

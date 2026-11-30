@@ -15,10 +15,29 @@ export class SarvamError extends Error {
   }
 }
 
-// Orlo speaks as a warm female neighbour, matching the feminine Hindi lines
-// in i18n/lines.js. "ishita" is Sarvam's top-rated Bulbul v3 female speaker
-// and works in all 11 supported languages (see docs/ORLO_SPEC.md 2.9).
-const TTS_SPEAKER = "ishita";
+// Orlo speaks as a warm woman, matching the feminine lines in i18n/lines.js.
+// Bulbul v4-flash has conversational "companion" voices, which sound far less
+// read-out than v3; each one belongs to a language, so every language gets a
+// female v4 voice where Sarvam has one and v3 "ishita" (all 11) otherwise.
+// Hindi uses shalini_hi_companion, picked by ear from samples.
+const V3_VOICE = { model: "bulbul:v3", speaker: "ishita" };
+const V4_VOICES = {
+  "hi-IN": "shalini_hi_companion",
+  "en-IN": "shalini_en_companion",
+  "bn-IN": "roopa_bn_conversational",
+  "gu-IN": "pooja_gu_conversational",
+  "kn-IN": "chaitra_kn_conversation",
+  "mr-IN": "ishita_mr_conversational",
+  "te-IN": "kavitha_te_conversation",
+};
+export const TTS_PACE = 1.0;
+export const TTS_SAMPLE_RATE = 24000;
+
+// Pure: which Sarvam voice speaks this language.
+export function voiceFor(lang) {
+  const speaker = V4_VOICES[lang];
+  return speaker ? { model: "bulbul:v4-flash", speaker } : V3_VOICE;
+}
 
 let fetchImpl = (...args) => globalThis.fetch(...args);
 
@@ -109,7 +128,8 @@ export async function transcribeTurn(audioBuffer, mimeType, lang) {
 
 // TTS with a file cache: hits never touch the network and never count.
 export async function speakText(text, lang) {
-  const hash = createHash("sha1").update(`${lang}\n${TTS_SPEAKER}\n${text}`).digest("hex");
+  const voice = voiceFor(lang);
+  const hash = createHash("sha1").update(`${lang}\n${voice.model}:${voice.speaker}:${TTS_PACE}\n${text}`).digest("hex");
   const file = path.join(cacheDir("tts"), `${hash}.wav`);
   try {
     const cached = await fs.promises.readFile(file);
@@ -118,20 +138,35 @@ export async function speakText(text, lang) {
     // cache miss — fall through to the real call
   }
   await requireAllowed();
-  let base64;
-  try {
+  const ask = async (v) => {
     const data = await postJson("/text-to-speech", {
       text,
       language_code: lang,
-      speaker: TTS_SPEAKER,
-      model: "bulbul:v3",
-      pace: 0.85,
+      speaker: v.speaker,
+      model: v.model,
+      pace: TTS_PACE,
+      speech_sample_rate: TTS_SAMPLE_RATE,
     });
-    base64 = data.audios && data.audios[0];
-    if (!base64) throw new Error("empty TTS response");
+    const b64 = data.audios && data.audios.join("");
+    if (!b64) throw new Error("empty TTS response");
+    return b64;
+  };
+  let base64;
+  try {
+    base64 = await ask(voice);
   } catch (err) {
-    console.warn("[sarvam] tts failed:", err.message);
-    throw new SarvamError("PROVIDER_ERROR", "Sarvam text-to-speech failed.");
+    // A v4 voice that fails (renamed, not for this language) falls back to v3.
+    if (voice.model === V3_VOICE.model) {
+      console.warn("[sarvam] tts failed:", err.message);
+      throw new SarvamError("PROVIDER_ERROR", "Sarvam text-to-speech failed.");
+    }
+    console.warn(`[sarvam] tts ${voice.speaker} failed (${err.message}), using ${V3_VOICE.speaker}`);
+    try {
+      base64 = await ask(V3_VOICE);
+    } catch (err2) {
+      console.warn("[sarvam] tts failed:", err2.message);
+      throw new SarvamError("PROVIDER_ERROR", "Sarvam text-to-speech failed.");
+    }
   }
   const audio = Buffer.from(base64, "base64");
   await fs.promises.mkdir(path.dirname(file), { recursive: true });
