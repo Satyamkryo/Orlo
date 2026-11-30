@@ -212,7 +212,15 @@ describe("daily and weekly timing", () => {
     expect(weeklyNoteText({})).toBeNull();
     expect(weeklyNoteText({ weeklyNote: "  " })).toBeNull();
     expect(weeklyNoteText({ weeklyNote: "A calm week." })).toBe("A calm week.");
-    expect(weeklyNoteText({ weekly: { text: "Steady." } })).toBe("Steady.");
+    // Where GET /api/weekly stores it: per ISO week, newest wins.
+    expect(
+      weeklyNoteText({
+        weeklyNotes: {
+          "2026-W47": { text: "Older week.", by: "rules", at: "2026-11-22T14:30:00.000Z" },
+          "2026-W48": { text: "This week.", by: "sarvam", at: "2026-11-29T14:30:00.000Z" },
+        },
+      })
+    ).toBe("This week.");
     expect(weeklyPushText({ profile, note: "Steady week.\nMore." })).toContain("Maa's weekly note is ready");
   });
 
