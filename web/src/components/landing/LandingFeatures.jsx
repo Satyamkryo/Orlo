@@ -106,7 +106,7 @@ export function LandingFooter() {
           <span className="font-display text-[88px] font-semibold leading-[.9] tracking-[-0.02em] sm:text-[136px]">
             orlo
           </span>
-          <span className="pl-1.5 text-lg font-medium opacity-85 sm:text-xl">it hears what they don&apos;t say</span>
+          <span className="pl-1.5 text-lg font-medium opacity-85 sm:text-xl">It hears what loved ones don&apos;t say.</span>
         </div>
       </div>
       <div className="flex max-w-[340px] flex-col gap-2">

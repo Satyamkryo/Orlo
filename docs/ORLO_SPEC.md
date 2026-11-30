@@ -138,7 +138,7 @@ Every alert shows *why* (the count and the window), so the child can trust it.
 
 ## 1.11 Demo video plan (≤ 3 minutes)
 
-1. 0:00–0:20 — The problem in one sentence + Orlo's line: "It hears what parents don't say." Show the showcase page: family phone on the left, parent phone on the right.
+1. 0:00–0:20 — The problem in one sentence + Orlo's line: "It hears what loved ones don't say." Show the showcase page: family phone on the left, parent phone on the right.
 2. 0:20–1:00 — Family onboarding: signup, OTP `123456`, setup, link code; the parent enters the code on the big number pad and sees the consent line.
 3. 1:00–1:40 — Parent check-in by voice (in an Indian language if a Sarvam key is set), including one noise retry and the medicine confirm step.
 4. 1:40–2:30 — "Skip to demo": the Family Dashboard shows today's summary and the pattern alerts from 30 days.
@@ -1197,7 +1197,7 @@ Minimum text size anywhere: 14 px. Parent screens: minimum 24 px.
 | Where | Text |
 |---|---|
 | Showcase title | Orlo |
-| Showcase subtitle | It hears what parents don't say. |
+| Showcase subtitle | It hears what loved ones don't say. |
 | Showcase button 1 | Start from onboarding |
 | Showcase button 2 | Skip to demo (30 days of data) |
 | Showcase tab Family | Family |
