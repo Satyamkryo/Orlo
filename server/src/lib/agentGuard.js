@@ -1,3 +1,4 @@
+import { calmText } from "./tone.js";
 // The agent guard (spec 2.23). Pure: no Express, no file access, no network.
 //
 // Every model reply the loved one would hear passes through guardSay() first.
@@ -97,5 +98,5 @@ export function guardSay(say, { lang = "en-IN", fallback = "" } = {}) {
   const low = text.toLowerCase();
   if (DISEASES.some((d) => low.includes(d.toLowerCase()))) return { ok: false, reason: "disease", say: fallback };
   if (ROLE_RE.test(text)) return { ok: false, reason: "role", say: fallback };
-  return { ok: true, say: text };
+  return { ok: true, say: calmText(text) };
 }

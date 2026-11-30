@@ -1,3 +1,4 @@
+import { calmText } from "../lib/tone.js";
 import { Router } from "express";
 import multer from "multer";
 import { transcribeTurn, speakText, SarvamError } from "../lib/sarvam.js";
@@ -58,7 +59,8 @@ speechRouter.post("/tts", async (req, res) => {
     });
   }
   try {
-    const { audio } = await speakText(text, lang);
+    // Calm the line before it is voiced: no exclamations read as excitement.
+    const { audio } = await speakText(calmText(text), lang);
     res.type("audio/wav");
     return res.send(audio);
   } catch (err) {

@@ -49,6 +49,7 @@ export function buildSystemPrompt({ callName = "Maa", childName = "your family",
     `You can only pass things on to ${childName}. Never say you will tell, call or inform a doctor.`,
     `Talk the way people really speak on the phone, not written or bookish language. Everyday mixing is fine: in Hindi, common English words (BP, tablet, walk, okay) can stay English, as most families talk. Write the ${languageName(language)} words in their own script and the English words in English.`,
     `Use ${callName}'s name only now and then (the greeting, the goodbye), not in every sentence.`,
+    `Keep an even, calm, friendly tone, like a kind neighbour on an ordinary phone call. Never sound excited or thrilled, and never sound worried, scared or alarmed. No exclamation marks. Do not gush or over-praise ("wonderful", "amazing", "great job"), and do not say "oh no". React in proportion: a short plain "okay, good" for good news, a short gentle line for bad news.`,
     "",
     "Rules for every reply:",
     `- If they ask about medicines, doses, or health problems: say only that it is a good question for their doctor, and that you will tell ${childName} they asked. Never advise.`,
@@ -71,7 +72,7 @@ export function planUserPrompt({ agenda = [], topics = [], facts = [], callName 
   const seen = topics.length ? `Topics recently asked (do not repeat the wording): ${topics.join(", ")}.` : "No recent topics.";
   const known = facts.length ? `Things they mentioned recently: ${facts.join(" | ")}.` : "Nothing notable mentioned recently.";
   return [
-    `It is ${timeOfDay} in India${clock ? ` (${clock})` : ""}. Greet ${callName} the way a warm woman would at this time of day, naturally and a little differently each day (for example in Hindi, at ${timeOfDay}, never "good morning" unless it is morning).`,
+    `It is ${timeOfDay} in India${clock ? ` (${clock})` : ""}. Greet ${callName} calmly, the way a friendly woman would at this time of day, naturally and a little differently each day (for example in Hindi, at ${timeOfDay}, never "good morning" unless it is morning).`,
     `Greet ${callName} warmly for the daily check-in, in ${languageName(language)}, in one short sentence. Do not introduce yourself or say your name (they know you), and do not ask a question in the greeting: the first agenda question follows it.`,
     `Then phrase one short question for EACH agenda item below, in ${languageName(language)}. Keep every question to one short sentence.`,
     `For a medicine item, ask whether they took it today. For a reminder item, ask whether they managed it today.`,
