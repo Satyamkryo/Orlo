@@ -11,7 +11,8 @@ import { useParentRoutes } from "./ParentRoutes.jsx";
 import { useStartRoutes } from "./StartRoutes.jsx";
 import useScrollReveal from "../lib/useScrollReveal.js";
 import useIntroScroll from "../lib/useIntroScroll.js";
-import { activeStep, phoneChip } from "../lib/showcaseSteps.js";
+import { activeStep, phoneChip, phoneLabel } from "../lib/showcaseSteps.js";
+import RoleReporter from "../components/RoleReporter.jsx";
 
 const tabRing =
   "focus:outline-none focus-visible:ring-2 focus-visible:ring-navy focus-visible:ring-offset-2 focus-visible:ring-offset-peach";
@@ -27,6 +28,9 @@ export default function Showcase() {
   const [leftInit, setLeftInit] = useState(["/welcome"]);
   const [rightInit, setRightInit] = useState(["/welcome"]);
   const [busy, setBusy] = useState(false);
+  const [roles, setRoles] = useState({ 1: null, 2: null });
+  const setRole1 = useCallback((r) => setRoles((o) => (o[1] === r ? o : { ...o, 1: r })), []);
+  const setRole2 = useCallback((r) => setRoles((o) => (o[2] === r ? o : { ...o, 2: r })), []);
   const pageRef = useRef(null);
   useScrollReveal(pageRef);
   const phonesRef = useRef(null);
@@ -111,9 +115,7 @@ export default function Showcase() {
   }
 
   const step = activeStep(appState, hasToday);
-  const phone = (side) => {
-    return phoneChip(side, step);
-  };
+  const phone = (slot) => ({ label: phoneLabel(roles[slot], slot), ...phoneChip(roles[slot], step) });
 
   return (
     <div ref={pageRef} className="relative min-h-full overflow-hidden bg-peach font-body text-navy">
@@ -132,22 +134,24 @@ export default function Showcase() {
                   tab === t ? "bg-navy text-cream" : "border-2 border-navy text-navy"
                 }`}
               >
-                {t === "family" ? "Family" : "Loved one"}
+                {phoneLabel(roles[t === "family" ? 1 : 2], t === "family" ? 1 : 2).replace(/ app$/, "")}
               </button>
             ))}
           </div>
 
           <div className="flex h-[clamp(560px,calc(100dvh-120px),860px)] w-full justify-center gap-[72px]">
             <div style={{ "--intro-i": 3 }} className={`intro-rise ${tab === "family" ? "flex" : "hidden"} min-w-0 max-w-[460px] flex-1 lg:flex`}>
-              <PhoneFrame label="Family app" {...phone("left")}>
+              <PhoneFrame {...phone(1)}>
                 <MemoryRouter key={`left-${session}`} initialEntries={leftInit}>
+                  <RoleReporter onRole={setRole1} />
                   <Routes>{startRoutes}{familyRoutes}{parentRoutes}</Routes>
                 </MemoryRouter>
               </PhoneFrame>
             </div>
             <div style={{ "--intro-i": 5 }} className={`intro-rise ${tab === "parent" ? "flex" : "hidden"} min-w-0 max-w-[460px] flex-1 lg:flex`}>
-              <PhoneFrame label="Loved one's app" {...phone("right")}>
+              <PhoneFrame {...phone(2)}>
                 <MemoryRouter key={`right-${session}`} initialEntries={rightInit}>
+                  <RoleReporter onRole={setRole2} />
                   <Routes>{startRoutes}{familyRoutes}{parentRoutes}</Routes>
                 </MemoryRouter>
               </PhoneFrame>

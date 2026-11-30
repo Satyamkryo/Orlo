@@ -77,7 +77,8 @@ export default function ParentLink() {
     };
   }, []);
 
-  const lang = (profile && profile.language) || "en-IN";
+  // English until the family has chosen the language during setup.
+  const lang = (state && state.onboarded && profile && profile.language) || "en-IN";
   const lines = getLines(lang);
   const parent = (profile && profile.parentCallName) || "";
   const child = (profile && profile.childName) || "your family";
