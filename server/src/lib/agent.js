@@ -64,6 +64,14 @@ function fixedLine(id, profile = {}, language = "en-IN") {
 
 // Keeps only the sentences that are not questions ("Good to hear. Are you
 // resting?" -> "Good to hear."). Empty when the whole reply was a question.
+// A question must sound like one: if the model ended it with "." or "।",
+// end it with "?" so the voice rises instead of reading a flat statement.
+export function asQuestion(text) {
+  const t = String(text || "").trim();
+  if (!t || /[?？]$/.test(t)) return t;
+  return `${t.replace(/[.।॥]+$/u, "")}?`;
+}
+
 export function withoutQuestions(text) {
   const parts = String(text || "").match(/[^.!?।]+[.!?।]*/g) || [];
   return parts.filter((s) => !/\?\s*$/.test(s.trim())).join("").trim();
@@ -154,7 +162,7 @@ export async function planOpening({ profile = {}, agenda = [], history = [], now
   const guarded = {};
   for (const id of ids) {
     const g = guardSay(questions[id], { lang: who.language, fallback: fallbackOf(id) });
-    guarded[id] = g.say;
+    guarded[id] = asQuestion(g.say);
   }
   return { opening: opening.say, questions: guarded };
 }

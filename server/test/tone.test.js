@@ -14,3 +14,11 @@ describe("calm tone", () => {
     expect(guardSay("Okay, that is good to hear!", { lang: "en-IN", fallback: "" }).say).toBe("Okay, that is good to hear.");
   });
 });
+import { asQuestion } from "../src/lib/agent.js";
+describe("questions stay questions", () => {
+  it("ends a question with a question mark", () => {
+    expect(asQuestion("माँ, BP की tablet आज ली क्या।")).toBe("माँ, BP की tablet आज ली क्या?");
+    expect(asQuestion("Did you sleep well.")).toBe("Did you sleep well?");
+    expect(asQuestion("Did you eat?")).toBe("Did you eat?");
+  });
+});

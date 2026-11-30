@@ -74,7 +74,7 @@ export function planUserPrompt({ agenda = [], topics = [], facts = [], callName 
   return [
     `It is ${timeOfDay} in India${clock ? ` (${clock})` : ""}. Greet ${callName} calmly, the way a friendly woman would at this time of day, naturally and a little differently each day (for example in Hindi, at ${timeOfDay}, never "good morning" unless it is morning).`,
     `Greet ${callName} warmly for the daily check-in, in ${languageName(language)}, in one short sentence. Do not introduce yourself or say your name (they know you), and do not ask a question in the greeting: the first agenda question follows it.`,
-    `Then phrase one short question for EACH agenda item below, in ${languageName(language)}. Keep every question to one short sentence.`,
+    `Then phrase one short question for EACH agenda item below, in ${languageName(language)}. Keep every question to one short sentence that ends with a question mark.`,
     `For a medicine item, ask whether they took it today. For a reminder item, ask whether they managed it today.`,
     `Reply as strict JSON only: {"opening": "...", "questions": {"<agendaId>": "...", ...}}. Include every agenda id exactly once.`,
     "",
