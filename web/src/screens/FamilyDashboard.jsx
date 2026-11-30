@@ -10,6 +10,7 @@ import TodayCard from "../components/TodayCard.jsx";
 import DayRow from "../components/DayRow.jsx";
 import Trends from "../components/family/Charts.jsx";
 import ReminderTrend from "../components/family/ReminderTrend.jsx";
+import WeekCard from "../components/family/WeekCard.jsx";
 import { SectionTitle } from "../components/family/Card.jsx";
 import Card from "../components/family/Card.jsx";
 
@@ -168,6 +169,8 @@ export default function FamilyDashboard({ embedded }) {
       <TodayCard checkin={summary.today.checkin} profile={profile} embedded={embedded} />
 
       <QuestionsCard checkin={summary.today.checkin} name={name} />
+
+      <WeekCard name={name} />
 
       <section aria-labelledby="things-title" className="mt-3 flex flex-col gap-3">
         <SectionTitle id="things-title">Things to check on</SectionTitle>

@@ -47,6 +47,11 @@ export async function getReminderDay(date) {
   return apiFetch(`/api/reminders/day?date=${encodeURIComponent(date)}`);
 }
 
+// Rebuilds one reminder's questions now (family Settings "Refresh", spec 2.25).
+export async function refreshReminderQuestions(id) {
+  return apiFetch(`/api/reminders/${encodeURIComponent(id)}/questions`, { method: "POST" });
+}
+
 // Background reminders (Web Push, spec 1.17 R7).
 export async function getPushKey() {
   return apiFetch("/api/push/key");
@@ -74,9 +79,9 @@ export async function testPush(role) {
 
 // The weekly note (Prompt 3, spec 1.18 R8). Null when there is none yet or the
 // route is not there: the family push then skips quietly.
-export async function getWeekly() {
+export async function getWeekly(refresh = false) {
   try {
-    return await apiFetch("/api/weekly");
+    return await apiFetch(refresh ? "/api/weekly?refresh=1" : "/api/weekly");
   } catch {
     return null;
   }

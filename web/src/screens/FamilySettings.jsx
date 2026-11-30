@@ -152,7 +152,7 @@ export default function FamilySettings() {
 
           <section className="flex flex-col gap-2" aria-label="Reminders">
             <h2 className="m-0 px-1 text-[13px] font-semibold uppercase tracking-[0.08em] text-ink-muted">Reminders</h2>
-            <ReminderList reminders={reminders} onChange={(next) => save(withReminders(profile, next))} />
+            <ReminderList reminders={reminders} onChange={(next) => save(withReminders(profile, next))} canRefresh />
           </section>
 
           <SettingsGroup title="Linked phone">

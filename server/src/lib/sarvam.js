@@ -168,16 +168,22 @@ export async function translateText(text, targetLang, sourceLang = "en-IN") {
 
 export const PRISM_TIMEOUT_MS = 8000;
 
-// Chat completions (POST /v1/chat/completions, spec 2.25).
+// Chat completions (POST /v1/chat/completions, spec 2.23 + 2.25).
 //
 // Verified against docs.sarvam.ai 30 Nov 2026: V1 serves `sarvam-105b`
 // (flagship, 128K context, reasoning on by default at `low`) and
 // `sarvam-105b-conversations` (conversational variant post-trained for
-// real-time dialogue/voice workloads, reasoning off). Default to the
-// conversations variant for short turns: faster, and short `max_tokens`
+// real-time dialogue/voice workloads, reasoning off). The default is the
+// conversations variant: faster for short turns, and short `max_tokens`
 // budgets are never eaten by reasoning tokens. The weekly note (spec 1.18)
 // explicitly uses `sarvam-105b` with `reasoning_effort: "low"`.
 // Counts as 1 call against the daily cap. Never logs message text.
+//
+//   chat(messages, { model, temperature, maxTokens, timeoutMs, json, reasoningEffort }) -> { text }
+// messages: [{ role: "system"|"user"|"assistant", content }].
+// maxTokens null/0 omits max_tokens. json: true asks for a JSON object
+// (response_format) and strips code fences. reasoningEffort null disables
+// thinking; "low"/"medium"/"high" enables it.
 export const CHAT_DEFAULT_MODEL = "sarvam-105b-conversations";
 export const WEEKLY_MODEL = "sarvam-105b";
 
@@ -218,7 +224,7 @@ export async function chat(
         model,
         messages,
         temperature,
-        max_tokens: maxTokens,
+        ...(Number.isFinite(maxTokens) && maxTokens > 0 ? { max_tokens: maxTokens } : {}),
         ...(reasoningEffort === null
           ? { reasoning_effort: null }
           : reasoningEffort
@@ -278,47 +284,4 @@ export async function decide(state, questions, { timeoutMs = PRISM_TIMEOUT_MS } 
   }
   await recordCall();
   return answers;
-}
-
-// Sarvam chat (POST /v1/chat/completions). Used by the agent conversation
-// (spec 2.23): the plan call and the per-turn call. Counts as 1 call against
-// the daily cap. Never logs what the loved one said.
-//
-//   chat(messages, { model, temperature, maxTokens, timeoutMs, json }) -> { text }
-// messages: [{ role: "system"|"user"|"assistant", content }].
-// With json: true the model must reply with a JSON object (response_format).
-export async function chat(
-  messages,
-  { model = "sarvam-105b", temperature = 0.7, maxTokens = null, timeoutMs = 8000, json = false } = {}
-) {
-  await requireAllowed();
-  const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), timeoutMs);
-  let text;
-  try {
-    const body = { model, messages, temperature };
-    if (Number.isFinite(maxTokens) && maxTokens > 0) body.max_tokens = maxTokens;
-    if (json) body.response_format = { type: "json_object" };
-    const res = await fetchImpl("https://api.sarvam.ai/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "api-subscription-key": config.sarvamApiKey,
-        "content-type": "application/json",
-      },
-      body: JSON.stringify(body),
-      signal: ctl.signal,
-    });
-    if (!res.ok) throw new Error(`status ${res.status}`);
-    const data = await res.json();
-    text = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
-    if (typeof text !== "string" || !text.trim()) throw new Error("empty response");
-  } catch (err) {
-    const why = err?.name === "AbortError" ? "timeout" : err.message;
-    console.warn("[sarvam] chat failed:", why);
-    throw new SarvamError("PROVIDER_ERROR", "Sarvam chat failed.");
-  } finally {
-    clearTimeout(timer);
-  }
-  await recordCall();
-  return { text };
 }

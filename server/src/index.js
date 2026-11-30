@@ -14,6 +14,7 @@ import { summaryRouter } from "./routes/summary.js";
 import { planRouter } from "./routes/plan.js";
 import { remindersRouter } from "./routes/reminders.js";
 import { pushRouter } from "./routes/push.js";
+import { weeklyRouter } from "./routes/weekly.js";
 import { demoRouter } from "./routes/demo.js";
 import { speechRouter } from "./routes/speech.js";
 import { scriptRouter } from "./routes/script.js";
@@ -42,6 +43,7 @@ export function createApp() {
   app.use("/api", planRouter);
   app.use("/api", remindersRouter);
   app.use("/api", pushRouter);
+  app.use("/api", weeklyRouter);
   app.use("/api", demoRouter);
   app.use("/api", speechRouter);
   app.use("/api", scriptRouter);

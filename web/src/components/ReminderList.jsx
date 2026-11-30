@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { Pill, Droplets, Utensils, Footprints, Dumbbell, Droplet, HeartPulse, CalendarClock, Phone, Bell, Plus, Trash2 } from "lucide-react";
+import { Pill, Droplets, Utensils, Footprints, Dumbbell, Droplet, HeartPulse, CalendarClock, Phone, Bell, Plus, Trash2, RefreshCw } from "lucide-react";
 import BottomSheet from "./onb/BottomSheet.jsx";
 import { Chip, TextField } from "./onb/fields.jsx";
 import { focusRing } from "./onb/OnbScreen.jsx";
+import { refreshReminderQuestions } from "../api.js";
 import {
   REMINDER_TYPES, TIME_PRESETS, ALL_DAYS, typeLabel, dayLetter, dayName, timeLabel, daysLabel, newReminderId,
 } from "../lib/reminders.js";
@@ -28,6 +29,55 @@ export function ReminderIcon({ type, size = 22, className = "" }) {
 function whenLabel(r) {
   const times = r.times.map(timeLabel).join(", ");
   return `${times} · ${r.date ? r.date : daysLabel(r.days)}`;
+}
+
+// Orlo's questions about one reminder (spec 2.25). Read-only; Refresh asks
+// the server to rebuild them now (templates when no key is set).
+function ReminderQuestions({ reminder, onUpdated }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+  const questions = Array.isArray(reminder.questions) ? reminder.questions : [];
+
+  async function refresh() {
+    setBusy(true);
+    setError(null);
+    try {
+      const { reminder: updated } = await refreshReminderQuestions(reminder.id);
+      onUpdated(updated);
+    } catch (e) {
+      setError(e.message || "Could not make questions.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="border-t border-border px-4 py-3">
+      {questions.length > 0 ? (
+        <ul className="m-0 list-none p-0">
+          {questions.map((q) => (
+            <li key={q.id} className="mt-1 text-base leading-6 first:mt-0">
+              “{q.text}”
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="m-0 text-sm text-ink-muted">Orlo&apos;s questions appear after you save.</p>
+      )}
+      <div className="mt-2 flex items-center gap-2">
+        <button
+          type="button"
+          onClick={refresh}
+          disabled={busy}
+          className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-button border border-border px-3 text-sm font-semibold text-ink hover:bg-primary-soft disabled:opacity-50 ${focusRing}`}
+        >
+          <RefreshCw size={16} aria-hidden />
+          {busy ? "Refreshing…" : "Refresh"}
+        </button>
+      </div>
+      {error && <p className="m-0 mt-1 text-sm text-ink-muted">{error}</p>}
+    </div>
+  );
 }
 
 function ReminderSheet({ initial, onSave, onClose }) {
@@ -147,8 +197,10 @@ function ReminderSheet({ initial, onSave, onClose }) {
 }
 
 // Reminder cards + "+ Add reminder" with the bottom sheet. Used by the
-// onboarding Reminders step and by Settings.
-export default function ReminderList({ reminders, onChange }) {
+// onboarding Reminders step and by Settings. In Settings (canRefresh) each
+// reminder also shows Orlo's questions about it (spec 2.25, read-only) with a
+// Refresh that rebuilds them now.
+export default function ReminderList({ reminders, onChange, canRefresh = false }) {
   const [editing, setEditing] = useState(null);
 
   function commit(next) {
@@ -159,34 +211,41 @@ export default function ReminderList({ reminders, onChange }) {
     setEditing(null);
   }
 
+  function replace(updated) {
+    onChange(reminders.map((r) => (r.id === updated.id ? updated : r)));
+  }
+
   return (
     <div className="flex flex-col gap-3">
       {reminders.map((r) => (
-        <div key={r.id} className="flex items-center gap-1 rounded-card border border-border bg-surface shadow-sm">
-          <button
-            type="button"
-            onClick={() => setEditing(r)}
-            aria-label={`Edit ${r.label}`}
-            className={`flex min-h-[64px] min-w-0 flex-1 items-center gap-3 rounded-card px-4 py-3 text-left ${focusRing}`}
-          >
-            <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-soft text-ink">
-              <ReminderIcon type={r.type} />
-            </span>
-            <span className="min-w-0">
-              <span className="block truncate text-base font-semibold">{r.label}</span>
-              <span className="block truncate text-sm text-ink-muted">
-                {typeLabel(r.type)} · {whenLabel(r)}
+        <div key={r.id} className="flex flex-col rounded-card border border-border bg-surface shadow-sm">
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => setEditing(r)}
+              aria-label={`Edit ${r.label}`}
+              className={`flex min-h-[64px] min-w-0 flex-1 items-center gap-3 rounded-card px-4 py-3 text-left ${focusRing}`}
+            >
+              <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-soft text-ink">
+                <ReminderIcon type={r.type} />
               </span>
-            </span>
-          </button>
-          <button
-            type="button"
-            onClick={() => onChange(reminders.filter((x) => x.id !== r.id))}
-            aria-label={`Remove ${r.label}`}
-            className={`mr-1 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-muted hover:bg-primary-soft ${focusRing}`}
-          >
-            <Trash2 size={20} aria-hidden />
-          </button>
+              <span className="min-w-0">
+                <span className="block truncate text-base font-semibold">{r.label}</span>
+                <span className="block truncate text-sm text-ink-muted">
+                  {typeLabel(r.type)} · {whenLabel(r)}
+                </span>
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onChange(reminders.filter((x) => x.id !== r.id))}
+              aria-label={`Remove ${r.label}`}
+              className={`mr-1 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-muted hover:bg-primary-soft ${focusRing}`}
+            >
+              <Trash2 size={20} aria-hidden />
+            </button>
+          </div>
+          {canRefresh && <ReminderQuestions reminder={r} onUpdated={replace} />}
         </div>
       ))}
       <button

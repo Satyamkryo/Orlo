@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { readDb, updateDb } from "../lib/store.js";
 import { remindersOf, dueNow, applyAck, pruneLog, istDate, addDays, occurrencesBetween } from "../lib/reminders.js";
+import { generateForReminders } from "../lib/reminderQuestions.js";
 
 export const remindersRouter = Router();
 
@@ -67,5 +68,37 @@ remindersRouter.post("/reminders/:id/ack", async (req, res) => {
   } catch (err) {
     console.warn("[reminders] ack failed:", err.message);
     return res.status(500).json({ error: { code: "PROVIDER_ERROR", message: "Could not save the answer." } });
+  }
+});
+
+// POST /api/reminders/:id/questions -> { reminder }
+// Rebuilds that reminder's questions now (the family Settings "Refresh").
+// One chat call at most; templates when no key is set or anything fails.
+remindersRouter.post("/reminders/:id/questions", async (req, res) => {
+  try {
+    const db = (await readDb()) || {};
+    const profile = db.profile || {};
+    const reminder = (profile.reminders || []).find((r) => r.id === req.params.id);
+    if (!reminder) {
+      return res.status(404).json({ error: { code: "NOT_FOUND", message: "Reminder not found." } });
+    }
+    const made = await generateForReminders([reminder], { language: profile.language || "en-IN" });
+    let updated = null;
+    await updateDb((current) => {
+      const list = (current.profile && current.profile.reminders) || [];
+      const next = list.map((r) => {
+        if (r.id !== reminder.id) return r;
+        updated = { ...r, questions: made[r.id] || r.questions || [] };
+        return updated;
+      });
+      return { ...current, profile: { ...current.profile, reminders: next } };
+    });
+    if (!updated) {
+      return res.status(404).json({ error: { code: "NOT_FOUND", message: "Reminder not found." } });
+    }
+    return res.json({ reminder: updated });
+  } catch (err) {
+    console.warn("[reminders] questions failed:", err.message);
+    return res.status(500).json({ error: { code: "PROVIDER_ERROR", message: "Could not make questions." } });
   }
 });

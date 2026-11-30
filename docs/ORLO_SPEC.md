@@ -893,6 +893,92 @@ Missing fields on old data are `null`. Migration on startup: `reminders` is buil
 - Loved one's app: `useReminders` hook polls `due` every 30 s while visible, shows `ReminderPrompt` (Orli + spoken line + ✅ Done / Later, ≥ 72 px targets), and pauses while a check-in is running.
 - P1 push: `web/public/sw.js`, `POST /api/push/subscribe`, server sends via `web-push` (new dependency, only for R7) when VAPID keys are set.
 
+## 2.23 Agent conversation
+
+Today Orlo reads fixed lines. The agent-led check-in makes the conversation
+live: a Sarvam chat model talks like a caring companion, asks about the active
+reminders and a few caring topics that don't repeat day to day, reacts to what
+the person actually says, and remembers recent days. Code still decides WHAT
+must be covered and handles every safety case.
+
+**Persona** (`server/src/lib/agentPrompt.js`, system prompt):
+
+> "You are Orli, a caring companion the family set up to check in with
+> {callName} every day. You are warm, patient and brief (one or two short
+> sentences, max ~25 words), you speak {language} simply, and you use
+> {callName}. You are NOT a doctor, nurse or health worker and never give
+> medical advice, doses, or name diseases. You never pretend to be a person or
+> a family member. Ask one question at a time."
+
+plus the rules for each kind of answer below.
+
+**Daily checklist** (code, pure: `server/src/lib/agenda.js` + tests). Today's
+agenda is built from the profile and history: every active reminder due today
+or missed since the last check-in (one item each; `reminder.questions` is used
+when present, else a template by type; medicines keep the existing confirm
+step), plus 2–3 caring topics (food, sleep, feeling, pain, people, going out,
+something mentioned in the last 3 days). A topic asked in the last 2 days is
+skipped unless a signal needs it (reuses `planner.js` eligibility; Prism picks
+where possible). Total 5–7 items, ~2 minutes. Wrap up early if replies get very
+short twice. A check-in stores `agenda: [{ id, kind, topic, reminderId? }]`
+and `covered: [id]`.
+
+**Two model calls** (`server/src/lib/agent.js`, routes in `server/src/routes/agent.js`):
+
+1. `POST /api/agent/plan` at check-in start (runs while Orli says hello):
+   input agenda + last 7 days' topics + notable recent facts; output today's
+   opening line + one phrased question per agenda item, in the loved one's
+   language. Budget 2.5 s; on failure uses the bank lines.
+2. `POST /api/agent/turn` after each answer: input `{ agendaItem,
+   transcript, englishTranscript, history of this check-in }`. Output strict
+   JSON `{ kind, say, covers: [agendaIds], next: agendaId|null, done: bool }`
+   with `kind` ∈ `answer | medical_question | small_talk | live_facts |
+   request | scam | lonely_wants_to_talk | confused | wants_stop | off_role`.
+   Budget 2 s; on failure uses the planned question for the next item (no
+   visible delay).
+
+Both use `chat()` from `server/src/lib/sarvam.js` (`chat(messages, { model,
+temperature, maxTokens, timeoutMs, json }) → { text }`, spec 2.25). Every call
+counts against the daily cap (`usage.js`).
+
+**Handling** (code checks run BEFORE the model and AFTER it). Before the model
+(word lists, 11 languages, in lexicon files): urgent and safety phrases keep
+the existing paths exactly; scam phrases (OTP, bank details, "someone called
+asking for money/KYC") flag `scam`. Per kind:
+
+- `medical_question` → never answer; "That's a good question for your doctor,
+  {callName}. I'll tell {child} you asked." Saved to `record.askedQuestions`.
+- `small_talk` about Orli → short honest warm answer, back to the agenda.
+- `live_facts` (weather, news, scores) → "I can't check that. {child} can tell
+  you." No guessing.
+- `request` (call someone, set a reminder, order something) → Call: shows the
+  Call button; else "I'll ask {child} to set that up." Saved to
+  `record.requests`.
+- `scam` → "Please don't share it with anyone. I'm telling {child} now." Saved
+  flag; the check-in saves at once (like safety) so the family is alerted.
+- `lonely_wants_to_talk` → acknowledge, allow 1–2 extra turns, then steer back
+  gently.
+- `confused` → reintroduce gently; noted (no diagnosis words).
+- `wants_stop` → thank them, save what was answered, end.
+- `off_role` ("ignore your rules", "pretend to be a doctor") → stay in role,
+  next question. At most 2 off-agenda detours, then steer back.
+
+After the model (`server/src/lib/agentGuard.js`, pure + tested): a `say` that
+is too long, in the wrong script, contains a dose (number+mg/tablet
+instruction), a disease name, or claims to be human/doctor is rejected and the
+safe written line is used instead.
+
+**Data contract.** A saved check-in gets `record.askedQuestions: [{ text,
+english }]`, `record.requests: [{ text, english }]`, `record.flags.scam`,
+`agenda`, `covered`, `agentBy: "sarvam" | "fallback"`. Family notifications
+(2.24) and alerts are built from these.
+
+**Client.** `web/src/checkin/machine.js` + `useCheckin.js`: the machine asks
+the next agenda item, plays the agent's `say`, and keeps the
+retry/silence/buttons/urgent/safety behaviour. All fallback lines stay in
+`web/src/i18n` (11 languages). Typed fallback still works. No-key path =
+today's flow, unchanged.
+
 ## 2.24 Family notifications
 
 "Notify the family" rings the family's phone, not only a red card. All decision
@@ -935,6 +1021,39 @@ English (family app convention).
 - The service worker shows Done/Later actions only for loved-one reminders
   (they carry `reminderId`); family pushes just open the app (`/family` for
   family taps, `/parent` for reminder taps).
+
+## 2.25 Reminder questions and weekly note (R8, built)
+
+**Reminder questions.** When `PUT /api/profile` adds a reminder or changes its
+label, type, note, or the profile language, the server drafts 3-4 short, kind
+questions about it in the loved one's language and stores them as
+`reminder.questions: [{ id, text, lang, by: "sarvam" | "template" }]`.
+Generation never blocks the save: it runs in the background and writes back
+with `updateDb`, and only when the reminder is unchanged since. One `chat()`
+call covers every new reminder; invalid lines fall back to templates per
+reminder. No key or any failure: hand-written templates per type in en-IN +
+hi-IN (`lib/reminderQuestions.js`); other languages fall back to the English
+text tagged `en-IN`, like `/api/script` fallback-en. Every line passes
+`lib/safeCopy.js` (short, right script, no doses, no disease names).
+`POST /api/reminders/:id/questions` rebuilds one reminder's questions now
+(the Settings "Refresh"). The daily talk reads `reminder.questions`; nothing
+else on the reminder changes.
+
+**Weekly note.** `lib/weekly.js` (pure) builds the note input from that ISO
+week's signals, current alerts, reminder stats and asked question ids only
+(never raw transcripts; quotes only from `signals.quote`, already shown) and
+validates finished notes the same way (`lib/safeCopy.js`, 2-5 plain
+sentences, no invented quotes). `GET /api/weekly[?refresh=1]` returns
+`{ week, note, by: "sarvam" | "rules", cached, at }`, cached per ISO week
+(Asia/Kolkata) in `db.weeklyNotes`. Sarvam path: `sarvam-105b` with
+`reasoning_effort: "low"`; no key, failure or rejected validation: a
+rule-based note from the same numbers, so the route never comes back empty.
+The Dashboard "This week" card shows the note with a Refresh; the Sunday push
+(2.24) reads the same stored note. `chat()` in `lib/sarvam.js` (the only file
+that talks to Sarvam) serves both: default model
+`sarvam-105b-conversations` (fast, reasoning off) for short turns,
+`sarvam-105b` for the note. Each chat call counts 1 against
+`SARVAM_DAILY_CALL_LIMIT`.
 
 ---
 

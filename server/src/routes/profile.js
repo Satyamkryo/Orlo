@@ -3,6 +3,7 @@ import { readDb, updateDb } from "../lib/store.js";
 import { RELATIONSHIPS, SITUATIONS } from "../lib/profileOptions.js";
 import { validateReminders, normalizeReminders } from "../lib/reminderOptions.js";
 import { remindersOf, stampSince, istDate } from "../lib/reminders.js";
+import { ensureReminderQuestions } from "../lib/reminderQuestions.js";
 
 export const SUPPORTED_LANGS = [
   "en-IN",
@@ -118,6 +119,12 @@ profileRouter.get("/profile", async (_req, res) => {
 profileRouter.put("/profile", async (req, res) => {
   const err = validateProfile(req.body);
   if (err) return bad(res, err);
+  let oldProfile = null;
+  try {
+    oldProfile = ((await readDb()) || {}).profile || null;
+  } catch {
+    oldProfile = null;
+  }
   try {
     const normalized = normalizeProfile(req.body);
     let profile = normalized;
@@ -134,6 +141,8 @@ profileRouter.put("/profile", async (req, res) => {
         state: { onboarded: false, linked: false, demo: false, ...(db.state || {}), onboarded: true },
       };
     });
+    // Never blocks the save: questions are written back when ready.
+    void ensureReminderQuestions({ oldProfile, newProfile: profile });
     return res.json(profile);
   } catch (e) {
     console.warn("[profile] put failed:", e.message);
