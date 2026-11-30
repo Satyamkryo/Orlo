@@ -893,6 +893,49 @@ Missing fields on old data are `null`. Migration on startup: `reminders` is buil
 - Loved one's app: `useReminders` hook polls `due` every 30 s while visible, shows `ReminderPrompt` (Orli + spoken line + ✅ Done / Later, ≥ 72 px targets), and pauses while a check-in is running.
 - P1 push: `web/public/sw.js`, `POST /api/push/subscribe`, server sends via `web-push` (new dependency, only for R7) when VAPID keys are set.
 
+## 2.24 Family notifications
+
+"Notify the family" rings the family's phone, not only a red card. All decision
+logic is pure in `server/src/lib/familyNotify.js` (unit tested); the existing
+30 s tick in `server/src/lib/push.js` does the sending. Family-side text is
+English (family app convention).
+
+- **Roles.** Push subscriptions carry a `role`: `"lovedOne"` (reminder rings)
+  or `"family"` (alert rings). Entries saved before roles existed migrate to
+  `"lovedOne"`, so the loved one's phone keeps ringing. `POST /api/push/subscribe`
+  takes `role` (default `"lovedOne"`); `GET /api/push/status` reports
+  `{ enabled, devices, lovedOneDevices, familyDevices }` (`devices` stays the
+  total). `POST /api/push/test` takes an optional `role` and rings only those
+  phones. Loved-one reminder pushes go only to `lovedOne` devices.
+- **Family Settings** gains a "Notifications" group: "Ring my phone for alerts"
+  (subscribes this device with role `"family"`), a status row, and "Send a test"
+  (rings only family phones). It also gains a "Daily update time" row
+  (`profile.familyUpdateTime`, default `"20:00"`, validated `HH:MM`, migrated on
+  old profiles).
+- **Instant alerts to family devices**, right after the check-in save (and again
+  after Prism labels it, so a Prism-added safety flag also rings): urgent words
+  (fell, chest pain), safety (`safetyConcern` ≥ 0.60, with "Tele-MANAS helpline:
+  14416 (free, 24×7)"), scam (`record.flags.scam`, set by Prompt 1; the
+  dashboard also matches OTP/bank-detail words in the transcripts), and a missed
+  medicine 2 h after its time. Each fires once per occurrence (sent keys like
+  `instant:<checkinId>:<type>` and `missed-med:<reminderId>@<date>@<time>`,
+  kept in `db.familyPushSent`). Tapping opens `/family`.
+- **Daily update** push at `familyUpdateTime`: a 1–2 line summary of the day from
+  `summary.js` — whether they talked, mood/sleep/pain highlights, reminders
+  done/missed, questions they asked (`record.askedQuestions`) and requests
+  (`record.requests`, Prompt 1). If no check-in: "{parent} hasn't talked with
+  Orlo today." (`daily@<date>`, once). Tapping opens `/family`.
+- **Weekly:** on Sunday at `familyUpdateTime`, push "{parent}'s weekly note is
+  ready" if Prompt 3's `GET /api/weekly` has a note (the tick reads the same
+  stored note); skip quietly otherwise (`weekly@<date>`, once).
+- **Dashboard:** a "Questions and requests" card for today (`askedQuestions` +
+  `requests`), and the `scam` alert type in `patterns.js` ("{parent} mentioned a
+  call asking for an OTP or bank details", urgent severity so it shows red,
+  evidence `{ count: 1, window: 1 }`, fires from day 1 like urgent and safety).
+- The service worker shows Done/Later actions only for loved-one reminders
+  (they carry `reminderId`); family pushes just open the app (`/family` for
+  family taps, `/parent` for reminder taps).
+
 ---
 
 # Part 3 — Design System

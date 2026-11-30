@@ -112,6 +112,12 @@ const PRESET_TIMES = [
   ["09:00", "9:00 AM"],
 ];
 
+const UPDATE_PRESET_TIMES = [
+  ["18:00", "6:00 PM"],
+  ["19:00", "7:00 PM"],
+  ["20:00", "8:00 PM"],
+];
+
 export function TimeStep({ form, set }) {
   const isPreset = PRESET_TIMES.some(([t]) => t === form.checkinTime);
   const [custom, setCustom] = useState(!isPreset);
@@ -136,6 +142,37 @@ export function TimeStep({ form, set }) {
       </div>
       {custom && (
         <TextField id="checkinTime" label="Time" type="time" value={form.checkinTime} onChange={(e) => set("checkinTime", e.target.value)} />
+      )}
+    </>
+  );
+}
+
+// The family's daily update time (spec 2.24): validated HH:MM like the check-in time.
+export function UpdateTimeStep({ form, set }) {
+  const value = form.familyUpdateTime || "20:00";
+  const isPreset = UPDATE_PRESET_TIMES.some(([t]) => t === value);
+  const [custom, setCustom] = useState(!isPreset);
+  return (
+    <>
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Daily update time">
+        {UPDATE_PRESET_TIMES.map(([t, label]) => (
+          <Chip
+            key={t}
+            selected={!custom && value === t}
+            onClick={() => {
+              setCustom(false);
+              set("familyUpdateTime", t);
+            }}
+          >
+            {label}
+          </Chip>
+        ))}
+        <Chip selected={custom} onClick={() => setCustom(true)}>
+          Custom
+        </Chip>
+      </div>
+      {custom && (
+        <TextField id="familyUpdateTime" label="Time" type="time" value={value} onChange={(e) => set("familyUpdateTime", e.target.value)} />
       )}
     </>
   );

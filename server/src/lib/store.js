@@ -129,6 +129,23 @@ export async function initDb(buildEmpty) {
     db = { ...db, reminderLog: [] };
     changed = true;
   }
+  // Family notifications (spec 2.24): the daily update time and push roles.
+  // readDb already runs migrateProfile (which fills familyUpdateTime), so the
+  // profile here is current; subscriptions saved before roles existed ring the
+  // loved one's phone until the family subscribes its own device.
+  if (Array.isArray(db.pushSubscriptions) && db.pushSubscriptions.some((s) => !s || (s.role !== "family" && s.role !== "lovedOne"))) {
+    db = {
+      ...db,
+      pushSubscriptions: db.pushSubscriptions.map((s) =>
+        s && s.role === "family" ? s : { ...(s || {}), role: "lovedOne" }
+      ),
+    };
+    changed = true;
+  }
+  if (!Array.isArray(db.familyPushSent)) {
+    db = { ...db, familyPushSent: [] };
+    changed = true;
+  }
   if (changed) {
     await writeDbAtomic(db);
     console.log("[store] migrated database");

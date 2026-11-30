@@ -46,6 +46,9 @@ export function validateProfile(body) {
     return `language must be one of: ${SUPPORTED_LANGS.join(", ")}.`;
   }
   if (!HHMM.test(body.checkinTime || "")) return "checkinTime must be HH:MM.";
+  if (body.familyUpdateTime != null && !HHMM.test(body.familyUpdateTime)) {
+    return "familyUpdateTime must be HH:MM.";
+  }
   if (!Array.isArray(body.medicines)) return "medicines must be an array.";
   const seen = new Set();
   for (let i = 0; i < body.medicines.length; i++) {
@@ -87,6 +90,7 @@ export function normalizeProfile(body) {
     ...(Array.isArray(body.reminders) ? { reminders: normalizeReminders(body.reminders) } : {}),
     language: body.language,
     checkinTime: body.checkinTime,
+    familyUpdateTime: HHMM.test(body.familyUpdateTime || "") ? body.familyUpdateTime : "20:00",
     medicines: body.medicines.map((m, i) => ({
       id: nonEmptyString(m.id) ? m.id.trim() : `m${i + 1}`,
       name: m.name.trim(),

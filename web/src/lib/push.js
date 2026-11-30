@@ -1,6 +1,8 @@
-// Background reminders on the loved one's phone (spec 1.17 R7): register the
-// service worker, ask once for permission, and give the server the subscription
-// plus the words for the notification in the loved one's language.
+// Background push on both phones (spec 1.17 R7, 2.24): register the service
+// worker, ask once for permission, and give the server the subscription plus
+// the notification words. Loved-one subscriptions (role "lovedOne") ring for
+// due reminders in their language; family subscriptions (role "family") ring
+// for alerts in English.
 import { getPushKey, savePushSubscription } from "../api.js";
 
 export function pushSupported() {
@@ -29,7 +31,7 @@ function wordsFor(lines) {
 
 const timeout = (ms, what) => new Promise((_, reject) => setTimeout(() => reject(new Error(`${what} timed out`)), ms));
 
-async function subscribeOnce(lang, lines) {
+async function subscribeOnce(lang, lines, role = "lovedOne") {
   const { enabled, publicKey } = await getPushKey();
   if (!enabled || !publicKey) return false;
   const reg = await Promise.race([navigator.serviceWorker.ready, timeout(10000, "service worker")]);
@@ -44,15 +46,16 @@ async function subscribeOnce(lang, lines) {
       sub = await reg.pushManager.getSubscription();
     }
   }
-  await savePushSubscription({ subscription: sub.toJSON(), lang, text: wordsFor(lines) });
+  const text = role === "family" ? { test: "Family alerts are on. Orlo will ring this phone when something needs you." } : wordsFor(lines);
+  await savePushSubscription({ subscription: sub.toJSON(), lang, role, text });
   return true;
 }
 
 // One subscription at a time, so two callers never race each other.
 let inflight = null;
-function subscribe(lang, lines) {
+function subscribe(lang, lines, role = "lovedOne") {
   if (!inflight) {
-    inflight = subscribeOnce(lang, lines).finally(() => {
+    inflight = subscribeOnce(lang, lines, role).finally(() => {
       inflight = null;
     });
   }
@@ -60,24 +63,30 @@ function subscribe(lang, lines) {
 }
 
 // Called from a tap: asks for permission, then subscribes. Returns the new permission.
-export async function enablePush(lang, lines) {
+export async function enablePush(lang, lines, role = "lovedOne") {
   if (!pushSupported()) return "unsupported";
   const permission = await Notification.requestPermission();
   if (permission !== "granted") return permission;
   try {
-    await subscribe(lang, lines);
+    await subscribe(lang, lines, role);
   } catch (err) {
     console.warn("[push] subscribe failed:", err.message);
   }
   return permission;
 }
 
+// The family's phone: one tap in Family Settings subscribes this device for
+// alerts in English (spec 2.24).
+export async function enableFamilyPush() {
+  return enablePush("en-IN", {}, "family");
+}
+
 // On every app open: if already allowed, refresh the subscription and its words
 // (the language may have changed, or the demo data was reset).
-export async function refreshPush(lang, lines) {
+export async function refreshPush(lang, lines, role = "lovedOne") {
   if (pushPermission() !== "granted") return;
   try {
-    await subscribe(lang, lines);
+    await subscribe(lang, lines, role);
   } catch (err) {
     console.warn("[push] refresh failed:", err.message);
   }

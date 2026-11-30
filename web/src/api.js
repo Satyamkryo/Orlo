@@ -64,8 +64,22 @@ export async function savePushSubscription(body) {
   });
 }
 
-export async function testPush() {
-  return apiFetch("/api/push/test", { method: "POST" });
+export async function testPush(role) {
+  return apiFetch("/api/push/test", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(role ? { role } : {}),
+  });
+}
+
+// The weekly note (Prompt 3, spec 1.18 R8). Null when there is none yet or the
+// route is not there: the family push then skips quietly.
+export async function getWeekly() {
+  try {
+    return await apiFetch("/api/weekly");
+  } catch {
+    return null;
+  }
 }
 
 export async function getProfile() {

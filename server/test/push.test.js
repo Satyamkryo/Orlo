@@ -91,7 +91,7 @@ describe("push API and the ring loop", () => {
     expect((await post("/api/push/subscribe", { subscription: SUB, lang: "hi-IN", text: { done: "हो गया" } })).status).toBe(200);
     expect((await post("/api/push/subscribe", { subscription: SUB, lang: "hi-IN" })).status).toBe(200);
     const status = await (await fetch(`${base}/api/push/status`)).json();
-    expect(status).toEqual({ enabled: true, devices: 1 });
+    expect(status).toMatchObject({ enabled: true, devices: 1, lovedOneDevices: 1, familyDevices: 0 });
     const db = await readDb();
     expect(db.pushSubscriptions[0]).toMatchObject({ endpoint: SUB.endpoint, lang: "hi-IN" });
   });

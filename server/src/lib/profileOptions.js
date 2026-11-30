@@ -38,5 +38,8 @@ export function migrateProfile(profile) {
   if (!RELATIONSHIPS.includes(next.relationship)) next.relationship = null;
   next.parentPhone = typeof next.parentPhone === "string" && next.parentPhone.trim() ? next.parentPhone.trim() : null;
   next.situations = Array.isArray(next.situations) ? next.situations.filter((s) => SITUATIONS.includes(s)) : [];
+  if (typeof next.familyUpdateTime !== "string" || !/^([01]\d|2[0-3]):[0-5]\d$/.test(next.familyUpdateTime)) {
+    next.familyUpdateTime = "20:00";
+  }
   return next;
 }

@@ -84,6 +84,7 @@ const SEVERITY_RANK = { urgent: 0, warning: 1, info: 2 };
 const TYPE_ORDER = [
   "urgent",
   "safety",
+  "scam",
   "missed_checkin",
   "medicine_missed",
   "mood",
@@ -98,7 +99,22 @@ const TYPE_ORDER = [
   "playing_down",
 ];
 
-const ALWAYS_ALERT = new Set(["urgent", "safety"]);
+const ALWAYS_ALERT = new Set(["urgent", "safety", "scam"]);
+
+// A check-in that mentions a call asking for an OTP or bank details (spec 2.24).
+// Prompt 1 sets record.flags.scam; the transcript fallback keeps the dashboard
+// alert working on words alone. Fires from day 1 like urgent and safety.
+function hasScamSignal(checkin) {
+  const record = (checkin && checkin.record) || {};
+  if (record.flags && record.flags.scam === true) return true;
+  if (record.scam === true) return true;
+  const HITS = ["otp", "one time password", "one-time password", "cvv", "upi pin", "bank details", "bank account", "account number", "kyc", "lottery", "prize money", "ओटीपी", "बैंक"];
+  for (const t of (checkin && checkin.turns) || []) {
+    const hay = `${t.transcript || ""} ${t.englishTranscript || ""}`.toLowerCase();
+    if (HITS.some((h) => hay.includes(h))) return true;
+  }
+  return false;
+}
 
 export function buildAlerts({ profile = {}, checkins = [], now = new Date(), minHistory = MIN_HISTORY, reminderLog = [] } = {}) {
   const sorted = sortedByDate(checkins);
@@ -123,6 +139,18 @@ export function buildAlerts({ profile = {}, checkins = [], now = new Date(), min
       detail: words
         ? `${parent} said "${words}". Call ${child} now.`
         : `${parent} may need help. Call ${child} now.`,
+      evidence: { count: 1, window: 1 },
+    });
+  }
+
+  // Scam: today's check-in mentions a call asking for an OTP or bank details
+  if (todayCheckin && hasScamSignal(todayCheckin)) {
+    alerts.push({
+      id: "scam",
+      type: "scam",
+      severity: "urgent",
+      title: "Possible scam call",
+      detail: `${parent} mentioned a call asking for an OTP or bank details.`,
       evidence: { count: 1, window: 1 },
     });
   }

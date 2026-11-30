@@ -1,4 +1,4 @@
-// Orlo service worker: background reminders only (spec 1.17 R7).
+// Orlo service worker: background reminders and family alerts (spec 1.17 R7, 2.24).
 // No caching and no fetch handler, so the app itself always loads fresh.
 
 self.addEventListener("install", () => self.skipWaiting());
@@ -11,9 +11,12 @@ self.addEventListener("push", (event) => {
   } catch {
     data = { body: event.data ? event.data.text() : "" };
   }
-  const actions = data.test
-    ? []
-    : [{ action: "done", title: data.done || "Done" }, ...(data.canSnooze ? [{ action: "later", title: data.later || "Later" }] : [])];
+  // Done/Later only for loved-one reminders (they carry a reminderId).
+  // Family alerts (urgent, daily, weekly) and tests have no actions: tap to open.
+  const actions =
+    data.reminderId && !data.test
+      ? [{ action: "done", title: data.done || "Done" }, ...(data.canSnooze ? [{ action: "later", title: data.later || "Later" }] : [])]
+      : [];
   event.waitUntil(
     self.registration.showNotification(data.title || "Orlo", {
       body: data.body || "",
@@ -44,12 +47,25 @@ async function ack(data, status) {
 
 async function openApp(url) {
   const all = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
-  const open = all.find((c) => new URL(c.url).pathname.startsWith("/parent")) || all[0];
+  const want = String(url || "/parent");
+  const base = want.startsWith("/family") ? "/family" : "/parent";
+  const open = all.find((c) => {
+    try {
+      return new URL(c.url).pathname.startsWith(base);
+    } catch {
+      return false;
+    }
+  }) || all[0];
   if (open) {
+    try {
+      await open.navigate(want);
+    } catch {
+      // Older browsers: just focus.
+    }
     await open.focus();
     return;
   }
-  await self.clients.openWindow(url || "/parent");
+  await self.clients.openWindow(want);
 }
 
 self.addEventListener("notificationclick", (event) => {
@@ -57,6 +73,7 @@ self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   if (event.action === "done") event.waitUntil(ack(data, "done"));
   else if (event.action === "later") event.waitUntil(ack(data, "later"));
-  // Tapping the notification itself opens Orlo, where Orli says the reminder.
+  // Tapping the notification itself opens Orlo: the family app for family
+  // alerts (url "/family"), the loved one's app for reminders.
   else event.waitUntil(openApp(data.url));
 });

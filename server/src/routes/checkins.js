@@ -9,6 +9,7 @@ import { rulesSignals, prismQuestions, prismState, mergePrism, applyRecordPatch 
 import { computeFeatures } from "../lib/speechFeatures.js";
 import { isKnownPlanEntry } from "../lib/questionBank.js";
 import { remindersOf, settleFromCheckin, pruneLog } from "../lib/reminders.js";
+import { notifyFamilyForCheckin } from "../lib/push.js";
 import { classifyYesNo } from "../lib/extract.js";
 import { SUPPORTED_LANGS } from "./profile.js";
 
@@ -42,6 +43,8 @@ async function improveWithPrism(id, turns, profile, rulesRecord, rulesSig, langu
       };
     });
     console.log("[prism] labelled", id);
+    // A Prism label can add a safety flag the word lists missed: ring the family.
+    void notifyFamilyForCheckin(id).catch(() => {});
   } catch (err) {
     console.warn("[prism] skipped, keeping word-list signals:", err?.code || "error");
   }
@@ -200,6 +203,8 @@ checkinsRouter.post("/checkins", async (req, res) => {
     // waits for its final save, so it costs no Sarvam call.
     if (!partial) {
       await settleReminders(turns, new Date());
+      // Family alerts ring at once (spec 2.24); Prism may add more after.
+      void notifyFamilyForCheckin(checkin.id).catch(() => {});
       void improveWithPrism(checkin.id, turns, profile, record, signals, body.language);
     }
     return res.status(201).json({ checkin });
@@ -263,6 +268,8 @@ checkinsRouter.put("/checkins/:id", async (req, res) => {
     console.log("[checkins] updated", checkin.id, partial ? "(partial)" : "");
     if (!partial) {
       await settleReminders(turns, new Date());
+      // Family alerts ring at once (spec 2.24); Prism may add more after.
+      void notifyFamilyForCheckin(checkin.id).catch(() => {});
       void improveWithPrism(checkin.id, turns, profile, record, signals, body.language);
     }
     return res.json({ checkin });

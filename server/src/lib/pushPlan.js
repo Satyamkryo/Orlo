@@ -19,6 +19,13 @@ const PUSH_HOSTS = [
 
 const B64URL = /^[A-Za-z0-9_-]+=*$/;
 
+// The phone's role: "lovedOne" reminder rings or "family" alert rings.
+// Anything missing or unknown is the loved one's phone, so phones subscribed
+// before roles existed keep ringing for reminders.
+export function cleanRole(v) {
+  return v === "family" ? "family" : "lovedOne";
+}
+
 // Returns a clean { endpoint, keys: { p256dh, auth } } or null.
 export function cleanSubscription(sub) {
   if (!sub || typeof sub !== "object") return null;

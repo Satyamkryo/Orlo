@@ -11,9 +11,20 @@ import DayRow from "../components/DayRow.jsx";
 import Trends from "../components/family/Charts.jsx";
 import ReminderTrend from "../components/family/ReminderTrend.jsx";
 import { SectionTitle } from "../components/family/Card.jsx";
+import Card from "../components/family/Card.jsx";
 
 const MAX_ALERTS = 4;
 
+// The questions they asked Orlo and the things they asked for (spec 2.24).
+// Prompt 1 stores these on the record; every shape is read defensively.
+function askedAndWanted(record) {
+  const list = (v) =>
+    (Array.isArray(v) ? v : v == null ? [] : [v])
+      .map((x) => (typeof x === "string" ? x.trim() : x && typeof x === "object" ? String(x.text || x.question || x.label || "").trim() : ""))
+      .filter(Boolean)
+      .slice(0, 3);
+  return { asked: list(record && record.askedQuestions), wanted: list(record && record.requests) };
+}
 // "Updated 8:04 AM" (India time) from the moment the data was loaded.
 function updatedAt(date) {
   return new Intl.DateTimeFormat("en-IN", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata" })
@@ -36,6 +47,37 @@ function splitAlerts(alerts) {
     }
   }
   return { shown, more };
+}
+
+// "Questions and requests" for today (spec 2.24): what they asked Orlo and
+// what they asked for. Hidden when today has neither.
+function QuestionsCard({ checkin, name }) {
+  const { asked, wanted } = askedAndWanted(checkin && checkin.record);
+  if (!checkin || (asked.length === 0 && wanted.length === 0)) return null;
+  return (
+    <Card i={2} className="p-4" aria-label="Questions and requests">
+      <h2 className="m-0 text-lg font-semibold">Questions and requests</h2>
+      {asked.length > 0 && (
+        <ul className="m-0 mt-2 list-none p-0">
+          {asked.map((q, n) => (
+            <li key={n} className="mt-1 text-base leading-6">
+              <span className="text-ink-muted">Asked: </span>“{q}”
+            </li>
+          ))}
+        </ul>
+      )}
+      {wanted.length > 0 && (
+        <ul className="m-0 mt-2 list-none p-0">
+          {wanted.map((q, n) => (
+            <li key={n} className="mt-1 text-base leading-6">
+              <span className="text-ink-muted">Asked for: </span>{q}
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="m-0 mt-2 text-[13px] leading-[18px] text-ink-muted">From today&apos;s talk with {name}.</p>
+    </Card>
+  );
 }
 
 export default function FamilyDashboard({ embedded }) {
@@ -124,6 +166,8 @@ export default function FamilyDashboard({ embedded }) {
       )}
 
       <TodayCard checkin={summary.today.checkin} profile={profile} embedded={embedded} />
+
+      <QuestionsCard checkin={summary.today.checkin} name={name} />
 
       <section aria-labelledby="things-title" className="mt-3 flex flex-col gap-3">
         <SectionTitle id="things-title">Things to check on</SectionTitle>

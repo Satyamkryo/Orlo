@@ -9,10 +9,11 @@ import { remindersOf, timeLabel, withReminders } from "../lib/reminders.js";
 import Notice from "../components/Notice.jsx";
 import ResetDemo from "../components/ResetDemo.jsx";
 import BackgroundReminders from "../components/family/BackgroundReminders.jsx";
+import FamilyNotifications from "../components/family/FamilyNotifications.jsx";
 import ReminderList from "../components/ReminderList.jsx";
 import BottomSheet from "../components/onb/BottomSheet.jsx";
 import { SettingsGroup, SettingsRow } from "../components/family/SettingsList.jsx";
-import { LovedStep, CallStep, RelationshipStep, SituationsStep, TimeStep } from "./onboarding/steps/SmallSteps.jsx";
+import { LovedStep, CallStep, RelationshipStep, SituationsStep, TimeStep, UpdateTimeStep } from "./onboarding/steps/SmallSteps.jsx";
 import { LanguageStep } from "./onboarding/steps/LanguageStep.jsx";
 
 const labelOf = (list, id) => (list.find(([k]) => k === id) || [])[1] || "Not set";
@@ -25,6 +26,7 @@ const EDITORS = {
   situations: { title: "What they are going through", fields: ["situations"], Body: SituationsStep },
   language: { title: "Language", fields: ["language"], Body: LanguageStep },
   time: { title: "Check-in time", fields: ["checkinTime"], Body: TimeStep },
+  updatetime: { title: "Daily update time", fields: ["familyUpdateTime"], Body: UpdateTimeStep },
 };
 
 function voiceStatus(config) {
@@ -101,6 +103,12 @@ export default function FamilySettings() {
       return;
     }
     if (editing === "loved") next.parentPhone = (draft.parentPhone || "").trim() || null;
+    if (editing === "updatetime") {
+      if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(draft.familyUpdateTime || "")) {
+        setError("The daily update time must be HH:MM.");
+        return;
+      }
+    }
     if (await save(next)) setEditing(null);
   }
 
@@ -139,6 +147,7 @@ export default function FamilySettings() {
             />
             <SettingsRow label="Language" value={`${lang.native} (${lang.english})`} onClick={() => open("language")} />
             <SettingsRow label="Check-in time" value={timeLabel(profile.checkinTime)} onClick={() => open("time")} />
+            <SettingsRow label="Daily update time" value={timeLabel(profile.familyUpdateTime || "20:00")} onClick={() => open("updatetime")} />
           </SettingsGroup>
 
           <section className="flex flex-col gap-2" aria-label="Reminders">
@@ -162,6 +171,7 @@ export default function FamilySettings() {
 
           <BackgroundReminders parent={profile.parentCallName} />
 
+          <FamilyNotifications />
 
           <ResetDemo />
         </>

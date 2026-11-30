@@ -37,6 +37,7 @@ export function defaultProfile(now = new Date()) {
     situations: ["old_age", "lives_alone", "blood_pressure"],
     language: "hi-IN",
     checkinTime: "08:00",
+    familyUpdateTime: "20:00",
     medicines: [
       { id: "m1", name: "BP tablet", dose: "1 tablet", time: "08:00" },
       { id: "m2", name: "Sugar tablet", dose: "1 tablet", time: "20:00" },
@@ -66,6 +67,7 @@ export function buildEmptyDb() {
       situations: [],
       language: "hi-IN",
       checkinTime: "08:00",
+      familyUpdateTime: "20:00",
       medicines: [],
       reminders: [],
     },
