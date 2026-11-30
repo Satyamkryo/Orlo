@@ -29,14 +29,13 @@ export function isoWeekKey(d = new Date()) {
   return `${year}-W${String(week).padStart(2, "0")}`;
 }
 
-function weekDates(key) {
-  const m = /^(\d{4})-W(\d{2})$/.exec(key || "");
-  if (!m) return null;
-  const jan4 = new Date(Date.UTC(Number(m[1]), 0, 4, 12));
-  const day = (jan4.getUTCDay() + 6) % 7;
-  const monday = new Date(jan4.getTime() + ((Number(m[2]) - 1) * 7 - day) * 86400000);
+// The 7 full days before `now` (Asia/Kolkata), oldest first. The note is
+// written once per ISO week, the first time the family opens it that week, so
+// it covers the last 7 days that are over, never a half-started week.
+export function lastSevenDays(now = new Date()) {
   const fmt = (t) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(t);
-  return Array.from({ length: 7 }, (_, i) => fmt(new Date(monday.getTime() + i * 86400000)));
+  const today = new Date(`${fmt(now)}T12:00:00+05:30`);
+  return Array.from({ length: 7 }, (_, i) => fmt(new Date(today.getTime() - (7 - i) * 86400000)));
 }
 
 const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
@@ -48,7 +47,7 @@ const avg = (list) => {
 // Everything the note may use. No turns, no transcripts, no audio.
 export function buildWeeklyInput({ profile = {}, checkins = [], reminderLog = [], now = new Date() } = {}) {
   const week = isoWeekKey(now);
-  const days = weekDates(week) || [];
+  const days = lastSevenDays(now);
   const inWeek = (checkins || []).filter((c) => days.includes(c.date));
   const name = profile.parentCallName || "Maa";
 
