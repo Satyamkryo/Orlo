@@ -239,7 +239,7 @@ Orlo listens to **what** the loved one says, **how they say it in words**, and *
 - A signal is **off** for a check-in when it is beyond 2 spreads from their median in the worrying direction, or crosses a fixed floor (e.g. `mood` ≤ 1).
 - An alert fires only when a signal is off on **3 of the last 5 check-ins**, or trends the same way for 7 check-ins, so one bad day never alerts. Each alert has evidence ("lonely on 4 of the last 5 check-ins", "about half as many words as usual this week").
 - **The model labels; code decides.** Prism gives probabilities; `patterns.js` decides alerts. A Prism probability counts only at ≥ 0.80 (≥ 0.60 for `safetyConcern`, where missing it costs more than a false alarm). Lower values are stored but never alert on their own.
-- Signals combine into a few family-facing **themes**, so the family isn't flooded: *Mood*, *Loneliness*, *Sleep and energy*, *Eating*, *Pain*, *Memory and attention*, *Reminders*, *Speaking less*. At most 4 non-urgent alerts show at once, most severe first.
+- Signals combine into a few family-facing **themes**, so the family isn't flooded: *Mood*, *Loneliness*, *Sleep and energy*, *Eating*, *Pain*, *Memory and attention*, *Reminders*, *Speaking less*. At most 4 non-urgent alerts show at once, most severe first; any beyond 4 sit behind "Show N more" on the dashboard (the seed has 5).
 
 ### Safety
 

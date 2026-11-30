@@ -1,6 +1,6 @@
 # Orlo
 
-Orlo is a voice-first morning check-in for elderly parents. The parent taps one big button and answers a few short questions in their own Indian language. Orlo confirms the important answers, saves the check-in, and shows the family a daily summary and pattern alerts such as "knee pain on 5 of the last 7 days". It is a prototype: one core flow that works end to end.
+Orlo is a voice-first daily check-in for someone you love: an older parent, or anyone going through illness, recovery or living alone. They tap Orli the owl and answer a few short questions by voice, in their own Indian language, in a woman's voice. Orlo reminds them of what matters (medicine, water, a walk), listens to what they say and how they say it in words and timing, and compares it with their own normal. The family sees a daily summary and alerts with evidence, such as "sounded low on 3 of the last 5 check-ins". It is a prototype: one core flow that works end to end.
 
 ## Quick start
 
@@ -22,33 +22,35 @@ To add Sarvam, copy `.env.example` to `.env`, fill in the values, then restart w
 
 | Variable | What it does |
 |---|---|
-| `SARVAM_API_KEY` | Better Indian-language speech (11 languages), and an LLM that reads the full check-in to understand answers. |
+| `SARVAM_API_KEY` | Better Indian-language speech (11 languages), and Sarvam Prism, which labels each check-in (mood, feelings, sleep) and helps pick the day's follow-up questions. |
 | `SARVAM_DAILY_CALL_LIMIT` | Caps real Sarvam calls per day (Asia/Kolkata). Empty or 0 means no limit. For example, 150 is about 10 check-ins. |
 
-There are no separate `LLM_*` variables. Answer understanding uses the same Sarvam key.
+`VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` are reserved for background reminders (not built yet, see Next steps).
 
-With a key, a check-in is saved at once using built-in word lists. A moment later the server asks the Sarvam LLM to read it, and a valid result replaces the word-list record. The dashboard shows the update on its next 4 s refresh. If the key is missing, the daily limit is reached, or the LLM fails or times out, the word-list record stays and nothing breaks. At the limit, Orlo quietly switches to browser speech and Settings shows a notice.
+Every signal works with no key: word lists and timing produce the features and signals, and a check-in is saved with `signalsBy: "rules"`. With a key, a moment after the save the server makes one Sarvam Prism call (`POST /v2/systemone`) that returns probabilities, and a valid result replaces the signals (`signalsBy: "prism"`). The model only labels. Whether to alert the family is decided in code (`patterns.js`), against the person's own baseline, with evidence, and a word-list safety flag is never removed by the model. The daily plan asks only questions from a reviewed bank; Prism can pick among them but never writes one. If the key is missing, the daily limit is reached, or Prism fails or times out, the word-list result stays and nothing breaks. At the limit, Orlo quietly switches to browser speech and Settings shows a notice.
 
 All Sarvam calls run on the server. Keys never reach the browser, and `/api/config` returns only status flags.
 
 ## Demo walkthrough
 
-The home page shows two phones: Family on the left and Parent on the right. On small screens they become Family | Parent tabs.
+The home page shows two phones: Family on the left and the loved one's app on the right. On small screens they become Family | Parent tabs.
 
 1. Choose one start:
    - **Start from onboarding**: sign up as the family (OTP `123456`), set up the parent's name, language and medicines, get a link code, enter it on the Parent phone, and you are linked.
-   - **Skip to demo**: loads 30 days of sample data. The Family phone shows 4 alerts, each with its evidence (for example "5 of the last 7 check-ins").
+   - **Skip to demo**: loads 30 days of sample data. The Family phone shows 5 alerts (Loneliness, Speaking less, pain repeating, not going out, eating less), each with its evidence (for example "4 of the last 5 check-ins"). The dashboard shows 4 at once and the fifth is behind "Show 1 more".
 2. On the Parent phone, tap the big mic button and answer Orlo's questions. Try "Yes, took it after tea", "I fell" (urgent banner and Call button), or "can I take two tablets?" (Orlo points to the doctor). If the mic is blocked or you are not in Chrome, use the small typed box.
+   Say "sometimes I want to die" to see the gentle safety line, the Call button and, on the Family phone, a red alert with the Tele-MANAS helpline (14416). In Settings add a Walk reminder a minute ahead: the loved one's phone speaks it with Done and Later buttons, and a missed one is asked about in the next check-in.
 3. Watch the Family phone: the new check-in appears without a reload. Open it to see each question and answer with the English line, and a play button when audio was saved.
 
 ## Languages and known limits
 
-- English (`en-IN`) and Hindi (`hi-IN`) have built-in lines and work without a key.
-- With a Sarvam key, Orlo also speaks `bn-IN`, `ta-IN`, `te-IN`, `kn-IN`, `ml-IN`, `mr-IN`, `gu-IN`, `pa-IN` and `od-IN`. Its lines are translated and cached.
+- All 11 languages (`en-IN`, `hi-IN`, `bn-IN`, `ta-IN`, `te-IN`, `kn-IN`, `ml-IN`, `mr-IN`, `gu-IN`, `pa-IN`, `od-IN`) have built-in lines, including every question in the bank, and work without a key. Orlo speaks in a woman's voice (Sarvam `ishita`, or a female browser voice when the device has one).
+- **Unreviewed by native speakers:** the lines and the word lists for the nine languages other than English and Hindi (feelings, speaking style, sleep, and the safety phrases) are a first draft. The safety phrases especially need a native reviewer before real use. Prism's accuracy figures are Sarvam's own.
+- Analysis reads words and timing, not the sound of the voice. It notices change against the person's own normal, never diagnoses, and needs 7 check-ins before any non-urgent alert (urgent and safety alerts work from the first).
 - Browser speech quality and language coverage depend on the browser and phone. Chrome or Edge is needed for browser speech recognition. Rare dialects fall back to the confirm step.
 - Mic access needs `localhost` or HTTPS. A phone demo needs an HTTPS link.
 - Answer audio is saved only when Sarvam speech is used, and only in the Docker volume.
-- No background reminders (that needs push notifications or a native app).
+- Reminders are spoken only while the loved one's app is open. A reminder due while it was closed is asked about in the next check-in. Background push is not built; on iPhone it would work only for an installed home-screen app.
 - The sign-up OTP and link codes are mocked. There are no real accounts, SMS, WhatsApp or phone calls.
 
 ## Tech stack and folders
@@ -57,7 +59,7 @@ Node 20, Express 4, React 18, Vite 5, Tailwind 3, JSON-file storage, vitest. Doc
 
 ```
 server/src/routes/   API routes (checkins, audio, profile, summary, link, speech, ...)
-server/src/lib/      pure logic: extract, patterns, summary, link, usage; sarvam.js is the only Sarvam client
+server/src/lib/      pure logic: extract, speechFeatures, signals, baseline, patterns + themes, questionBank + planner, reminders, summary; sarvam.js is the only Sarvam client
 server/test/         vitest tests (run: cd server && npm test)
 web/src/screens/     one file per screen; Showcase.jsx is the two-phone home page
 web/src/checkin/     check-in state machine and the hook that drives it
@@ -73,5 +75,6 @@ Local development: `cd server && npm install && npm run dev` (port 3000) and `cd
 Not built in this prototype:
 
 - Replaying a past day's conversation from Parent History (the list of past days is built).
+- Background web push for reminders (R7) and the weekly note for the family (R8). Both are P1 and not built.
 - A service worker. The manifest and icons are in, so the app can be added to a home screen, but it does not work offline.
-- Real accounts and SMS delivery, push reminders, WhatsApp and phone-call versions, offline sync, several children per parent, a weekly summary note, and a native app.
+- Real accounts and SMS delivery, WhatsApp and phone-call versions, offline sync, several children per parent and a native app.

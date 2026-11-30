@@ -173,16 +173,16 @@ Don't start a milestone until the previous one runs in Docker.
 - [ ] Settings saves and changes what Orlo says (names, language, medicines)
 
 **Round 3** (spec 1.12–1.18)
-- [ ] Onboarding and Settings ask what Orlo calls them, relationship and situations; Orlo uses the call name in every line
-- [ ] No "parent" / "child" wording in new user-facing copy
-- [ ] Every voice Orlo uses is female, in English, Hindi and one other language
-- [ ] A check-in saves `features` and `signals` with no key (`signalsBy: "rules"`) and with a key (`"prism"`); Prism failure keeps the rules signals
-- [ ] Fewer than 7 check-ins → only urgent/safety alerts, plus "Still learning"
-- [ ] "Skip to demo" shows the seeded alerts including Loneliness and Speaking less, each with evidence
-- [ ] A safety phrase → gentle line, immediate save, red family alert with the helpline
-- [ ] The daily plan changes with history (e.g. 3 poor-sleep days → sleep follow-up) and never repeats a question inside its cooldown
-- [ ] A reminder of a non-medicine type (e.g. walk) is spoken when due with the app open; Done/Later work by tap and voice; a missed one appears in the next check-in and in alerts
-- [ ] No alert, line or summary names a disease
+- [x] Onboarding and Settings ask what Orlo calls them, relationship and situations; Orlo uses the call name in every line
+- [x] No "parent" / "child" wording in new user-facing copy
+- [x] Every voice Orlo uses is female, in English, Hindi and one other language
+- [x] A check-in saves `features` and `signals` with no key (`signalsBy: "rules"`) and with a key (`"prism"`); Prism failure keeps the rules signals
+- [x] Fewer than 7 check-ins → only urgent/safety alerts, plus "Still learning"
+- [x] "Skip to demo" shows the seeded alerts including Loneliness and Speaking less, each with evidence
+- [x] A safety phrase → gentle line, immediate save, red family alert with the helpline
+- [x] The daily plan changes with history (e.g. 3 poor-sleep days → sleep follow-up) and never repeats a question inside its cooldown
+- [x] A reminder of a non-medicine type (e.g. walk) is spoken when due with the app open; Done/Later work by tap and voice; a missed one appears in the next check-in and in alerts
+- [x] No alert, line or summary names a disease
 
 **Quality**
 - [ ] `npm test` passes in `server/`
