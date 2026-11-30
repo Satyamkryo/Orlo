@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Check, Pill, Utensils, Footprints, Smile, AlertTriangle } from "lucide-react";
 import Card from "./family/Card.jsx";
-import { clockTime, moodOf, todayStatus } from "../lib/trends.js";
+import { clockTime, moodOf, todayStatus, checkinTimePassed } from "../lib/trends.js";
 
 const PILL = {
   done: { cls: "bg-success-soft", Icon: Check, icon: "text-success" },
@@ -23,7 +23,7 @@ function Tile({ Icon, label, value, sub }) {
   );
 }
 
-export default function TodayCard({ checkin, profile, embedded }) {
+export default function TodayCard({ checkin, profile, embedded, now }) {
   const name = (profile && profile.parentCallName) || "them";
   const [flash, setFlash] = useState(false);
   const seen = useRef(checkin ? `${checkin.id}:${checkin.completedAt}` : null);
@@ -42,11 +42,13 @@ export default function TodayCard({ checkin, profile, embedded }) {
   }, [checkin]);
 
   if (!checkin) {
+    const time = profile ? timeOf(profile.checkinTime) : "the usual time";
+    const passed = checkinTimePassed(profile && profile.checkinTime, now || new Date());
     return (
       <Card i={1} aria-label="Today" className="p-4">
         <span className="inline-flex rounded-pill bg-butter px-3 py-1 text-sm font-semibold">Not yet today</span>
         <p className="m-0 mt-3 text-lg leading-7">
-          Orlo will talk to {name} at {profile ? timeOf(profile.checkinTime) : "the usual time"}.
+          {passed ? `${name} hasn't talked yet today. Orlo asked at ${time}.` : `Orlo will talk to ${name} at ${time}.`}
         </p>
         {!embedded && (
           <Link

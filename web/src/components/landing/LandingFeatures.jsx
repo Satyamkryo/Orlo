@@ -6,8 +6,8 @@ import Owl from "../Owl.jsx";
 const FEATURES = [
   {
     icon: <Mic size={36} strokeWidth={1.8} aria-hidden className="text-navy" />,
-    title: "Talks in Maa's language",
-    body: "11 languages: English, Hindi, Bengali, Tamil, Telugu, Kannada, Malayalam, Marathi, Gujarati, Punjabi and Odia. English words mixed in are understood too. Orlo replies in the language you pick for her.",
+    title: "Talks in their language",
+    body: "11 languages: English, Hindi, Bengali, Tamil, Telugu, Kannada, Malayalam, Marathi, Gujarati, Punjabi and Odia. English words mixed in are understood too. Orlo replies in the language you pick.",
   },
   {
     icon: <CircleCheck size={36} strokeWidth={1.8} aria-hidden className="text-navy" />,
@@ -22,17 +22,17 @@ const FEATURES = [
   {
     icon: <Phone size={36} strokeWidth={1.8} aria-hidden className="text-coral" />,
     title: "Raises the alarm fast",
-    body: "If Maa says \u201cI fell\u201d or \u201cchest pain\u201d, an urgent alert appears on the family\u2019s dashboard within seconds, and Maa sees a big button to call her child.",
+    body: "If they say \u201cI fell\u201d or \u201cchest pain\u201d, an urgent alert appears on the family\u2019s dashboard within seconds, and they see a big button to call their family.",
   },
   {
     icon: <Owl className="h-[50px] w-14" />,
     title: "Nothing to learn",
-    body: "One big owl to tap. No reading, no typing, no menus. If she can talk, she can use Orlo.",
+    body: "One big owl to tap. No reading, no typing, no menus. If they can talk, they can use Orlo.",
   },
   {
     icon: <ShieldCheck size={36} strokeWidth={1.8} aria-hidden className="text-navy" />,
     title: "Honest and safe",
-    body: "Maa knows her child gets a daily update. Orlo never gives medical advice: it points to a doctor.",
+    body: "They know their family gets a daily update. Orlo never gives medical advice: it points to a doctor.",
   },
 ];
 
@@ -73,7 +73,7 @@ export function TryIt() {
           Press <strong>Skip to demo</strong> to load 30 days of history.
         </li>
         <li>See the alerts on the family app.</li>
-        <li>Tap the owl on Maa&apos;s phone and answer out loud.</li>
+        <li>Tap the owl on their phone and answer out loud.</li>
         <li>Say &ldquo;I fell&rdquo; to see the urgent call.</li>
       </ol>
     </section>
@@ -89,7 +89,7 @@ export function LandingFooter() {
           <span className="font-display text-[88px] font-semibold leading-[.9] tracking-[-0.02em] sm:text-[136px]">
             orlo
           </span>
-          <span className="pl-1.5 text-lg font-medium opacity-85 sm:text-xl">it hears what parents don&apos;t say</span>
+          <span className="pl-1.5 text-lg font-medium opacity-85 sm:text-xl">it hears what they don&apos;t say</span>
         </div>
       </div>
       <div className="flex max-w-[340px] flex-col gap-2">

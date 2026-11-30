@@ -108,6 +108,35 @@ export function clockTime(iso) {
   }
 }
 
+// Minutes since midnight in Asia/Kolkata for a Date.
+export function kolkataMinutesOf(date) {
+  try {
+    const parts = new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Asia/Kolkata",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    }).formatToParts(date);
+    const get = (t) => Number(parts.find((p) => p.type === t)?.value || 0);
+    return get("hour") * 60 + get("minute");
+  } catch {
+    return null;
+  }
+}
+
+function checkinMinutes(hhmm) {
+  const m = /^(\d{2}):(\d{2})$/.exec(String(hhmm || "08:00"));
+  if (!m) return 8 * 60;
+  return Number(m[1]) * 60 + Number(m[2]);
+}
+
+// True once the daily check-in time has passed (Asia/Kolkata).
+export function checkinTimePassed(checkinTime, now = new Date()) {
+  const nowMin = kolkataMinutesOf(now);
+  if (nowMin === null) return false;
+  return nowMin >= checkinMinutes(checkinTime);
+}
+
 // A phrase comparing words to usual: "about the same as usual", "fewer words than usual".
 export function wordsVsUsual(words, usual) {
   if (words === null || usual === null || usual === 0) return null;

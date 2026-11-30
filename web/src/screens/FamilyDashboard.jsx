@@ -8,13 +8,14 @@ import Notice from "../components/Notice.jsx";
 import AlertCard from "../components/AlertCard.jsx";
 import TodayCard from "../components/TodayCard.jsx";
 import DayRow from "../components/DayRow.jsx";
+import { visibleAlerts, splitAlerts } from "../lib/alerts.js";
 import Trends from "../components/family/Charts.jsx";
 import ReminderTrend from "../components/family/ReminderTrend.jsx";
 import WeekCard from "../components/family/WeekCard.jsx";
 import { SectionTitle } from "../components/family/Card.jsx";
 import Card from "../components/family/Card.jsx";
 
-const MAX_ALERTS = 4;
+// The questions they asked Orlo and the things they asked for (spec 2.24).
 
 // The questions they asked Orlo and the things they asked for (spec 2.24).
 // Prompt 1 stores these on the record; every shape is read defensively.
@@ -35,20 +36,8 @@ function updatedAt(date) {
 
 // At most 4 non-urgent alerts show at once, urgent ones always (spec 1.15). The rest
 // wait behind "Show more", so the demo's fifth alert is one tap away, never lost.
-function splitAlerts(alerts) {
-  let open = MAX_ALERTS;
-  const shown = [];
-  const more = [];
-  for (const a of alerts) {
-    if (a.severity === "urgent" || open > 0) {
-      shown.push(a);
-      if (a.severity !== "urgent") open -= 1;
-    } else {
-      more.push(a);
-    }
-  }
-  return { shown, more };
-}
+// (Helper lives in lib/alerts.js so server tests cover it; missed_checkin is
+// filtered there because the top card already says it.)
 
 // "Questions and requests" for today (spec 2.24): what they asked Orlo and
 // what they asked for. Hidden when today has neither.
@@ -133,7 +122,8 @@ export default function FamilyDashboard({ embedded }) {
   const name = profile.parentCallName || "Maa";
   const allDemo = checkins.length > 0 && checkins.every((c) => c.isDemo);
   const idByDate = new Map(checkins.map((c) => [c.date, c.id]));
-  const { shown: alerts, more: moreAlerts } = splitAlerts(summary.alerts || []);
+  // The top TodayCard already covers "no check-in yet", so the list skips it.
+  const { shown: alerts, more: moreAlerts } = splitAlerts(visibleAlerts(summary.alerts || []));
   // The server says when it is still learning; the count is the same rule.
   const learning = summary.learning ? true : checkins.length < LEARNING_CHECKINS;
 
@@ -166,7 +156,7 @@ export default function FamilyDashboard({ embedded }) {
         <Notice>Daily Sarvam limit reached. Using browser speech until tomorrow.</Notice>
       )}
 
-      <TodayCard checkin={summary.today.checkin} profile={profile} embedded={embedded} />
+      <TodayCard checkin={summary.today.checkin} profile={profile} embedded={embedded} now={at} />
 
       <QuestionsCard checkin={summary.today.checkin} name={name} />
 

@@ -3,14 +3,14 @@
 const STEPS = [
   {
     title: "The family sets it up",
-    body: "Parent's name, language, check-in time and medicines. Takes two minutes.",
+    body: "Their name, language, check-in time and medicines. Takes two minutes.",
   },
   {
-    title: "Maa's phone is linked",
-    body: "A 6-digit code, typed once on a big UPI-style pad. No login, ever again.",
+    title: "Their phone is linked",
+    body: "A 6-digit code, typed once on a big keypad. No login, ever again.",
   },
   {
-    title: "She taps the owl and talks",
+    title: "They tap the owl and talk",
     body: "Orlo asks out loud, listens, and confirms anything important like medicines.",
   },
   {
@@ -32,25 +32,25 @@ export function WhatIsOrlo() {
           A two-minute morning talk that keeps families close.
         </h2>
         <p className="m-0 text-lg leading-relaxed">
-          Every morning, Orlo asks Maa a few simple questions in her own language: did she take her
-          tablet, what did she eat, did she go out. She just talks. Orlo remembers every answer and
-          tells her son or daughter what changed, before a small problem becomes a big one.
+          Every morning, Orlo asks your loved one a few simple questions in their own language: did they take
+          their tablet, what did they eat, did they go out. They just talk. Orlo remembers every answer and
+          tells their family what changed, before a small problem becomes a big one.
         </p>
       </div>
       <div className="flex flex-col gap-6">
         <div data-reveal style={{ "--reveal-i": 1 }} className="flex grow flex-col gap-3 rounded-[28px] bg-navy px-8 py-9 text-cream sm:px-10">
           <p className="m-0 font-display text-[28px] font-medium leading-[1.3]">
-            &ldquo;Every evening he calls. Every evening she says, I&apos;m fine, don&apos;t worry.&rdquo;
+            &ldquo;Every evening they call. Every evening comes the same answer: I&apos;m fine, don&apos;t worry.&rdquo;
           </p>
           <p className="m-0 text-base leading-normal opacity-85">
-            Parents hide small problems so their children won&apos;t worry. A five-minute call
+            People hide small problems so their family won&apos;t worry. A five-minute call
             can&apos;t see the knee pain, the skipped meals or the quiet week.
           </p>
         </div>
         <div data-reveal style={{ "--reveal-i": 2 }} className="flex items-center gap-6 rounded-[28px] bg-cream px-8 py-7 sm:px-10">
           <span className="font-display text-[52px] font-semibold leading-none">~35M</span>
           <p className="m-0 text-base leading-normal">
-            elderly parents in India live without a child at home, alone or with only their spouse
+            older people in India live alone or only with their spouse
             (LASI 2017-18).
           </p>
         </div>

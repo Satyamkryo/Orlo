@@ -66,6 +66,7 @@ export default function ParentHistory() {
             lines={lines}
             lang={lang}
             playing={player.playingId === c.id}
+            currentTurn={player.playingId === c.id ? player.currentTurn : null}
             onPlay={player.play}
             onStop={player.stop}
           />
