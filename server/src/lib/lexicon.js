@@ -53,6 +53,25 @@ export const MEDICAL = [
   ...MORE_LISTS.MEDICAL,
 ];
 
+// Someone asking for money, OTPs or account details (spec 2.23). Matched as
+// substrings like MEDICAL; Latin entries catch every language's roman forms.
+export const SCAM = [
+  "otp", "one time password", "one-time password",
+  "bank account", "account number", "bank details", "account blocked",
+  "account will be closed", "verify your account",
+  "kyc", "card number", "cvv", "atm pin", "share your pin", "tell me your pin",
+  "called asking for money", "asking for money",
+  "lottery", "prize money", "you have won", "you won",
+  "send money", "transfer money", "link your aadhaar",
+  "ओटीपी", "बैंक खाता", "खाता नंबर", "बैंक विवरण",
+  "केवाईसी", "कार्ड नंबर", "पिन बताओ", "पिन नंबर",
+  "लॉटरी", "इनाम", "पैसे भेज", "पैसा भेज", "खाता बंद",
+  "otp batao", "otp bataiye", "bank khata", "khata number",
+  "kyc update", "kyc karna", "lottery lagi", "inam mila",
+  "paise bhejo", "paisa bhejo", "account band",
+  ...MORE_LISTS.SCAM,
+];
+
 export const PAIN = [
   "pain", "hurt", "hurting", "ache", "aching", "swelling", "sore",
   "दर्द", "सूजन", "dard", "sujan",

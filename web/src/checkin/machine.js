@@ -79,11 +79,22 @@ export function initialState() {
     urgentWords: [],
     medicalAsked: false,
     saveError: null,
+    // Agent conversation (spec 2.23). Null = today's fixed flow. When set, the
+    // hook fetches Orli's lines from /api/agent/* and each AGENT_RESULT moves
+    // the check-in; covered tracks the agenda ids already settled.
+    agent: null,
+    covered: [],
+    showCall: false,
   };
 }
 
 function speak(state, line, after, extra = {}) {
   return { ...state, phase: "speak", say: { line, slow: false, after, ...extra } };
+}
+
+// An agent-phrased line (Sarvam) instead of a bank line id. Rendered as-is.
+function sayText(state, text, after, extra = {}) {
+  return { ...state, phase: "speak", say: { text, slow: false, after, ...extra } };
 }
 
 function speakSlow(state, line, after) {
@@ -94,14 +105,34 @@ function askLine(question) {
   return question.id;
 }
 
-// Move to the next question, or to the closing line when done.
-function advance(state) {
-  const qIndex = state.qIndex + 1;
-  const base = { ...state, qIndex, confirm: null, retries: 0, silences: 0 };
+// Speak a question: the agent's phrasing when the plan call gave one, else
+// the reviewed bank line (today's flow, and every fallback).
+function speakQuestion(base, question, after) {
+  if (question.sayText) return sayText(base, question.sayText, after);
+  return speak(base, question.id, after);
+}
+
+// Move to one question, or to the closing line when done.
+function goTo(state, qIndex) {
+  const base = { ...state, qIndex, confirm: null, retries: 0, silences: 0, showCall: false };
   if (qIndex >= state.questions.length) {
     return speak(base, "closing", { to: "save" });
   }
-  return speak(base, askLine(state.questions[qIndex]), { to: "listen" });
+  return speakQuestion(base, state.questions[qIndex], { to: "listen" });
+}
+
+function advance(state) {
+  return goTo(state, state.qIndex + 1);
+}
+
+// The agenda order, by question index: next question not yet covered.
+function nextInOrder(state) {
+  const done = new Set(state.covered || []);
+  for (let i = 0; i < state.questions.length; i++) {
+    const id = state.questions[i].agendaId || state.questions[i].id;
+    if (!done.has(id)) return i;
+  }
+  return state.questions.length;
 }
 
 function pushAnswer(state, fields) {
@@ -112,6 +143,7 @@ function pushAnswer(state, fields) {
       ...state.answers,
       {
         questionId: q ? q.id : "ask_anything",
+        agendaId: (q && (q.agendaId || q.id)) || null,
         medicineId: q && q.medicineId,
         medicineName: q && q.medicineName,
         reminderId: q && q.reminderId,
@@ -147,6 +179,11 @@ export function reducer(state, action) {
   switch (action.type) {
     case "START": {
       const fresh = { ...initialState(), questions: action.questions || [], language: action.language || "en-IN" };
+      if (action.agent) {
+        fresh.agent = { asked: [], requests: [], scam: false, detours: 0, by: action.agent.by || "fallback" };
+        fresh.covered = [];
+        if (action.agent.opening) return sayText(fresh, action.agent.opening, { to: "advance" });
+      }
       return speak(fresh, "greeting", { to: "advance" });
     }
 
@@ -155,10 +192,14 @@ export function reducer(state, action) {
       switch (after.to) {
         case "listen":
           return { ...state, phase: "listen", say: null };
+        case "agent":
+          return { ...state, phase: "agent", say: null };
         case "listenConfirm":
           return { ...state, phase: "listenConfirm", say: null };
         case "advance":
           return advance({ ...state, say: null });
+        case "goto":
+          return goTo({ ...state, say: null }, after.idx);
         case "urgent":
           return { ...state, phase: "urgent", say: null };
         case "confirmLine": {
@@ -248,6 +289,14 @@ export function reducer(state, action) {
         ...timingOf(action),
       });
       if (text.trim()) {
+        // Agent mode: the hook asks /api/agent/turn what to say next and
+        // dispatches AGENT_RESULT (or AGENT_FAIL on any error).
+        if (next.agent) {
+          if (next.medicalAsked && !state.medicalAsked) {
+            return speak(next, "medical", { to: "agent" });
+          }
+          return { ...next, phase: "agent", say: null };
+        }
         if (next.medicalAsked && !state.medicalAsked) {
           return speak(next, "medical", { to: "advance" });
         }
@@ -347,6 +396,69 @@ export function reducer(state, action) {
       }
       const line = confirm.taken === "yes" ? "confirm_med_yes" : "confirm_med_no";
       return speak({ ...next, confirm: { ...confirm, unclear } }, line, { to: "listenConfirm" });
+    }
+
+    // The agent's reply after one answer (spec 2.23). The hook fetched it from
+    // /api/agent/turn; every retry, silence, button, urgent and safety path
+    // above is unchanged. At most 2 off-agenda detours, then back on track.
+    case "AGENT_RESULT": {
+      if (state.phase !== "agent" || !state.agent) return state;
+      const result = action.result || {};
+      const flags = result.flags || {};
+      let next = {
+        ...state,
+        agent: { ...state.agent, asked: [...state.agent.asked], requests: [...state.agent.requests] },
+        showCall: false,
+        say: null,
+      };
+      next.covered = [...new Set([...(state.covered || []), ...(Array.isArray(result.covers) ? result.covers : [])])];
+      const lastAnswer = state.answers[state.answers.length - 1] || {};
+      if (flags.urgent) {
+        next.urgent = true;
+        const words = flags.urgentWords || [];
+        next.urgentWords = [...new Set([...next.urgentWords, ...words])];
+        return speak(next, result.line || "urgent", { to: "urgent" });
+      }
+      if (flags.safety) {
+        next.safety = true;
+        return speak(next, result.line || "safety", { to: "urgent" });
+      }
+      if (result.kind === "scam" || flags.scam) {
+        next.agent.scam = true;
+        return speak(next, "scam", { to: "advance" });
+      }
+      if (result.kind === "medical_question") {
+        next.agent.asked.push({ transcript: lastAnswer.transcript || "", english: lastAnswer.englishTranscript || "" });
+      }
+      if (result.kind === "request") {
+        next.agent.requests.push({ transcript: lastAnswer.transcript || "", english: lastAnswer.englishTranscript || "" });
+        next.showCall = result.showCall === true;
+      }
+      let idx;
+      if (result.done) {
+        idx = next.questions.length;
+      } else {
+        const detour = ["small_talk", "lonely_wants_to_talk", "off_role"].includes(result.kind);
+        if (detour) next.agent.detours += 1;
+        const wanted = typeof result.next === "string"
+          ? next.questions.findIndex((q) => (q.agendaId || q.id) === result.next)
+          : -1;
+        idx = wanted >= 0 && !(detour && next.agent.detours > 2) ? wanted : nextInOrder(next);
+      }
+      if (idx >= next.questions.length) {
+        if (result.line) return speak(next, result.line, { to: "save" });
+        if (result.sayText) return sayText(next, result.sayText, { to: "save" });
+        return goTo(next, idx);
+      }
+      if (result.line) return speak(next, result.line, { to: "goto", idx });
+      if (result.sayText) return sayText(next, result.sayText, { to: "goto", idx });
+      return goTo(next, idx);
+    }
+
+    case "AGENT_FAIL": {
+      // No visible delay, no visible error: ask the planned question.
+      if (state.phase !== "agent") return state;
+      return advance({ ...state, say: null });
     }
 
     case "SILENCE": {

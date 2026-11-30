@@ -1,5 +1,5 @@
 import {
-  YES, NO, URGENT, NOT_URGENT, MEDICAL, PAIN, BODY_PARTS,
+  YES, NO, URGENT, NOT_URGENT, MEDICAL, SCAM, PAIN, BODY_PARTS,
   ATE_POORLY, ATE_WELL, WENT_OUT, STAYED_IN, LOW_MOOD, NEGATIONS,
 } from "./lexicon.js";
 
@@ -116,6 +116,12 @@ export function detectMedical(text) {
   return hits(normalize(text), MEDICAL).length > 0;
 }
 
+// Someone asking for money, OTPs or account details (spec 2.23). Checked in
+// both the native transcript and the English translation, like urgent words.
+export function detectScam(text) {
+  return hits(normalize(text), SCAM).length > 0;
+}
+
 export function detectPain(text) {
   const hay = normalize(text);
   if (!hay || hits(hay, PAIN).length === 0) return { pain: false, bodyPart: null };
@@ -193,6 +199,12 @@ export function extractTurns(turns = [], profile = {}) {
     urgent: false,
     urgentWords: [],
     medicalQuestion: false,
+    // Agent data contract (spec 2.23): questions they asked a doctor about,
+    // things they asked Orlo to do, and word-list flags. Prompt 2 builds the
+    // family alerts and notifications from these.
+    askedQuestions: [],
+    requests: [],
+    flags: {},
     replySecondsAvg: null,
   };
   const seenUrgent = [];
@@ -205,7 +217,16 @@ export function extractTurns(turns = [], profile = {}) {
     for (const w of urgent) {
       if (!seenUrgent.includes(w)) seenUrgent.push(w);
     }
-    if (detectMedical(text)) record.medicalQuestion = true;
+    if (detectMedical(text)) {
+      record.medicalQuestion = true;
+      record.askedQuestions.push({
+        text: String(turn.transcript || "").trim().slice(0, 200),
+        english: String(turn.englishTranscript || "").trim().slice(0, 200),
+      });
+    }
+    if (detectScam(text) || detectScam(turn.transcript) || detectScam(turn.englishTranscript)) {
+      record.flags = { ...record.flags, scam: true };
+    }
     if (typeof turn.replySeconds === "number" && Number.isFinite(turn.replySeconds)) {
       replySecs.push(turn.replySeconds);
     }

@@ -25,6 +25,7 @@ const BASE = {
     medical: "Please ask your doctor about that. I have told {child} that you asked.",
     urgent: "I am telling {child} right now.",
     safety: "Thank you for telling me, {parent}. You are not alone. I am telling {child} right now.",
+    scam: "Please don't share it with anyone. I'm telling {child} now.",
     closing: "Thank you, {parent}. I will tell {child} how you are. We will talk tomorrow.",
   },
   "hi-IN": {
@@ -42,6 +43,7 @@ const BASE = {
     medical: "इस बारे में कृपया अपने डॉक्टर से पूछिए। मैंने {child} को बता दिया है कि आपने यह पूछा।",
     urgent: "मैं अभी {child} को बता रही हूँ।",
     safety: "मुझे बताने के लिए धन्यवाद, {parent}। आप अकेले नहीं हैं। मैं अभी {child} को बता रही हूँ।",
+    scam: "कृपया इसे किसी के साथ साझा न करें। मैं अभी {child} को बता रही हूँ।",
     closing: "धन्यवाद {parent}। मैं {child} को बता दूँगी कि आप कैसे हैं। कल फिर बात करेंगे।",
   },
   ...BUILTIN_MORE,

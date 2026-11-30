@@ -4,7 +4,7 @@ import {
 } from "./machine.js";
 import { fill, hasBuiltinLines, resolveScript } from "../i18n/lines.js";
 import { getProvider, getBrowserProvider } from "../speech/index.js";
-import { getConfig, getPlan, getScript, saveCheckin, updateCheckin, uploadTurnAudio } from "../api.js";
+import { getConfig, getPlan, getScript, getAgentPlan, getAgentTurn, saveCheckin, updateCheckin, uploadTurnAudio } from "../api.js";
 import { emit, EVENTS } from "../lib/events.js";
 
 // Drives the check-in state machine: speaks Orlo's lines, listens for
@@ -55,6 +55,8 @@ export function useCheckin(profile) {
   const startedAtRef = useRef(null);
   const planRef = useRef(null);
   const startProviderRef = useRef("browser");
+  // The full agenda items from /api/agent/plan, saved with the check-in.
+  const agentAgendaRef = useRef([]);
   const lastPromptRef = useRef("");
   const providerRef = useRef(null);
   const clipsRef = useRef([]);
@@ -114,13 +116,25 @@ export function useCheckin(profile) {
   }, []);
 
   const buildPayload = useCallback(
-    (answers) => ({
+    (answers, agent) => ({
       startedAt: startedAtRef.current || new Date().toISOString(),
       completedAt: new Date().toISOString(),
       language: (profile && profile.language) || "en-IN",
       speechProvider: startProviderRef.current,
       // The plan chosen at the start, saved with the check-in so cooldowns can be worked out later.
       ...(planRef.current ? { plan: planRef.current } : {}),
+      // Agent conversation (spec 2.23): what was covered, who phrased it, and
+      // what the person asked for. Missing without a key (today's flow).
+      ...(agent
+        ? {
+          agenda: agent.agenda,
+          covered: agent.covered,
+          agentBy: agent.by,
+          ...(agent.asked.length > 0 ? { askedQuestions: agent.asked } : {}),
+          ...(agent.requests.length > 0 ? { requests: agent.requests } : {}),
+          ...(agent.scam ? { flags: { scam: true } } : {}),
+        }
+        : {}),
       turns: toTurns(answers),
     }),
     [profile]
@@ -130,17 +144,23 @@ export function useCheckin(profile) {
     setMicError(null);
     checkinIdRef.current = null;
     finalStartedRef.current = false;
+    agentAgendaRef.current = [];
     // Ask for today's plan right away; it never holds the check-in up (1.5 s, then the built-in plan).
     const planPromise = getPlan().catch(() => null);
+    let sarvam = false;
     try {
       const config = await getConfig();
       if (config && config.sarvamEnabled) {
         providerRef.current = getProvider({ sarvamEnabled: true });
+        sarvam = true;
       }
     } catch {
       // Config unreachable: stay on browser speech.
     }
     startProviderRef.current = providerRef.current.name;
+    // The agent's phrasing runs while Orli says hello (2.5 s budget on the
+    // server); any failure falls back to the bank lines below.
+    const agentPromise = sarvam ? getAgentPlan().catch(() => null) : Promise.resolve(null);
     const provider = providerRef.current;
     if (!provider.isRecognitionSupported() && provider.name === "browser") {
       setMicError("unsupported");
@@ -154,8 +174,32 @@ export function useCheckin(profile) {
       }
     }
     startedAtRef.current = new Date().toISOString();
-    const planned = await planPromise;
+    const [planned, agentPlan] = await Promise.all([planPromise, agentPromise]);
     const fromPlan = planned && Array.isArray(planned.plan) ? questionsFromPlan(planned.plan, profile) : [];
+    // Agent mode: the same questions, in agenda order, with Orli's phrasing.
+    let agentQs = [];
+    if (agentPlan && Array.isArray(agentPlan.agenda) && agentPlan.agenda.length > 0) {
+      const sayById = agentPlan.questions && typeof agentPlan.questions === "object" ? agentPlan.questions : {};
+      for (const item of agentPlan.agenda) {
+        if (!item || typeof item.id !== "string") continue;
+        const built = questionsFromPlan([item.id], profile);
+        if (built.length === 0) continue;
+        const q = { ...built[0], agendaId: item.id };
+        if (typeof sayById[item.id] === "string" && sayById[item.id].trim()) q.sayText = sayById[item.id];
+        agentQs.push(q);
+      }
+      agentAgendaRef.current = agentPlan.agenda;
+    }
+    if (agentQs.length > 0) {
+      planRef.current = agentQs.map((q) => q.agendaId || q.id);
+      dispatch({
+        type: "START",
+        questions: agentQs,
+        language: (profile && profile.language) || "en-IN",
+        agent: { opening: agentPlan.opening || null, by: agentPlan.agentBy || "sarvam" },
+      });
+      return;
+    }
     planRef.current = fromPlan.length > 0 ? planned.plan : null;
     dispatch({
       type: "START",
@@ -167,7 +211,8 @@ export function useCheckin(profile) {
   // Speak Orlo's line, then move on. Sarvam TTS failures fall back silently.
   useEffect(() => {
     if (state.phase !== "speak" || !state.say) return;
-    const text = lineText(state.say.line);
+    // Agent mode speaks Orli's phrasing as-is; otherwise the bank line.
+    const text = state.say.text || lineText(state.say.line);
     setCaption(text);
     setInterim("");
     if (question && state.say.line === question.id) {
@@ -246,11 +291,67 @@ export function useCheckin(profile) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.phase, typedMode, lang, listenRetry]);
 
+  // Agent mode: after each answer, ask /api/agent/turn what Orli says next.
+  // Any failure falls back to the planned question (AGENT_FAIL): no visible
+  // delay, no error on screen.
+  useEffect(() => {
+    if (state.phase !== "agent" || !state.agent) return undefined;
+    let cancelled = false;
+    const answers = state.answers;
+    const said = answers.filter((a) => String(a.transcript || "").trim());
+    const words = (t) => String(t || "").trim().split(/\s+/).filter(Boolean).length;
+    // Wrap up early when the last two replies were very short (spec 2.23):
+    // thank them and save what was answered.
+    if (said.length >= 2 && said.slice(-2).every((a) => words(a.transcript) <= 2)) {
+      dispatch({
+        type: "AGENT_RESULT",
+        result: { kind: "wants_stop", sayText: lineText("closing"), covers: [], nextId: null, done: true },
+      });
+      return undefined;
+    }
+    const last = answers[answers.length - 1] || {};
+    getAgentTurn({
+      agendaId: last.agendaId || null,
+      agenda: agentAgendaRef.current,
+      transcript: last.transcript || "",
+      englishTranscript: last.englishTranscript || "",
+      history: answers.slice(-6).map((a) => ({
+        agendaId: a.agendaId || null,
+        transcript: a.transcript || "",
+        englishTranscript: a.englishTranscript || "",
+      })),
+      covered: state.covered || [],
+    }).then(
+      (result) => {
+        if (cancelled) return;
+        if (!result || result.fallback) dispatch({ type: "AGENT_FAIL" });
+        else dispatch({ type: "AGENT_RESULT", result });
+      },
+      () => {
+        if (!cancelled) dispatch({ type: "AGENT_FAIL" });
+      }
+    );
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.phase, state.agent]);
+
   // Save the finished check-in.
   useEffect(() => {
     if (state.phase !== "save") return;
     let cancelled = false;
-    const payload = buildPayload(state.answers);
+    const agent = state.agent
+      ? {
+        agenda: agentAgendaRef.current,
+        covered: state.covered || [],
+        by: state.agent.by || "fallback",
+        asked: state.agent.asked || [],
+        requests: state.agent.requests || [],
+        scam: state.agent.scam === true,
+      }
+      : null;
+    const payload = buildPayload(state.answers, agent);
     finalStartedRef.current = true;
     persist(payload).then(
       (saved) => {
@@ -273,11 +374,23 @@ export function useCheckin(profile) {
   }, [state.phase, state.answers, buildPayload, persist]);
 
   // Urgent answer: tell the family at once. Save the check-in so far (marked
-  // partial); finishing later updates this same check-in. Never blocks or
-  // breaks the flow: one retry, then the final save covers it.
+  // partial); finishing later updates this same check-in. A scam flag saves at
+  // once the same way (spec 2.23). Never blocks or breaks the flow: one retry,
+  // then the final save covers it.
   useEffect(() => {
-    if (state.phase !== "speak" || !state.say || (state.say.line !== "urgent" && state.say.line !== "safety")) return;
-    const payload = { ...buildPayload(state.answers), partial: true };
+    if (state.phase !== "speak" || !state.say) return;
+    if (state.say.line !== "urgent" && state.say.line !== "safety" && state.say.line !== "scam") return;
+    const agent = state.agent
+      ? {
+        agenda: agentAgendaRef.current,
+        covered: state.covered || [],
+        by: state.agent.by || "fallback",
+        asked: state.agent.asked || [],
+        requests: state.agent.requests || [],
+        scam: true,
+      }
+      : null;
+    const payload = { ...buildPayload(state.answers, agent), partial: true };
     const done = () => emit(EVENTS.CHECKIN_SAVED);
     persist(payload)
       .then(done)
@@ -342,6 +455,7 @@ export function useCheckin(profile) {
       clipsRef.current = [];
       checkinIdRef.current = null;
       finalStartedRef.current = false;
+      agentAgendaRef.current = [];
       setSaid("");
       dispatch({ type: "RESET" });
     },

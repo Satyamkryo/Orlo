@@ -31,6 +31,35 @@ export async function getPlan(timeoutMs = 1500) {
 }
 
 // Reminders that are due right now (GET /api/reminders/due) and the answer to one (spec 2.22).
+// The agent conversation (spec 2.23). getAgentPlan runs while Orli says hello
+// (the server budgets 2.5 s); getAgentTurn runs after each answer (2 s).
+// Either may return the safe fallback: the check-in then uses bank lines.
+export async function getAgentPlan(timeoutMs = 4000) {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), timeoutMs);
+  try {
+    return await apiFetch("/api/agent/plan", { method: "POST", signal: ctl.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export async function getAgentTurn(input, timeoutMs = 3000) {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), timeoutMs);
+  try {
+    return await apiFetch("/api/agent/turn", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(input),
+      signal: ctl.signal,
+    });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// Reminders that are due right now (GET /api/reminders/due) and the answer to one (spec 2.22).
 export async function getDueReminders() {
   return apiFetch("/api/reminders/due");
 }

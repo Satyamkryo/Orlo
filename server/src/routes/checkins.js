@@ -131,6 +131,35 @@ function validateBody(body) {
     const ok = Array.isArray(body.plan) && body.plan.length <= 12 && body.plan.every((p) => typeof p === "string" && p.length <= 60 && isKnownPlanEntry(p));
     if (!ok) return "plan must be a list of up to 12 known question ids.";
   }
+  // Agent conversation extras (spec 2.23). The server re-checks everything;
+  // unknown or missing fields keep the no-key shape.
+  if (body.agenda !== undefined) {
+    const ok = Array.isArray(body.agenda) && body.agenda.length <= 12 && body.agenda.every(
+      (a) => a && typeof a === "object" && typeof a.id === "string" && a.id.length <= 80 && typeof a.kind === "string" && typeof a.topic === "string"
+    );
+    if (!ok) return "agenda must be a list of up to 12 agenda items.";
+  }
+  if (body.covered !== undefined) {
+    const ok = Array.isArray(body.covered) && body.covered.length <= 12 && body.covered.every((id) => typeof id === "string" && id.length <= 80);
+    if (!ok) return "covered must be a list of up to 12 agenda ids.";
+  }
+  if (body.agentBy !== undefined && body.agentBy !== "sarvam" && body.agentBy !== "fallback") {
+    return 'agentBy must be "sarvam" or "fallback".';
+  }
+  for (const key of ["askedQuestions", "requests"]) {
+    if (body[key] !== undefined) {
+      const ok = Array.isArray(body[key]) && body[key].length <= 20 && body[key].every(
+        (q) => q && typeof q === "object" && typeof q.text === "string" && q.text.length <= 500 &&
+          (q.english === undefined || (typeof q.english === "string" && q.english.length <= 500))
+      );
+      if (!ok) return `${key} must be a list of up to 20 short { text, english } entries.`;
+    }
+  }
+  if (body.flags !== undefined) {
+    if (!body.flags || typeof body.flags !== "object" || (body.flags.scam !== undefined && typeof body.flags.scam !== "boolean")) {
+      return "flags must be an object like { scam: true }.";
+    }
+  }
   if (!Array.isArray(body.turns) || body.turns.length === 0) return "turns must be a non-empty array.";
   for (let i = 0; i < body.turns.length; i++) {
     const err = validateTurn(body.turns[i], i);
@@ -151,10 +180,33 @@ function buildFields(body, profile) {
     : kolkataDateString(completed);
   const turns = cleanTurns(body.turns);
   const record = extractTurns(turns, profile);
+  // Agent extras the client collected (spec 2.23). The word-list record stays
+  // the source of truth: client entries are merged in, keyed by text, and a
+  // scam flag from either side sticks.
+  mergeAgentExtras(record, body);
   const summary = buildSummary(record, profile);
   const features = computeFeatures(turns, { language: body.language });
   const signals = rulesSignals(turns, features, { language: body.language });
-  return { date, turns, record, summary, features, signals };
+  const agenda = Array.isArray(body.agenda) ? body.agenda : [];
+  const covered = Array.isArray(body.covered) ? body.covered.filter((id) => agenda.some((a) => a.id === id)) : [];
+  const agentBy = body.agentBy === "sarvam" ? "sarvam" : "fallback";
+  return { date, turns, record, summary, features, signals, agenda, covered, agentBy };
+}
+
+function mergeAgentExtras(record, body) {
+  for (const key of ["askedQuestions", "requests"]) {
+    if (!Array.isArray(body[key])) continue;
+    const seen = new Set((record[key] || []).map((q) => q.text));
+    for (const q of body[key]) {
+      if (!seen.has(q.text)) {
+        seen.add(q.text);
+        record[key].push({ text: q.text, english: q.english || "" });
+      }
+    }
+  }
+  if (body.flags && body.flags.scam === true) {
+    record.flags = { ...record.flags, scam: true };
+  }
 }
 
 // The server runs extract + summary, assigns id and date. `partial: true`
@@ -167,7 +219,7 @@ checkinsRouter.post("/checkins", async (req, res) => {
   try {
     const db = await readDb();
     const profile = (db && db.profile) || {};
-    const { date, turns, record, summary, features, signals } = buildFields(body, profile);
+    const { date, turns, record, summary, features, signals, agenda, covered, agentBy } = buildFields(body, profile);
     const partial = body.partial === true;
 
     let checkin = null;
@@ -188,6 +240,9 @@ checkinsRouter.post("/checkins", async (req, res) => {
         isDemo: false,
         ...(partial ? { partial: true } : {}),
         ...(body.plan ? { plan: body.plan } : {}),
+        agenda,
+        covered,
+        agentBy,
         turns,
         record,
         summary,
@@ -231,7 +286,7 @@ checkinsRouter.put("/checkins/:id", async (req, res) => {
       return res.status(404).json({ error: { code: "NOT_FOUND", message: "Check-in not found." } });
     }
     if (existing.isDemo) return badRequest(res, "Demo check-ins cannot be changed.");
-    const { turns, record, summary, features, signals } = buildFields(body, profile);
+    const { turns, record, summary, features, signals, agenda, covered, agentBy } = buildFields(body, profile);
     const partial = body.partial === true;
 
     let checkin = null;
@@ -250,6 +305,9 @@ checkinsRouter.put("/checkins/:id", async (req, res) => {
               typeof body.speechProvider === "string" ? body.speechProvider : c.speechProvider,
             ...(partial ? { partial: true } : {}),
             ...(body.plan ? { plan: body.plan } : {}),
+            agenda,
+            covered,
+            agentBy,
             turns,
             record,
             summary,

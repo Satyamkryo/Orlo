@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { BellRing, History } from "lucide-react";
+import { BellRing, History, Phone } from "lucide-react";
 import { getProfile } from "../api.js";
 import { useCheckin } from "../checkin/useCheckin.js";
 import { useReminders } from "../checkin/useReminders.js";
@@ -167,6 +167,14 @@ export default function ParentTalk() {
 
       {!urgentActive && (
         <footer className="relative z-10 flex flex-col gap-4 pb-1">
+          {checkin.state.showCall && profile && profile.childPhone && (
+            <a
+              href={`tel:${profile.childPhone}`}
+              className={`inline-flex min-h-[96px] w-full items-center justify-center gap-3 rounded-button bg-primary px-5 text-2xl font-bold text-white active:scale-[0.98] ${focus}`}
+            >
+              <Phone size={28} aria-hidden /> {fill(lines.call_child, { child: profile.childName })}
+            </a>
+          )}
           {micBlocked && !showButtons && <Notice size="large">{lines.ui_mic_notice}</Notice>}
           {showButtons && <YesNoButtons yesLabel={lines.ui_yes} noLabel={lines.ui_no} onSelect={checkin.tapButton} lang={lang} />}
 

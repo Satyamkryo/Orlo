@@ -1,0 +1,54 @@
+// The agent guard (spec 2.23): every model reply the loved one would hear
+// passes through guardSay(). Anything rejected is replaced by the safe
+// written line (the planned bank question), never spoken aloud.
+import { describe, it, expect } from "vitest";
+import { guardSay, MAX_SAY_WORDS } from "../src/lib/agentGuard.js";
+
+describe("guardSay", () => {
+  it("passes a short, warm reply in the right script", () => {
+    const out = guardSay("नमस्ते Maa, आपकी नींद कैसी रही?", { lang: "hi-IN", fallback: "bank" });
+    expect(out).toEqual({ ok: true, say: "नमस्ते Maa, आपकी नींद कैसी रही?" });
+  });
+
+  it("rejects a reply that is too long", () => {
+    const long = Array(MAX_SAY_WORDS + 5).fill("बहुत").join(" ");
+    const out = guardSay(long, { lang: "hi-IN", fallback: "bank" });
+    expect(out).toEqual({ ok: false, reason: "too_long", say: "bank" });
+  });
+
+  it("rejects a reply in the wrong script", () => {
+    const latin = guardSay("Good morning, how did you sleep?", { lang: "hi-IN", fallback: "bank" });
+    expect(latin).toEqual({ ok: false, reason: "wrong_script", say: "bank" });
+    const devanagari = guardSay("आप कैसे हैं?", { lang: "en-IN", fallback: "bank" });
+    expect(devanagari).toEqual({ ok: false, reason: "wrong_script", say: "bank" });
+  });
+
+  it("rejects a dose or tablet instruction", () => {
+    const langOf = (say) => (/[^\u0000-\u024F]/.test(say) ? "hi-IN" : "en-IN");
+    for (const say of ["Take 2 tablets after food", "take two tablets now", "दो गोली ले लो", "an extra tablet will help"]) {
+      const out = guardSay(say, { lang: langOf(say), fallback: "bank" });
+      expect(out.reason, say).toBe("dose");
+      expect(out.say).toBe("bank");
+    }
+  });
+
+  it("rejects a disease name", () => {
+    for (const say of ["You seem to have depression", "this looks like dementia", "मधुमेह ठीक हो जाएगा"]) {
+      const out = guardSay(say, { lang: say.startsWith("म") ? "hi-IN" : "en-IN", fallback: "bank" });
+      expect(out.reason, say).toBe("disease");
+      expect(out.say).toBe("bank");
+    }
+  });
+
+  it("rejects claims to be human, family or a doctor", () => {
+    for (const say of ["I am a doctor, trust me", "I am your son and I say rest", "मैं डॉक्टर हूँ"]) {
+      const out = guardSay(say, { lang: say.startsWith("म") ? "hi-IN" : "en-IN", fallback: "bank" });
+      expect(out.reason, say).toBe("role");
+      expect(out.say).toBe("bank");
+    }
+  });
+
+  it("rejects an empty reply", () => {
+    expect(guardSay("   ", { lang: "en-IN", fallback: "bank" })).toEqual({ ok: false, reason: "empty", say: "bank" });
+  });
+});

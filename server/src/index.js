@@ -12,6 +12,7 @@ import { profileRouter } from "./routes/profile.js";
 import { checkinsRouter } from "./routes/checkins.js";
 import { summaryRouter } from "./routes/summary.js";
 import { planRouter } from "./routes/plan.js";
+import { agentRouter } from "./routes/agent.js";
 import { remindersRouter } from "./routes/reminders.js";
 import { pushRouter } from "./routes/push.js";
 import { weeklyRouter } from "./routes/weekly.js";
@@ -41,6 +42,7 @@ export function createApp() {
   app.get("/audio/:id/:turn", serveAudio);
   app.use("/api", summaryRouter);
   app.use("/api", planRouter);
+  app.use("/api", agentRouter);
   app.use("/api", remindersRouter);
   app.use("/api", pushRouter);
   app.use("/api", weeklyRouter);
